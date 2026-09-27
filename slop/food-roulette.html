@@ -1,0 +1,770 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Food Roulette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d2827;
+    --bg-dot: #133634;
+    --panel: #123936;
+    --cab-top: #1b524d;
+    --cab-bot: #103431;
+    --line: rgba(209, 169, 84, .28);
+    --brass: #d1a954;
+    --brass-hi: #ecd08a;
+    --brass-dk: #7d5f24;
+    --ivory: #f5eddc;
+    --ivory-dk: #e3d6bb;
+    --ink: #231c12;
+    --ink-soft: #7a6a4f;
+    --chili: #d2462f;
+    --chili-dk: #7d2417;
+    --text: #d9ebe5;
+    --muted: #8fb0a9;
+    --veg: #1c8a3c;
+    --non: #7a3a17;
+    --item-h: 76px;
+    --f-display: "Bungee", "Arial Black", Impact, sans-serif;
+    --f-body: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body {
+    color: var(--text);
+    font-family: var(--f-body);
+    font-size: 15px;
+    line-height: 1.45;
+    background:
+      radial-gradient(var(--bg-dot) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
+      var(--bg);
+  }
+  button { font: inherit; color: inherit; }
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-inline: 16px;
+    padding-block: 24px 56px;
+    display: grid;
+    gap: 20px;
+  }
+
+  /* Marquee */
+  .marquee {
+    position: relative;
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, #b98f3c);
+    color: var(--ink);
+    border-radius: 18px;
+    padding: 14px 20px;
+    box-shadow: 0 0 0 3px var(--brass-dk), 0 10px 30px rgba(0,0,0,.35);
+    display: grid;
+    gap: 6px;
+  }
+  .bulbs {
+    height: 10px;
+    background: radial-gradient(circle, #fff7cf 0 3px, rgba(255,247,207,.25) 3.5px, transparent 4.5px) 0 0 / 22px 10px repeat-x;
+    animation: twinkle 1.1s steps(1) infinite;
+  }
+  @keyframes twinkle { 50% { background-position: 11px 0; } }
+  .mhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 400;
+    font-size: clamp(30px, 6vw, 52px);
+    line-height: 1;
+    letter-spacing: .01em;
+    text-wrap: balance;
+  }
+  h1 span { color: var(--chili); }
+  .tag { margin: 0; font-weight: 600; max-width: 52ch; }
+  .sound {
+    border: 2px solid var(--ink);
+    background: transparent;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-family: var(--f-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .sound[aria-pressed="false"] { opacity: .55; }
+
+  /* Panel */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px 28px;
+  }
+  .group { display: grid; gap: 10px; align-content: start; }
+  .cuisines { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16px; }
+  .glabel, .sublabel, .rnum, .count {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .glabel b { color: var(--brass); font-weight: 700; }
+  .ghead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mini { display: flex; gap: 6px; }
+  .mini button {
+    background: transparent; border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 10px; font-size: 13px; color: var(--text); cursor: pointer;
+  }
+  .mini button:hover { border-color: var(--brass); }
+
+  .diet-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .dietbox {
+    position: relative;
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    user-select: none;
+    transition: background .15s, border-color .15s;
+  }
+  .dietbox input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .dietbox:has(input:checked) { border-color: var(--brass); background: rgba(209,169,84,.12); }
+  .dietbox:not(:has(input:checked)) { color: var(--muted); }
+  .dietbox:not(:has(input:checked)) .fmark { opacity: .4; }
+  .dietbox:has(input:focus-visible) { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+  .dietbox .tick {
+    font-family: var(--f-mono); font-size: 11px; color: var(--brass);
+    visibility: hidden;
+  }
+  .dietbox:has(input:checked) .tick { visibility: visible; }
+  .hint { margin: 0; font-size: 13px; color: var(--muted); transition: color .2s; }
+  .hint.warn { color: #ffb4a6; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  /* FSSAI-style food marks */
+  .fmark {
+    --c: var(--veg);
+    flex: none;
+    display: inline-grid; place-items: center;
+    width: 18px; height: 18px;
+    border: 2px solid var(--c);
+    border-radius: 3px;
+    background: #fff;
+    vertical-align: -3px;
+  }
+  .fmark::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .fmark.non { --c: var(--non); }
+  .fmark.non::after { border-radius: 0; width: 10px; height: 9px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .fmark.sm { width: 14px; height: 14px; border-width: 1.5px; margin-right: 6px; vertical-align: -1px; }
+  .fmark.sm::after { width: 6px; height: 6px; }
+  .fmark.sm.non::after { width: 8px; height: 7px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+  .seg button {
+    background: transparent; border: 0; padding: 10px 16px; cursor: pointer; font-weight: 600;
+    color: var(--muted);
+  }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-checked="true"] { background: var(--brass); color: var(--ink); }
+  .seg button:focus-visible, .chip:focus-visible, .mini button:focus-visible, .sound:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+  .cugroups { display: grid; gap: 12px; }
+  .cugroup { display: grid; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .chip[aria-pressed="true"] { background: var(--ivory); color: var(--ink); border-color: var(--ivory); }
+  .chip[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: rgba(143,176,169,.5); }
+
+  /* Machine + ticket layout */
+  .floor { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .floor { grid-template-columns: 1fr; } }
+
+  .machine {
+    background: linear-gradient(180deg, var(--cab-top), var(--cab-bot));
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 0 0 3px var(--brass-dk), inset 0 0 0 2px rgba(236,208,138,.25), 0 18px 40px rgba(0,0,0,.4);
+    display: grid;
+    gap: 18px;
+  }
+  .reels { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .reels { grid-template-columns: 1fr; } }
+  .reel {
+    background: rgba(0,0,0,.2);
+    border-radius: 16px;
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .rhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rname { font-family: var(--f-display); font-size: 15px; color: var(--brass); }
+  .window {
+    position: relative;
+    height: calc(var(--item-h) * 2);
+    background: var(--ivory);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 3px var(--brass-dk), 0 2px 0 rgba(255,255,255,.08);
+  }
+  .window::before {
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, rgba(35,28,18,.45), rgba(35,28,18,0) 30%, rgba(35,28,18,0) 70%, rgba(35,28,18,.45));
+  }
+  .payline {
+    position: absolute; left: 0; right: 0; top: 50%; z-index: 3; pointer-events: none;
+    height: var(--item-h); transform: translateY(-50%);
+    border-block: 2px solid rgba(210,70,47,.55);
+  }
+  .payline::before, .payline::after {
+    content: ""; position: absolute; top: 50%; transform: translateY(-50%);
+    border: 7px solid transparent;
+  }
+  .payline::before { left: 0; border-left-color: var(--chili); }
+  .payline::after { right: 0; border-right-color: var(--chili); }
+  .strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+  .item {
+    height: var(--item-h);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 2px;
+    padding: 0 18px;
+    text-align: center;
+    color: var(--ink);
+  }
+  .iname {
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.15;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    text-wrap: balance;
+  }
+  .isub { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  .item.ph .iname { font-weight: 600; font-size: 14.5px; color: var(--ink-soft); }
+  .reel.cleared .window { animation: flash 1.2s; }
+  @keyframes flash { 0%, 60% { box-shadow: inset 0 0 0 3px var(--chili), 0 0 0 3px rgba(210,70,47,.5); } }
+  .note { margin: 0; min-height: 1.3em; font-size: 12.5px; color: #ffb4a6; }
+
+  .lever {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%;
+    padding: 12px;
+    border: 0; border-radius: 12px;
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+    color: var(--ink);
+    font-family: var(--f-display); font-size: 16px;
+    box-shadow: 0 4px 0 var(--brass-dk);
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .lever:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--brass-dk); }
+  .lever:disabled { opacity: .4; cursor: not-allowed; }
+  .lever:focus-visible, .pullall:focus-visible, .tbtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .knob {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9d88, var(--chili) 45%, var(--chili-dk));
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .lever.pulled .knob { animation: yank .5s ease-out; }
+  @keyframes yank { 30% { transform: translateY(7px) scale(.9); } }
+
+  .pullall {
+    width: 100%;
+    padding: 16px;
+    border: 0; border-radius: 14px;
+    background: linear-gradient(180deg, #e2573f, var(--chili));
+    color: var(--ivory);
+    font-family: var(--f-display); font-size: 20px; letter-spacing: .02em;
+    box-shadow: 0 5px 0 var(--chili-dk);
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .pullall:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--chili-dk); }
+  .pullall:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* KOT ticket */
+  .ticket {
+    background: var(--ivory);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 18px 18px 20px;
+    font-family: var(--f-mono);
+    font-size: 13px;
+    display: grid;
+    gap: 12px;
+    position: relative;
+    box-shadow: 0 14px 30px rgba(0,0,0,.35);
+    -webkit-mask: radial-gradient(circle 6px at 50% 0, transparent 5.5px, #000 6px) 0 0 / 16px 100% repeat-x;
+            mask: radial-gradient(circle 6px at 50% 0, transparent 5.5px, #000 6px) 0 0 / 16px 100% repeat-x;
+  }
+  .thead { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1.5px dashed var(--ink-soft); padding-bottom: 10px; }
+  .thead strong { font-size: 15px; letter-spacing: .06em; }
+  .tsub { color: var(--ink-soft); font-size: 11.5px; }
+  .trows { display: grid; gap: 8px; }
+  .trow { display: flex; align-items: baseline; gap: 6px; }
+  .trow .k { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--ink-soft); flex: none; }
+  .trow .dots { flex: 1; border-bottom: 1.5px dotted var(--ink-soft); transform: translateY(-3px); min-width: 12px; }
+  .trow .v { font-family: var(--f-body); font-weight: 800; font-size: 15px; text-align: right; }
+  .trow .v.empty { color: var(--ink-soft); font-weight: 600; }
+  .tfoot { border-top: 1.5px dashed var(--ink-soft); padding-top: 12px; display: grid; gap: 8px; }
+  .tactions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tbtn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--f-mono); font-size: 12px; font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .tbtn.solid { background: var(--ink); color: var(--ivory); }
+  .tbtn[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+  .tmsg { min-height: 1.2em; color: var(--ink-soft); font-size: 11.5px; margin: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bulbs, .lever.pulled .knob, .reel.cleared .window, .shake { animation: none; }
+  }
+</style>
+
+<div class="page">
+  <header class="marquee">
+    <div class="bulbs" aria-hidden="true"></div>
+    <div class="mhead">
+      <h1>Food <span>Roulette</span></h1>
+      <button id="soundBtn" class="sound" aria-pressed="true">Sound: on</button>
+    </div>
+    <p class="tag">Can't decide what to order? Set your filters, pull the levers, and let the machine choose.</p>
+    <div class="bulbs" aria-hidden="true"></div>
+  </header>
+
+  <section class="panel" aria-label="Filters">
+    <div class="group">
+      <div class="glabel">Diet</div>
+      <div class="diet-row" id="dietRow">
+        <label class="dietbox"><input type="checkbox" id="dietVeg" checked><span class="fmark"></span>Veg<span class="tick">✓</span></label>
+        <label class="dietbox"><input type="checkbox" id="dietNon"><span class="fmark non"></span>Non-veg<span class="tick">✓</span></label>
+      </div>
+      <p class="hint" id="dietHint">Egg dishes count as non-veg. At least one stays on.</p>
+    </div>
+
+    <div class="group">
+      <div class="glabel">Reels in play</div>
+      <div class="seg" role="radiogroup" aria-label="Reels in play" id="seg">
+        <button role="radio" data-n="1" aria-checked="false">Cuisine</button>
+        <button role="radio" data-n="2" aria-checked="false">+ Main</button>
+        <button role="radio" data-n="3" aria-checked="true">+ Dessert</button>
+      </div>
+      <p class="hint">Stop at the cuisine, or go all the way to dessert.</p>
+    </div>
+
+    <div class="group cuisines">
+      <div class="ghead">
+        <div class="glabel">Cuisines <b id="cuCount"></b></div>
+        <div class="mini"><button id="cuAll">Select all</button><button id="cuNone">Clear</button></div>
+      </div>
+      <div class="cugroups">
+        <div class="cugroup"><div class="sublabel">Indian</div><div class="chips" id="chipsIndian"></div></div>
+        <div class="cugroup"><div class="sublabel">World</div><div class="chips" id="chipsWorld"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="floor">
+    <section class="machine" aria-label="Slot machine">
+      <div class="reels" id="reels"></div>
+      <button class="pullall" id="pullAll">Pull all reels</button>
+    </section>
+
+    <aside class="ticket" aria-label="Your order" aria-live="polite">
+      <div class="thead">
+        <div><strong>KOT</strong> <span id="kotNo">#0041</span></div>
+        <div class="tsub" id="kotTime"></div>
+      </div>
+      <div class="trows" id="trows"></div>
+      <div class="tfoot">
+        <div class="tactions">
+          <button class="tbtn solid" id="copyBtn">Copy order</button>
+          <a class="tbtn" id="findBtn" href="#" target="_blank" rel="noopener" aria-disabled="true">Find near me</a>
+        </div>
+        <p class="tmsg" id="tmsg">Pull a lever to start an order.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const parse = s => s.split('|').map(x => ({ t: x[0], name: x.slice(2) }));
+  const C = (id, name, group, tag, mains, desserts) => ({ id, name, group, tag, mains: parse(mains), desserts: parse(desserts) });
+
+  const CUISINES = [
+    C('north', 'North Indian', 'Indian', 'Tandoor & gravies',
+      'v:Paneer Butter Masala|v:Dal Makhani|v:Chole Bhature|v:Rajma Chawal|v:Aloo Paratha|v:Kadai Paneer|v:Malai Kofta|n:Butter Chicken|n:Rogan Josh|n:Chicken Tikka Masala|n:Mutton Korma|n:Tandoori Chicken|n:Keema Naan',
+      'v:Gulab Jamun|v:Rasmalai|v:Gajar ka Halwa|v:Kulfi Falooda|v:Jalebi with Rabri|v:Phirni'),
+    C('south', 'South Indian', 'Indian', 'Dosa country',
+      'v:Masala Dosa|v:Idli Sambar|v:Medu Vada|v:Bisi Bele Bath|v:Ven Pongal|v:Rava Dosa|v:Curd Rice|v:Appam with Veg Stew|n:Chettinad Chicken|n:Chicken 65|n:Parotta with Chicken Salna|n:Kerala Beef Fry|n:Andhra Chicken Curry|n:Egg Roast with Appam',
+      'v:Mysore Pak|v:Semiya Payasam|v:Kesari Bath|v:Ada Pradhaman|v:Obbattu|n:Kerala Caramel Pudding'),
+    C('east', 'East Indian', 'Indian', 'Mishti & maach',
+      'v:Aloo Posto|v:Shukto|v:Cholar Dal with Luchi|v:Dalma|v:Mochar Ghonto|v:Dhokar Dalna|n:Kosha Mangsho|n:Shorshe Ilish|n:Chingri Malai Curry|n:Macher Jhol|n:Chicken Rezala|n:Kolkata Mutton Biryani',
+      'v:Rosogolla|v:Mishti Doi|v:Sandesh|v:Chhena Poda|v:Rasabali|v:Patishapta'),
+    C('west', 'West Indian', 'Indian', 'Thalis & street snacks',
+      'v:Dal Baati Churma|v:Pav Bhaji|v:Misal Pav|v:Undhiyu|v:Gatte ki Sabzi|v:Vada Pav|v:Dhokla & Thepla|n:Laal Maas|n:Kolhapuri Chicken|n:Mutton Sukka|n:Chicken Rassa|n:Kheema Pav',
+      'v:Shrikhand|v:Puran Poli|v:Ghevar|v:Basundi|v:Ukadiche Modak'),
+    C('ne', 'Northeast Indian', 'Indian', 'Smoke & bamboo',
+      'v:Aloo Pitika with Rice|v:Papaya Khar|v:Veg Thukpa|v:Veg Momos|v:Chana Ghugni Plate|n:Smoked Pork with Bamboo Shoot|n:Masor Tenga|n:Chicken Momos|n:Jadoh|n:Eromba|n:Chicken Thukpa',
+      'v:Chak-hao Kheer|v:Til Pitha|v:Narikol Laru'),
+    C('coastal', 'Coastal', 'Indian', 'Coconut & catch',
+      'v:Neer Dosa with Veg Kurma|v:Vegetable Caldine|v:Mushroom Xacuti|v:Chana Ros|v:Kerala Vegetable Stew|n:Goan Fish Curry Rice|n:Prawn Balchão|n:Chicken Cafreal|n:Pork Vindaloo|n:Kori Rotti|n:Malvani Prawn Curry|n:Bombil Fry|n:Karimeen Pollichathu',
+      'v:Serradura|v:Dodol|v:Patoleo|v:Elaneer Payasam|n:Bebinca|n:Mutta Mala'),
+    C('hyd', 'Hyderabadi & Mughlai', 'Indian', 'Dum & nawabi',
+      'v:Mirchi ka Salan with Bagara Rice|v:Veg Dum Biryani|v:Bagara Baingan|v:Paneer Shahi Korma|v:Khatti Dal Chawal|n:Hyderabadi Mutton Biryani|n:Haleem|n:Pathar ka Gosht|n:Nihari|n:Galouti Kebab|n:Chicken Dum Biryani',
+      'v:Qubani ka Meetha|v:Double ka Meetha|v:Sheer Khurma|n:Ande ka Halwa'),
+    C('chinese', 'Chinese', 'World', 'Wok-tossed, desi-style',
+      'v:Veg Hakka Noodles|v:Gobi Manchurian|v:Chilli Paneer|v:Veg Fried Rice|v:Veg Dim Sum|v:Kung Pao Tofu|n:Chilli Chicken|n:Kung Pao Chicken|n:Sweet & Sour Pork|n:Har Gow|n:Peking Duck|n:Schezwan Chicken Fried Rice',
+      'v:Darsaan with Ice Cream|v:Mango Sago|v:Sesame Balls|v:Toffee Banana|n:Egg Tart'),
+    C('italian', 'Italian', 'World', 'Pasta & wood-fire',
+      'v:Margherita Pizza|v:Penne Arrabbiata|v:Mushroom Risotto|v:Pesto Genovese|v:Eggplant Parmigiana|v:Four Cheese Gnocchi|v:Spinach Ricotta Ravioli|n:Spaghetti Carbonara|n:Lasagna alla Bolognese|n:Chicken Parmigiana|n:Pepperoni Pizza|n:Osso Buco|n:Linguine ai Frutti di Mare',
+      'v:Cannoli|v:Affogato|v:Pistachio Gelato|n:Tiramisu|n:Panna Cotta|n:Zabaglione'),
+    C('french', 'French', 'World', 'Butter & patience',
+      'v:Ratatouille|v:Gratin Dauphinois|v:Mushroom Bourguignon|v:Leek & Gruyère Galette|v:Vegetable Tian|n:Coq au Vin|n:Boeuf Bourguignon|n:Duck Confit|n:Quiche Lorraine|n:Bouillabaisse|n:Croque Monsieur|n:Steak Frites',
+      'v:Tarte Tatin|v:Poached Pears in Wine|v:Lemon Sorbet|n:Crème Brûlée|n:Chocolate Mousse|n:Profiteroles|n:Macarons'),
+    C('mexican', 'Mexican', 'World', 'Tortillas & salsa',
+      'v:Bean Burrito|v:Veg Quesadilla|v:Cheese Enchiladas Verdes|v:Loaded Nachos|v:Black Bean Tacos|v:Burrito Bowl|n:Tacos al Pastor|n:Chicken Enchiladas|n:Carne Asada|n:Chicken Fajitas|n:Barbacoa Burrito',
+      'v:Churros|v:Arroz con Leche|n:Tres Leches Cake|n:Flan'),
+    C('thai', 'Thai', 'World', 'Sweet, sour, heat',
+      'v:Red Curry with Veg|v:Tofu Massaman Curry|v:Basil Tofu Stir-fry|v:Veg Som Tam|v:Pineapple Fried Rice|n:Pad Thai with Prawns|n:Green Curry Chicken|n:Tom Yum Goong|n:Pad Kra Pao Moo|n:Massaman Beef|n:Larb Gai',
+      'v:Mango Sticky Rice|v:Tub Tim Grob|v:Coconut Ice Cream|n:Khanom Mo Kaeng|n:Sangkaya Fak Thong'),
+    C('japanese', 'Japanese', 'World', 'Clean & umami',
+      'v:Avocado Cucumber Maki|v:Miso Veg Ramen|v:Tofu Teriyaki Don|v:Veg Gyoza|v:Inari Sushi|v:Vegetable Katsu Curry|n:Salmon Nigiri|n:Tonkotsu Ramen|n:Chicken Katsu Curry|n:Oyakodon|n:Prawn Tempura|n:Gyudon',
+      'v:Mochi|v:Matcha Ice Cream|n:Dorayaki|n:Japanese Cheesecake|n:Taiyaki'),
+    C('lebanese', 'Lebanese', 'World', 'Mezze & grill',
+      'v:Falafel Wrap|v:Hummus & Pita Platter|v:Mujaddara|v:Halloumi Fattoush|v:Manakish Za\'atar|v:Stuffed Vine Leaves|n:Chicken Shawarma|n:Lamb Kofta|n:Shish Tawook|n:Lamb Kibbeh|n:Mixed Grill Platter',
+      'v:Baklava|v:Kunafa|v:Mouhalabieh|v:Ma\'amoul|v:Umm Ali'),
+    C('american', 'American', 'World', 'Diner classics',
+      'v:Mac & Cheese|v:Veggie Burger|v:Grilled Cheese & Tomato Soup|v:Loaded Baked Potato|n:Classic Cheeseburger|n:BBQ Pork Ribs|n:Buffalo Wings|n:Philly Cheesesteak|n:Lobster Roll|n:Nashville Hot Chicken',
+      'v:Apple Pie|v:Banana Split|n:Brownie Sundae|n:New York Cheesecake|n:Key Lime Pie')
+  ];
+
+  const KEYS = ['cuisine', 'main', 'dessert'];
+  const NAMES = { cuisine: 'Cuisine', main: 'Main', dessert: 'Dessert' };
+  const ITEM_H = 76;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const state = {
+    veg: true, nonveg: false,
+    cuisines: new Set(CUISINES.map(c => c.id)),
+    reels: 3,
+    pick: { cuisine: null, main: null, dessert: null },
+    busy: 0,
+    kot: 41, kotTime: null,
+    sound: true
+  };
+  const notes = { cuisine: '', main: '', dessert: '' };
+
+  const isActive = k => KEYS.indexOf(k) < state.reels;
+  const dietOk = it => (it.t === 'v' && state.veg) || (it.t === 'n' && state.nonveg);
+  const dietWord = () => state.veg && state.nonveg ? '' : state.veg ? 'veg ' : 'non-veg ';
+
+  function candidates(key) {
+    if (key === 'cuisine') return CUISINES.filter(c => state.cuisines.has(c.id));
+    const c = state.pick.cuisine;
+    if (!c) return [];
+    return (key === 'main' ? c.mains : c.desserts).filter(dietOk);
+  }
+
+  /* ---------- Reel DOM ---------- */
+  const R = {};
+  const reelsEl = $('#reels');
+  KEYS.forEach((key, i) => {
+    const root = document.createElement('div');
+    root.className = 'reel';
+    root.innerHTML = `
+      <div class="rhead"><span class="rnum">Reel ${i + 1}</span><span class="rname">${NAMES[key]}</span></div>
+      <div class="window"><div class="strip"></div><div class="payline"></div></div>
+      <div class="count"></div>
+      <p class="note" aria-live="polite"></p>
+      <button class="lever"><span class="knob" aria-hidden="true"></span>Pull</button>`;
+    reelsEl.appendChild(root);
+    R[key] = {
+      root, strip: root.querySelector('.strip'), count: root.querySelector('.count'),
+      note: root.querySelector('.note'), lever: root.querySelector('.lever'), spinning: false
+    };
+    R[key].lever.setAttribute('aria-label', `Pull the ${NAMES[key].toLowerCase()} reel`);
+    R[key].lever.addEventListener('click', () => pull(key));
+  });
+
+  function itemHTML(key, v) {
+    if (key === 'cuisine') return `<div class="item"><span class="iname">${v.name}</span><span class="isub">${v.tag}</span></div>`;
+    return `<div class="item"><span class="iname"><span class="fmark sm${v.t === 'n' ? ' non' : ''}" aria-hidden="true"></span>${v.name}</span><span class="isub">${v.t === 'v' ? 'Veg' : 'Non-veg'}</span></div>`;
+  }
+  function placeholderText(key, cands) {
+    if (key === 'cuisine') return cands.length ? 'Pull to pick a cuisine' : 'Select at least one cuisine above';
+    const c = state.pick.cuisine;
+    const what = key === 'main' ? 'mains' : 'desserts';
+    if (!c) return 'Spin the cuisine first';
+    if (!cands.length) return `No ${dietWord()}${what} in ${c.name}`;
+    return key === 'main' ? 'Pull for a main' : 'Pull for a dessert';
+  }
+  const placeholderHTML = (key, cands) => `<div class="item ph"><span class="iname">${placeholderText(key, cands)}</span></div>`;
+  const setY = (strip, idx) => { strip.style.transform = `translateY(${ITEM_H / 2 - idx * ITEM_H}px)`; };
+
+  function renderReel(key) {
+    const r = R[key];
+    r.root.hidden = !isActive(key);
+    const cands = candidates(key);
+    const n = cands.length;
+    if (key === 'cuisine') r.count.textContent = `${n} ${n === 1 ? 'cuisine' : 'cuisines'} in play`;
+    else {
+      const c = state.pick.cuisine;
+      const unit = key === 'main' ? (n === 1 ? 'main' : 'mains') : (n === 1 ? 'dessert' : 'desserts');
+      r.count.textContent = c ? `${n} ${dietWord()}${unit} · ${c.name}` : 'Waiting on reel 1';
+    }
+    if (!r.spinning) {
+      r.strip.style.transition = 'none';
+      r.strip.innerHTML = state.pick[key] ? itemHTML(key, state.pick[key]) : placeholderHTML(key, cands);
+      setY(r.strip, 0);
+    }
+    r.note.textContent = notes[key];
+    r.lever.disabled = state.busy > 0 || n === 0;
+  }
+
+  function renderTicket() {
+    const rows = KEYS.filter(isActive).map(k => {
+      const v = state.pick[k];
+      const val = v ? (k === 'cuisine' ? v.name : `<span class="fmark sm${v.t === 'n' ? ' non' : ''}" aria-hidden="true"></span>${v.name}`) : '—';
+      return `<div class="trow"><span class="k">${NAMES[k]}</span><span class="dots"></span><span class="v${v ? '' : ' empty'}">${val}</span></div>`;
+    }).join('');
+    $('#trows').innerHTML = rows;
+    $('#kotNo').textContent = '#' + String(state.kot).padStart(4, '0');
+    $('#kotTime').textContent = state.kotTime ? state.kotTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'No order yet';
+
+    const p = state.pick;
+    const find = $('#findBtn');
+    const q = p.main ? `${p.main.name} delivery near me` : p.cuisine ? `${p.cuisine.name} restaurant near me` : '';
+    if (q) { find.href = 'https://www.google.com/search?q=' + encodeURIComponent(q); find.setAttribute('aria-disabled', 'false'); }
+    else { find.href = '#'; find.setAttribute('aria-disabled', 'true'); }
+    $('#copyBtn').disabled = !p.cuisine;
+    if (!p.cuisine && !state.busy) $('#tmsg').textContent = 'Pull a lever to start an order.';
+  }
+
+  function renderControls() {
+    $('#cuCount').textContent = `${state.cuisines.size}/${CUISINES.length}`;
+    document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', state.cuisines.has(b.dataset.id)));
+    document.querySelectorAll('#seg button').forEach(b => {
+      const on = +b.dataset.n === state.reels;
+      b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+    });
+    reelsEl.style.setProperty('--n', state.reels);
+    $('#pullAll').disabled = state.busy > 0 || state.cuisines.size === 0;
+    $('#pullAll').textContent = state.reels === 1 ? 'Pull the cuisine reel' : 'Pull all reels';
+  }
+
+  function renderAll() { KEYS.forEach(renderReel); renderTicket(); renderControls(); }
+
+  /* ---------- Validation: filter changes blank invalid reels ---------- */
+  function validate() {
+    const p = state.pick;
+    const cleared = [];
+    if (p.cuisine && !state.cuisines.has(p.cuisine.id)) {
+      KEYS.forEach(k => { if (p[k]) { p[k] = null; cleared.push(k); } });
+    }
+    ['main', 'dessert'].forEach(k => {
+      if (!p[k]) return;
+      if (!isActive(k)) { p[k] = null; return; }
+      if (!p.cuisine || !dietOk(p[k])) { p[k] = null; cleared.push(k); }
+    });
+    cleared.forEach(k => {
+      notes[k] = 'Cleared: it no longer matched your filters.';
+      const root = R[k].root;
+      root.classList.remove('cleared'); void root.offsetWidth; root.classList.add('cleared');
+    });
+  }
+
+  /* ---------- Sound ---------- */
+  let actx = null;
+  function audio() {
+    if (!state.sound) return null;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    return actx;
+  }
+  function blip(freq, len, vol, type = 'square', when = 0) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.02);
+  }
+  function scheduleTicks(n, dur) {
+    if (!state.sound || reduced) return;
+    let last = -100;
+    for (let k = 1; k <= n; k++) {
+      const t = dur * (1 - Math.pow(1 - k / n, 1 / 3));
+      if (t - last < 45) continue;
+      last = t;
+      setTimeout(() => blip(1400, 0.025, 0.03), t);
+    }
+  }
+  const ding = () => { blip(880, 0.25, 0.06, 'sine'); blip(1320, 0.35, 0.05, 'sine', 0.09); };
+
+  /* ---------- Spinning ---------- */
+  const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+  function spin(key) {
+    return new Promise(resolve => {
+      const cands = candidates(key);
+      if (!cands.length || !isActive(key)) return resolve();
+      const r = R[key];
+      const cur = state.pick[key];
+      const pool = cur && cands.length > 1 ? cands.filter(x => x !== cur) : cands;
+      const chosen = rand(pool);
+      const cuisineAtStart = state.pick.cuisine;
+
+      notes[key] = '';
+      if (key === 'cuisine') { notes.main = ''; notes.dessert = ''; }
+      r.root.classList.remove('cleared');
+      r.note.textContent = '';
+
+      const n = 16 + KEYS.indexOf(key) * 4;
+      const seq = Array.from({ length: n }, () => rand(cands));
+      r.strip.style.transition = 'none';
+      r.strip.innerHTML = (cur ? itemHTML(key, cur) : placeholderHTML(key, cands)) + seq.map(v => itemHTML(key, v)).join('') + itemHTML(key, chosen);
+      setY(r.strip, 0);
+      r.spinning = true;
+      void r.strip.offsetHeight;
+
+      const dur = reduced ? 180 : 1500 + KEYS.indexOf(key) * 250;
+      r.strip.style.transition = `transform ${dur}ms cubic-bezier(.12,.8,.22,1.03)`;
+      setY(r.strip, n + 1);
+      scheduleTicks(n + 1, dur);
+      r.lever.classList.remove('pulled'); void r.lever.offsetWidth; r.lever.classList.add('pulled');
+
+      setTimeout(() => {
+        r.spinning = false;
+        if (key === 'cuisine') {
+          state.pick.cuisine = state.cuisines.has(chosen.id) ? chosen : null;
+          state.pick.main = null; state.pick.dessert = null;
+        } else if (state.pick.cuisine && state.pick.cuisine === cuisineAtStart) {
+          state.pick[key] = dietOk(chosen) ? chosen : null;
+        }
+        validate();
+        ding();
+        renderAll();
+        resolve();
+      }, dur + 60);
+    });
+  }
+
+  function stamp() {
+    state.kot++; state.kotTime = new Date();
+    $('#tmsg').textContent = 'Order updated.';
+  }
+
+  async function pull(key) {
+    if (state.busy) return;
+    state.busy++; renderAll();
+    await spin(key);
+    state.busy--; stamp(); renderAll();
+  }
+
+  async function pullAll() {
+    if (state.busy) return;
+    state.busy++; renderAll();
+    await spin('cuisine');
+    const jobs = [];
+    if (isActive('main')) jobs.push(spin('main'));
+    if (isActive('dessert')) jobs.push(new Promise(r => setTimeout(r, reduced ? 0 : 220)).then(() => spin('dessert')));
+    await Promise.all(jobs);
+    state.busy--; stamp(); renderAll();
+  }
+  $('#pullAll').addEventListener('click', pullAll);
+
+  /* ---------- Controls ---------- */
+  const hint = $('#dietHint');
+  const hintText = hint.textContent;
+  let hintTimer;
+  function onDiet(e) {
+    const veg = $('#dietVeg').checked, non = $('#dietNon').checked;
+    if (!veg && !non) {
+      e.target.checked = true;
+      hint.textContent = 'At least one of Veg or Non-veg has to stay on.';
+      hint.classList.add('warn');
+      const row = $('#dietRow');
+      row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => { hint.textContent = hintText; hint.classList.remove('warn'); }, 2200);
+      return;
+    }
+    state.veg = veg; state.nonveg = non;
+    validate(); renderAll();
+  }
+  $('#dietVeg').addEventListener('change', onDiet);
+  $('#dietNon').addEventListener('change', onDiet);
+
+  document.querySelectorAll('#seg button').forEach(b => b.addEventListener('click', () => {
+    state.reels = +b.dataset.n; validate(); renderAll();
+  }));
+  $('#seg').addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+    state.reels = ((state.reels - 1 + d + 3) % 3) + 1;
+    validate(); renderAll();
+    $(`#seg button[data-n="${state.reels}"]`).focus();
+  });
+
+  CUISINES.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.dataset.id = c.id; b.textContent = c.name;
+    b.addEventListener('click', () => {
+      state.cuisines.has(c.id) ? state.cuisines.delete(c.id) : state.cuisines.add(c.id);
+      validate(); renderAll();
+    });
+    (c.group === 'Indian' ? $('#chipsIndian') : $('#chipsWorld')).appendChild(b);
+  });
+  $('#cuAll').addEventListener('click', () => { CUISINES.forEach(c => state.cuisines.add(c.id)); validate(); renderAll(); });
+  $('#cuNone').addEventListener('click', () => { state.cuisines.clear(); validate(); renderAll(); });
+
+  $('#soundBtn').addEventListener('click', e => {
+    state.sound = !state.sound;
+    e.currentTarget.setAttribute('aria-pressed', state.sound);
+    e.currentTarget.textContent = 'Sound: ' + (state.sound ? 'on' : 'off');
+  });
+
+  $('#copyBtn').addEventListener('click', () => {
+    const p = state.pick;
+    if (!p.cuisine) return;
+    let txt = `Tonight: ${p.cuisine.name}`;
+    if (p.main) txt += ` · ${p.main.name}`;
+    if (p.dessert) txt += ` · then ${p.dessert.name}`;
+    const msg = $('#tmsg');
+    const done = () => { msg.textContent = 'Copied to clipboard.'; };
+    try {
+      navigator.clipboard.writeText(txt).then(done, () => { msg.textContent = txt; });
+    } catch (e) { msg.textContent = txt; }
+  });
+
+  renderAll();
+})();
+</script>
+
+</body></html>

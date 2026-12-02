@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Chain Reaction</title>
+<style>
+:root{--cur:#ff3b3b;--cell:56px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#cfcfcf;font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;touch-action:manipulation;overscroll-behavior:none;user-select:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;padding:14px 12px 10px}
+#bar{display:flex;gap:18px;font-size:13px;letter-spacing:.08em;height:22px;align-items:center}
+.chip{display:flex;align-items:center;gap:6px;opacity:.45;transition:opacity .25s}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip.on{opacity:1;color:var(--c)}
+.chip.dead{opacity:.15;text-decoration:line-through}
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#board{position:relative;display:grid;border-right:1px solid var(--cur);border-bottom:1px solid var(--cur);box-shadow:0 0 14px -3px var(--cur);transition:border-color .3s,box-shadow .3s}
+.cell{position:relative;width:var(--cell);height:var(--cell);border-top:1px solid var(--cur);border-left:1px solid var(--cur);transition:border-color .3s;cursor:pointer}
+.orbs{position:absolute;inset:0;animation:spin 2.4s linear infinite;pointer-events:none}
+.orbs.hot{animation:spin .9s linear infinite}
+.orbs.one{animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.o,.fly{position:absolute;width:34%;height:34%;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 33% 30%,rgba(255,255,255,.9) 0,var(--pc) 30%,color-mix(in srgb,var(--pc) 55%,#000) 100%)}
+.fly{transform:none;z-index:5;pointer-events:none;transition:transform .26s cubic-bezier(.45,0,.9,.7)}
+#foot{display:flex;gap:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding-top:8px}
+button{font:inherit;color:inherit;background:none;border:1px solid #444;padding:9px 16px;cursor:pointer;letter-spacing:inherit;text-transform:inherit}
+#foot button{border:none;padding:6px 0;color:#777}
+#foot button:hover,button:hover{color:#fff;border-color:#aaa}
+.overlay{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+#win{background:rgba(0,0,0,.88)}
+.overlay.hide{display:none}
+.card{width:min(340px,100%);display:flex;flex-direction:column;gap:20px;text-align:center}
+.card h2{margin:0;font-size:22px;letter-spacing:.35em;text-transform:uppercase;font-weight:400}
+.card p{margin:0;color:#777;font-size:12px;line-height:1.6}
+.row{display:flex;flex-direction:column;gap:8px}
+.row label{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.25em}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:8px 0;font-size:12px}
+.seg button.sel{border-color:#fff;color:#fff}
+button.pri{border-color:#fff;color:#fff;letter-spacing:.3em;text-transform:uppercase;padding:12px}
+button.pri:hover{background:#fff;color:#000}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar"></div>
+  <div id="wrap"><div id="board"></div></div>
+  <div id="foot">
+    <button id="bRestart">Restart</button>
+    <button id="bMenu">Menu</button>
+    <button id="bSound">Sound on</button>
+  </div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <h2>Chain Reaction</h2>
+    <p>Place orbs in empty or your own cells. A cell explodes at critical mass and captures its neighbours. Eliminate every other player.</p>
+    <div class="row"><label>Players</label><div class="seg" id="sN"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+    <div class="row"><label>Opponents</label><div class="seg" id="sC"><button data-v="0">Friends</button><button data-v="1">CPU</button></div></div>
+    <div class="row"><label>Grid</label><div class="seg" id="sS"><button data-v="s">5×8</button><button data-v="m">6×9</button><button data-v="l">7×11</button></div></div>
+    <button class="pri" id="bStart">Play</button>
+  </div>
+</div>
+
+<div id="win" class="overlay hide">
+  <div class="card">
+    <h2 id="wTxt"></h2>
+    <button class="pri" id="bAgain">Play again</button>
+    <button id="bMenu2">Menu</button>
+  </div>
+</div>
+
+<script>
+const COLORS=['#ff3b3b','#2bd964','#3b9bff','#ffd02b'];
+const NAMES=['Red','Green','Blue','Yellow'];
+const SIZES={s:[5,8],m:[6,9],l:[7,11]};
+const LAYOUT={1:[[0,0]],2:[[-1,0],[1,0]],3:[[-1,.6],[1,.6],[0,-.9]],4:[[-1,-1],[1,-1],[-1,1],[1,1]]};
+const cfg={n:2,cpu:1,size:'m',sound:true};
+let R,C,grid,cur,alive,moved,busy,over,cells=[],cpuTimer=null,session=0;
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const cap=(r,c)=>(r>0)+(r<R-1)+(c>0)+(c<C-1);
+const nbrs=(r,c)=>[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&a<R&&b>=0&&b<C);
+const isCpu=p=>cfg.cpu&&p!==0;
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f,d=.08,v=.04){
+  if(!cfg.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+
+/* ---------- setup ---------- */
+function seg(id,key,parse){
+  const el=$(id);
+  const sync=()=>[...el.children].forEach(b=>b.classList.toggle('sel',String(cfg[key])===b.dataset.v));
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=parse(b.dataset.v);sync();};
+  sync();
+}
+seg('sN','n',Number);seg('sC','cpu',Number);seg('sS','size',String);
+
+function newGame(){
+  session++;clearTimeout(cpuTimer);
+  [R,C]=[SIZES[cfg.size][1],SIZES[cfg.size][0]];
+  grid=Array.from({length:R},()=>Array.from({length:C},()=>({n:0,o:-1,k:''})));
+  cur=0;alive=Array(cfg.n).fill(true);moved=Array(cfg.n).fill(false);busy=false;over=false;
+  const b=$('board');b.innerHTML='';cells=[];
+  b.style.gridTemplateColumns=`repeat(${C},var(--cell))`;
+  for(let r=0;r<R;r++){cells.push([]);for(let c=0;c<C;c++){
+    const d=document.createElement('div');d.className='cell';
+    d.onclick=()=>humanMove(r,c);
+    b.appendChild(d);cells[r].push(d);
+  }}
+  size();
+  $('menu').classList.add('hide');$('win').classList.add('hide');
+  const bar=$('bar');bar.innerHTML='';
+  for(let p=0;p<cfg.n;p++){
+    const d=document.createElement('div');d.className='chip';d.style.setProperty('--c',COLORS[p]);
+    d.innerHTML='<i></i><b>0</b>';bar.appendChild(d);
+  }
+  draw();maybeCpu();
+}
+function size(){
+  if(!R)return;
+  const w=Math.min(innerWidth-28,600),h=innerHeight-110;
+  const s=Math.max(28,Math.floor(Math.min(w/C,h/R)));
+  document.documentElement.style.setProperty('--cell',s+'px');
+}
+addEventListener('resize',size);
+
+/* ---------- rendering ---------- */
+const orbCount=p=>{let t=0;for(const row of grid)for(const g of row)if(g.o===p)t+=g.n;return t;};
+function draw(){
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const g=grid[r][c],el=cells[r][c];
+    const key=g.o+':'+g.n;
+    if(key!==g.k){
+      g.k=key;
+      if(g.n===0){el.innerHTML='';}
+      else{
+        const m=cap(r,c),pos=LAYOUT[Math.min(g.n,4)];
+        el.innerHTML=`<div class="orbs ${g.n===1?'one':''} ${g.n>=m-1&&g.n>1?'hot':''}" style="--pc:${COLORS[g.o]}">`+
+          pos.map(([x,y])=>`<span class="o" style="left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
+      }
+    }
+  }
+  const chips=$('bar').children;
+  for(let p=0;p<cfg.n;p++){
+    chips[p].querySelector('b').textContent=orbCount(p);
+    chips[p].classList.toggle('on',p===cur&&!over);
+    chips[p].classList.toggle('dead',!alive[p]);
+  }
+  document.documentElement.style.setProperty('--cur',COLORS[cur]);
+}
+
+/* ---------- game flow ---------- */
+function updateAlive(){for(let p=0;p<cfg.n;p++)alive[p]=!moved[p]||orbCount(p)>0;}
+function winner(){const a=alive.map((v,i)=>v?i:-1).filter(i=>i>=0);return a.length===1?a[0]:null;}
+
+function fly(r,c,nr,nc){
+  const a=cells[r][c],b=cells[nr][nc],s=a.offsetWidth*.34;
+  const d=document.createElement('div');d.className='fly';
+  d.style.cssText=`--pc:${COLORS[cur]};width:${s}px;height:${s}px;left:${a.offsetLeft+a.offsetWidth/2-s/2}px;top:${a.offsetTop+a.offsetHeight/2-s/2}px`;
+  $('board').appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    d.style.transform=`translate(${b.offsetLeft-a.offsetLeft}px,${b.offsetTop-a.offsetTop}px)`;
+  }));
+  return d;
+}
+
+function humanMove(r,c){if(isCpu(cur)||busy||over)return;play(r,c);}
+
+async function play(r,c){
+  if(busy||over)return;
+  const g=grid[r][c];
+  if(g.o!==-1&&g.o!==cur)return;
+  const my=session;
+  busy=true;g.o=cur;g.n++;moved[cur]=true;beep(300);draw();
+  let wave=0;
+  while(true){
+    updateAlive();
+    if(winner()!==null)break;
+    const ex=[];
+    for(let i=0;i<R;i++)for(let j=0;j<C;j++)if(grid[i][j].n>=cap(i,j))ex.push([i,j]);
+    if(!ex.length)break;
+    wave++;beep(180+Math.min(wave,16)*35,.1,.05);
+    const fl=[];
+    for(const [i,j] of ex){
+      grid[i][j].n-=cap(i,j);if(grid[i][j].n===0)grid[i][j].o=-1;
+      for(const [a,b] of nbrs(i,j))fl.push(fly(i,j,a,b));
+    }
+    draw();
+    await sleep(270);
+    if(my!==session)return;
+    for(const [i,j] of ex)for(const [a,b] of nbrs(i,j)){grid[a][b].n++;grid[a][b].o=cur;}
+    fl.forEach(f=>f.remove());
+    draw();
+  }
+  updateAlive();
+  const w=winner();
+  if(w!==null){over=true;busy=false;draw();beep(520,.35,.05);
+    $('wTxt').textContent=`${NAMES[w]} wins`;$('wTxt').style.color=COLORS[w];
+    setTimeout(()=>$('win').classList.remove('hide'),600);return;}
+  do{cur=(cur+1)%cfg.n;}while(!alive[cur]);
+  busy=false;draw();maybeCpu();
+}
+
+/* ---------- CPU ---------- */
+function sim(g0,p,r,c){
+  const g=g0.map(row=>row.map(x=>[x.n,x.o]));
+  g[r][c][0]++;g[r][c][1]=p;
+  for(let it=0;it<400;it++){
+    const ex=[];
+    for(let i=0;i<R;i++)for(let j=0;j<C;j++)if(g[i][j][0]>=cap(i,j))ex.push([i,j]);
+    if(!ex.length)break;
+    const owners=new Set();g.forEach(row=>row.forEach(x=>{if(x[0]>0)owners.add(x[1]);}));
+    if(owners.size===1)break;
+    for(const [i,j] of ex){g[i][j][0]-=cap(i,j);if(g[i][j][0]===0)g[i][j][1]=-1;}
+    for(const [i,j] of ex)for(const [a,b] of nbrs(i,j)){g[a][b][0]++;g[a][b][1]=p;}
+  }
+  return g;
+}
+function pick(){
+  let best=null,bs=-1e9;
+  const mv=moved.map((v,i)=>i===cur?true:v);
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const o=grid[r][c].o;if(o!==-1&&o!==cur)continue;
+    const g=sim(grid,cur,r,c);
+    let mine=0,theirs=0,danger=0;
+    for(let i=0;i<R;i++)for(let j=0;j<C;j++){
+      const [n,ow]=g[i][j];if(!n)continue;
+      if(ow===cur){mine+=n;
+        for(const [a,b] of nbrs(i,j)){const [n2,o2]=g[a][b];
+          if(o2!==cur&&o2!==-1&&n2>=cap(a,b)-1)danger+=(n+1)*1.5;}
+      }else theirs+=n;
+    }
+    let s=mine-theirs-danger+Math.random()*.6;
+    if(theirs===0&&mv.every(Boolean))s+=1000;
+    if(grid[r][c].n===0)s+=cap(r,c)===2?.8:cap(r,c)===3?.3:0;
+    if(s>bs){bs=s;best=[r,c];}
+  }
+  return best;
+}
+function maybeCpu(){
+  if(over||!isCpu(cur))return;
+  const my=session;
+  cpuTimer=setTimeout(()=>{if(my===session&&!busy&&!over){const m=pick();if(m)play(m[0],m[1]);}},500);
+}
+
+/* ---------- buttons ---------- */
+$('bStart').onclick=newGame;
+$('bRestart').onclick=newGame;
+$('bAgain').onclick=newGame;
+const toMenu=()=>{clearTimeout(cpuTimer);$('win').classList.add('hide');$('menu').classList.remove('hide');};
+$('bMenu').onclick=toMenu;$('bMenu2').onclick=toMenu;
+$('bSound').onclick=()=>{cfg.sound=!cfg.sound;$('bSound').textContent='Sound '+(cfg.sound?'on':'off');};
+</script>
+</body>
+</html>

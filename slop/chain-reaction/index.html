@@ -41,11 +41,20 @@ button{font:inherit;color:inherit;background:none;border:1px solid #444;padding:
 .seg button.sel{border-color:#fff;color:#fff}
 button.pri{border-color:#fff;color:#fff;letter-spacing:.3em;text-transform:uppercase;padding:12px}
 button.pri:hover{background:#fff;color:#000}
+input{font:inherit;background:none;border:1px solid #444;color:#fff;padding:9px;text-align:center;letter-spacing:.35em;text-transform:uppercase;outline:none;width:100%}
+input:focus{border-color:#fff}
+#netmsg{font-size:11px;color:#888;min-height:14px;line-height:1.7}
+#netmsg b{color:#fff;letter-spacing:.3em;font-size:15px}
+#netmsg button{margin-top:6px;padding:6px 10px;font-size:11px}
+#status{font-size:11px;letter-spacing:.2em;color:var(--cur);height:16px;text-transform:uppercase;margin-top:2px}
+.overlay{overflow:auto}
 </style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <div id="app">
   <div id="bar"></div>
+  <div id="status"></div>
   <div id="wrap"><div id="board"></div></div>
   <div id="foot">
     <button id="bRestart">Restart</button>
@@ -62,6 +71,11 @@ button.pri:hover{background:#fff;color:#000}
     <div class="row"><label>Opponents</label><div class="seg" id="sC"><button data-v="0">Friends</button><button data-v="1">CPU</button></div></div>
     <div class="row"><label>Grid</label><div class="seg" id="sS"><button data-v="s">5×8</button><button data-v="m">6×9</button><button data-v="l">7×11</button></div></div>
     <button class="pri" id="bStart">Play</button>
+    <div class="row"><label>Online · 1 v 1</label>
+      <div class="seg"><button id="bHost">Host</button><button id="bJoin">Join</button></div>
+      <input id="code" placeholder="ROOM CODE" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div id="netmsg"></div>
+    </div>
   </div>
 </div>
 
@@ -78,13 +92,15 @@ const COLORS=['#ff3b3b','#2bd964','#3b9bff','#ffd02b'];
 const NAMES=['Red','Green','Blue','Yellow'];
 const SIZES={s:[5,8],m:[6,9],l:[7,11]};
 const LAYOUT={1:[[0,0]],2:[[-1,0],[1,0]],3:[[-1,.6],[1,.6],[0,-.9]],4:[[-1,-1],[1,-1],[-1,1],[1,1]]};
+let NP=2;
 const cfg={n:2,cpu:1,size:'m',sound:true};
 let R,C,grid,cur,alive,moved,busy,over,cells=[],cpuTimer=null,session=0;
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const cap=(r,c)=>(r>0)+(r<R-1)+(c>0)+(c<C-1);
 const nbrs=(r,c)=>[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&a<R&&b>=0&&b<C);
-const isCpu=p=>cfg.cpu&&p!==0;
+const net={on:false,peer:null,conn:null,me:0,pending:[]};
+const isCpu=p=>!net.on&&cfg.cpu&&p!==0;
 
 /* ---------- sound ---------- */
 let ac;
@@ -109,10 +125,11 @@ function seg(id,key,parse){
 seg('sN','n',Number);seg('sC','cpu',Number);seg('sS','size',String);
 
 function newGame(){
+  NP=net.on?2:cfg.n;net.pending=[];$('bAgain').style.display='';
   session++;clearTimeout(cpuTimer);
   [R,C]=[SIZES[cfg.size][1],SIZES[cfg.size][0]];
   grid=Array.from({length:R},()=>Array.from({length:C},()=>({n:0,o:-1,k:''})));
-  cur=0;alive=Array(cfg.n).fill(true);moved=Array(cfg.n).fill(false);busy=false;over=false;
+  cur=0;alive=Array(NP).fill(true);moved=Array(NP).fill(false);busy=false;over=false;
   const b=$('board');b.innerHTML='';cells=[];
   b.style.gridTemplateColumns=`repeat(${C},var(--cell))`;
   for(let r=0;r<R;r++){cells.push([]);for(let c=0;c<C;c++){
@@ -123,7 +140,7 @@ function newGame(){
   size();
   $('menu').classList.add('hide');$('win').classList.add('hide');
   const bar=$('bar');bar.innerHTML='';
-  for(let p=0;p<cfg.n;p++){
+  for(let p=0;p<NP;p++){
     const d=document.createElement('div');d.className='chip';d.style.setProperty('--c',COLORS[p]);
     d.innerHTML='<i></i><b>0</b>';bar.appendChild(d);
   }
@@ -154,16 +171,17 @@ function draw(){
     }
   }
   const chips=$('bar').children;
-  for(let p=0;p<cfg.n;p++){
+  for(let p=0;p<NP;p++){
     chips[p].querySelector('b').textContent=orbCount(p);
     chips[p].classList.toggle('on',p===cur&&!over);
     chips[p].classList.toggle('dead',!alive[p]);
   }
   document.documentElement.style.setProperty('--cur',COLORS[cur]);
+  $('status').textContent=net.on&&!over?(cur===net.me?`You are ${NAMES[net.me]} · your turn`:`You are ${NAMES[net.me]} · opponent's turn`):'';
 }
 
 /* ---------- game flow ---------- */
-function updateAlive(){for(let p=0;p<cfg.n;p++)alive[p]=!moved[p]||orbCount(p)>0;}
+function updateAlive(){for(let p=0;p<NP;p++)alive[p]=!moved[p]||orbCount(p)>0;}
 function winner(){const a=alive.map((v,i)=>v?i:-1).filter(i=>i>=0);return a.length===1?a[0]:null;}
 
 function fly(r,c,nr,nc){
@@ -177,7 +195,15 @@ function fly(r,c,nr,nc){
   return d;
 }
 
-function humanMove(r,c){if(isCpu(cur)||busy||over)return;play(r,c);}
+const legal=(r,c)=>grid[r][c].o===-1||grid[r][c].o===cur;
+function humanMove(r,c){
+  if(isCpu(cur)||busy||over||!legal(r,c))return;
+  if(net.on){if(cur!==net.me)return;try{net.conn.send({t:'move',r,c});}catch(e){}}
+  play(r,c);
+}
+function drain(){
+  if(net.on&&!busy&&!over&&net.pending.length){const m=net.pending.shift();if(cur!==net.me&&legal(m.r,m.c))play(m.r,m.c);}
+}
 
 async function play(r,c){
   if(busy||over)return;
@@ -208,10 +234,10 @@ async function play(r,c){
   updateAlive();
   const w=winner();
   if(w!==null){over=true;busy=false;draw();beep(520,.35,.05);
-    $('wTxt').textContent=`${NAMES[w]} wins`;$('wTxt').style.color=COLORS[w];
+    $('wTxt').textContent=net.on?(w===net.me?'You win':'You lose'):`${NAMES[w]} wins`;$('wTxt').style.color=COLORS[w];
     setTimeout(()=>$('win').classList.remove('hide'),600);return;}
-  do{cur=(cur+1)%cfg.n;}while(!alive[cur]);
-  busy=false;draw();maybeCpu();
+  do{cur=(cur+1)%NP;}while(!alive[cur]);
+  busy=false;draw();maybeCpu();drain();
 }
 
 /* ---------- CPU ---------- */
@@ -256,11 +282,67 @@ function maybeCpu(){
   cpuTimer=setTimeout(()=>{if(my===session&&!busy&&!over){const m=pick();if(m)play(m[0],m[1]);}},500);
 }
 
+/* ---------- online (WebRTC via PeerJS) ---------- */
+const netMsg=h=>{$('netmsg').innerHTML=h;};
+const rcode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+function netReset(){
+  const c=net.conn,p=net.peer;net.on=false;net.conn=null;net.peer=null;net.pending=[];
+  try{c&&c.close();}catch(e){}try{p&&p.destroy();}catch(e){}
+}
+function wire(c,isHost){
+  c.on('open',()=>{
+    net.on=true;
+    if(isHost){c.send({t:'start',size:cfg.size});newGame();}
+    else netMsg('Connected — waiting for host…');
+  });
+  c.on('data',m=>{
+    if(!m||net.conn!==c)return;
+    if(m.t==='start'&&!isHost){if(SIZES[m.size])cfg.size=m.size;seg('sS','size',String);newGame();}
+    else if(m.t==='restart')newGame();
+    else if(m.t==='move'&&Number.isInteger(m.r)&&Number.isInteger(m.c)&&m.r>=0&&m.r<R&&m.c>=0&&m.c<C){net.pending.push(m);drain();}
+  });
+  c.on('close',()=>{
+    if(net.conn!==c)return;
+    net.on=false;over=true;clearTimeout(cpuTimer);
+    $('wTxt').textContent='Opponent left';$('wTxt').style.color='#fff';
+    $('bAgain').style.display='none';$('menu').classList.add('hide');$('win').classList.remove('hide');
+  });
+}
+function host(tries=0){
+  netReset();
+  if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
+  const code=rcode(),p=new Peer('crx-'+code);net.peer=p;net.me=0;
+  p.on('open',()=>{
+    netMsg(`Room <b>${code}</b><br>Waiting for opponent…<br><button id="bCopy">Copy invite link</button>`);
+    $('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+code);$('bCopy').textContent='Copied';}catch(e){}};
+  });
+  p.on('connection',c=>{if(net.conn){c.close();return;}net.conn=c;wire(c,true);});
+  p.on('error',e=>{if(e.type==='unavailable-id'&&tries<4)return host(tries+1);netMsg('Network error: '+e.type);});
+  netMsg('Creating room…');
+}
+function join(code){
+  code=(code||'').trim().toUpperCase();
+  if(code.length!==5){netMsg('Enter the 5-character room code.');return;}
+  netReset();
+  if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
+  const p=new Peer();net.peer=p;net.me=1;
+  p.on('open',()=>{const c=p.connect('crx-'+code,{reliable:true});net.conn=c;wire(c,false);});
+  p.on('error',e=>netMsg(e.type==='peer-unavailable'?'Room not found.':'Network error: '+e.type));
+  netMsg('Connecting…');
+}
+$('bHost').onclick=()=>host();
+$('bJoin').onclick=()=>join($('code').value);
+if(/^#[A-Za-z0-9]{5}$/.test(location.hash)){
+  $('code').value=location.hash.slice(1).toUpperCase();
+  addEventListener('load',()=>join($('code').value));
+}
+
 /* ---------- buttons ---------- */
-$('bStart').onclick=newGame;
-$('bRestart').onclick=newGame;
-$('bAgain').onclick=newGame;
-const toMenu=()=>{clearTimeout(cpuTimer);$('win').classList.add('hide');$('menu').classList.remove('hide');};
+const restart=()=>{if(net.on){try{net.conn.send({t:'restart'});}catch(e){}}newGame();};
+$('bStart').onclick=()=>{netReset();netMsg('');newGame();};
+$('bRestart').onclick=restart;
+$('bAgain').onclick=restart;
+const toMenu=()=>{netReset();clearTimeout(cpuTimer);$('win').classList.add('hide');$('menu').classList.remove('hide');netMsg('');};
 $('bMenu').onclick=toMenu;$('bMenu2').onclick=toMenu;
 $('bSound').onclick=()=>{cfg.sound=!cfg.sound;$('bSound').textContent='Sound '+(cfg.sound?'on':'off');};
 </script>

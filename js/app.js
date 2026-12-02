@@ -144,33 +144,59 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Custom Theme Dropdown Logic
-    const themeDropdownBtns = document.querySelectorAll('.theme-dropdown-btn');
-    themeDropdownBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const content = btn.nextElementSibling;
-            document.querySelectorAll('.theme-dropdown-content').forEach(c => {
-                if(c !== content) c.style.display = 'none';
+    // Hamburger menu (Themes submenu, Blog, Slop)
+    const menus = document.querySelectorAll('[data-hb]');
+    const currentTheme = localStorage.getItem('portfolio-theme') || 'human';
+
+    function setOpen(menu, open) {
+        const btn = menu.querySelector('.hb-btn');
+        const panel = menu.querySelector('.hb-panel');
+        btn.setAttribute('aria-expanded', String(open));
+        panel.hidden = !open;
+        if (!open) setSub(menu, false);
+    }
+    function setSub(menu, open) {
+        menu.querySelector('.hb-sub-toggle').setAttribute('aria-expanded', String(open));
+        menu.querySelector('.hb-sub').hidden = !open;
+    }
+    function closeMenus(except) {
+        menus.forEach(m => { if (m !== except) setOpen(m, false); });
+    }
+
+    menus.forEach(menu => {
+        const btn = menu.querySelector('.hb-btn');
+        const subToggle = menu.querySelector('.hb-sub-toggle');
+
+        btn.addEventListener('click', () => {
+            closeMenus(menu);
+            setOpen(menu, menu.querySelector('.hb-panel').hidden);
+        });
+        subToggle.addEventListener('click', () => {
+            setSub(menu, subToggle.getAttribute('aria-expanded') !== 'true');
+        });
+        menu.querySelectorAll('.hb-theme').forEach(opt => {
+            const t = opt.getAttribute('data-theme');
+            opt.setAttribute('aria-checked', String(t === currentTheme));
+            opt.addEventListener('click', () => {
+                if (t !== currentTheme) {
+                    localStorage.setItem('portfolio-theme', t);
+                    window.location.reload();
+                } else {
+                    setOpen(menu, false);
+                }
             });
-            content.style.display = content.style.display === 'block' ? 'none' : 'block';
         });
     });
 
-    document.addEventListener('click', () => {
-        document.querySelectorAll('.theme-dropdown-content').forEach(c => c.style.display = 'none');
+    document.addEventListener('click', e => {
+        if (!e.target.closest('[data-hb]')) closeMenus();
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const open = [...menus].find(m => !m.querySelector('.hb-panel').hidden);
+        if (open) { closeMenus(); open.querySelector('.hb-btn').focus(); }
     });
 
-    document.querySelectorAll('.theme-option').forEach(option => {
-        option.addEventListener('click', (e) => {
-            const theme = e.currentTarget.getAttribute('data-theme');
-            localStorage.setItem('portfolio-theme', theme);
-            window.location.reload();
-        });
-    });
-
-
-    
     // 2. Fetch GitHub Projects
     const aiProjectsGrid = document.getElementById('projects-grid');
     const humanProjectsGrid = document.getElementById('human-projects-grid');

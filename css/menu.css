@@ -1,0 +1,34 @@
+/* Hamburger menu (shared by the My Theme and AI Theme navbars) */
+.hb{position:relative;display:inline-block;text-align:left}
+.hb-btn{background:transparent;border:1px solid #4fbfa8;border-radius:4px;width:38px;height:34px;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.hb-btn:hover,.hb-btn[aria-expanded="true"]{background:rgba(79,191,168,.12)}
+.hb-btn:focus-visible,.hb-link:focus-visible{outline:2px solid #4fbfa8;outline-offset:2px}
+.hb-bars{display:flex;flex-direction:column;gap:4px;width:18px}
+.hb-bars span{display:block;height:2px;border-radius:2px;background:#4fbfa8;transition:transform .2s,opacity .2s}
+.hb-btn[aria-expanded="true"] .hb-bars span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.hb-btn[aria-expanded="true"] .hb-bars span:nth-child(2){opacity:0}
+.hb-btn[aria-expanded="true"] .hb-bars span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+.hb-panel{position:absolute;right:0;top:calc(100% + 8px);min-width:210px;background:#fff;color:#333;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;z-index:10000}
+html.dark-theme .hb-panel{background:#1a1a1a;color:#ccc;border-color:#333;box-shadow:0 10px 28px rgba(0,0,0,.6)}
+.hb-panel[hidden],.hb-sub[hidden]{display:none}
+
+.hb-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:10px 12px;border:0;border-radius:6px;background:none;color:inherit!important;font:inherit;font-size:.95rem;font-weight:500;letter-spacing:normal;text-transform:none;text-align:left;text-decoration:none!important;cursor:pointer}
+.hb-link:hover{background:#f1f1f1;color:#4fbfa8!important}
+html.dark-theme .hb-link:hover{background:#2a2a2a}
+.nav-links a.hb-link::after{content:none}
+
+.hb-caret{flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+[aria-expanded="true"]>.hb-caret{transform:rotate(45deg)}
+.hb-sub{margin:2px 0 4px 12px;padding-left:6px;border-left:2px solid #4fbfa8}
+.hb-theme[aria-checked="true"]{color:#4fbfa8!important}
+.hb-theme[aria-checked="true"]::after{content:"\2713";font-weight:700}
+
+/* AI theme: the hamburger sits outside the (mobile-hidden) link list */
+nav>.hb{margin-left:1rem}
+
+/* My Theme on small screens: the menu opens inline inside the collapsed navbar */
+@media (max-width:991.98px){
+  .navbar-collapse .hb{display:block;margin-top:6px}
+  .navbar-collapse .hb-panel{position:static;box-shadow:none;margin-top:8px}
+}

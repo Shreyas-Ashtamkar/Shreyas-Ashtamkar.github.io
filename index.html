@@ -19,6 +19,8 @@
 
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/emailjs-com@2/dist/email.min.js"></script>
 
+    <link rel="stylesheet" href="css/menu.css">
+
     <!-- Dynamic Theme Asset Loader -->
     <script>
         const theme = localStorage.getItem('portfolio-theme') || 'human';
@@ -41,70 +43,6 @@
     </script>
 
     <style>
-        /* Custom Dropdown Styling */
-        .theme-dropdown-container {
-            position: relative;
-            display: inline-block;
-        }
-        .theme-dropdown-btn {
-            background: transparent;
-            border: 1px solid #4fbfa8;
-            color: #4fbfa8;
-            border-radius: 4px;
-            padding: 5px 10px;
-            cursor: pointer;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: inherit;
-        }
-        .theme-dropdown-btn:hover {
-            background: rgba(79, 191, 168, 0.1);
-        }
-        .theme-dropdown-content {
-            display: none;
-            position: absolute;
-            background-color: #fff;
-            min-width: 180px;
-            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
-            z-index: 10000;
-            right: 0;
-            border-radius: 4px;
-            overflow: hidden;
-            font-family: 'Inter', sans-serif;
-        }
-        html.dark-theme .theme-dropdown-content {
-            background-color: #1a1a1a;
-            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.6);
-        }
-        .theme-option {
-            color: #333;
-            padding: 10px 16px;
-            text-decoration: none;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            font-size: 0.9rem;
-        }
-        html.dark-theme .theme-option {
-            color: #ccc;
-        }
-        .theme-option:hover {
-            background-color: #f1f1f1;
-        }
-        html.dark-theme .theme-option:hover {
-            background-color: #333;
-        }
-        .theme-tag {
-            background: #4fbfa8;
-            color: #000;
-            font-size: 0.75rem;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-weight: bold;
-        }
         .dark-mode-toggle {
             background: transparent;
             border: none;
@@ -135,27 +73,22 @@
                 <li><a href="#ai-contact">Contact</a></li>
                 
                 
-                <!-- Theme Dropdown -->
-                <li style="display: flex; align-items: center; margin-right: 15px;">
-                  <div class="theme-dropdown-container">
-                      <button class="theme-dropdown-btn">
-                          <i class="fas fa-robot"></i> AI Theme <i class="fas fa-caret-down" style="font-size: 0.8rem; margin-left: 4px;"></i>
+                <li><button class="dark-mode-toggle theme-toggle-btn" aria-label="Toggle dark/light theme"><i class="fas fa-moon"></i></button></li>
+            </ul>
+            <div class="hb" data-hb>
+                      <button type="button" class="hb-btn" aria-label="Open menu" aria-haspopup="true" aria-expanded="false" aria-controls="hb-panel-ai">
+                          <span class="hb-bars" aria-hidden="true"><span></span><span></span><span></span></span>
                       </button>
-                      <div class="theme-dropdown-content">
-                          <div class="theme-option" data-theme="human">
-                              <span>My Theme</span>
-                              <span class="theme-tag" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; overflow: hidden; background: transparent;"><img src="img/dp-main.png" alt="Me" style="width: 100%; height: 100%; object-fit: cover;"></span>
+                      <div class="hb-panel" id="hb-panel-ai" role="menu" hidden>
+                          <button type="button" class="hb-link hb-sub-toggle" role="menuitem" aria-haspopup="true" aria-expanded="false">Themes <span class="hb-caret" aria-hidden="true"></span></button>
+                          <div class="hb-sub" role="menu" hidden>
+                              <button type="button" class="hb-link hb-theme" role="menuitemradio" aria-checked="false" data-theme="human">My Theme</button>
+                              <button type="button" class="hb-link hb-theme" role="menuitemradio" aria-checked="false" data-theme="ai">AI Theme</button>
                           </div>
-                          <div class="theme-option" data-theme="ai">
-                              <span>AI Theme</span>
-                              <span class="theme-tag" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;"><i class="fas fa-robot" style="font-size: 0.8rem;"></i></span>
-                          </div>
+                          <a class="hb-link" role="menuitem" href="blog/">Blog</a>
+                          <a class="hb-link" role="menuitem" href="slop/">Slop</a>
                       </div>
                   </div>
-                </li>
-
-<li><button class="dark-mode-toggle theme-toggle-btn" aria-label="Toggle dark/light theme"><i class="fas fa-moon"></i></button></li>
-            </ul>
         </nav>
     </header>
 
@@ -347,21 +280,20 @@
               <li class="nav-item"><a href="#projects" class="nav-link link-scroll">Projects</a></li>
               <li class="nav-item"><a href="#contact" class="nav-link link-scroll">Contact</a></li>
               
-              <!-- Theme Dropdown -->
+              <!-- Hamburger menu -->
               <li class="nav-item" style="display: flex; align-items: center; margin-left: 10px;">
-                  <div class="theme-dropdown-container">
-                      <button class="theme-dropdown-btn" style="display: inline-flex; align-items: center; gap: 8px;">
-                          <span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; overflow: hidden; background: transparent; flex-shrink: 0;"><img src="img/dp-main.png" alt="Me" style="width: 100%; height: 100%; object-fit: cover;"></span> My Theme <i class="fa fa-caret-down" style="font-size: 0.8rem; margin-left: 4px;"></i>
+                  <div class="hb" data-hb>
+                      <button type="button" class="hb-btn" aria-label="Open menu" aria-haspopup="true" aria-expanded="false" aria-controls="hb-panel-human">
+                          <span class="hb-bars" aria-hidden="true"><span></span><span></span><span></span></span>
                       </button>
-                      <div class="theme-dropdown-content">
-                          <div class="theme-option" data-theme="human">
-                              <span>My Theme</span>
-                              <span class="theme-tag" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; overflow: hidden; background: transparent;"><img src="img/dp-main.png" alt="Me" style="width: 100%; height: 100%; object-fit: cover;"></span>
+                      <div class="hb-panel" id="hb-panel-human" role="menu" hidden>
+                          <button type="button" class="hb-link hb-sub-toggle" role="menuitem" aria-haspopup="true" aria-expanded="false">Themes <span class="hb-caret" aria-hidden="true"></span></button>
+                          <div class="hb-sub" role="menu" hidden>
+                              <button type="button" class="hb-link hb-theme" role="menuitemradio" aria-checked="false" data-theme="human">My Theme</button>
+                              <button type="button" class="hb-link hb-theme" role="menuitemradio" aria-checked="false" data-theme="ai">AI Theme</button>
                           </div>
-                          <div class="theme-option" data-theme="ai">
-                              <span>AI Theme</span>
-                              <span class="theme-tag" style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;"><i class="fa fa-android" style="font-size: 0.8rem;"></i></span>
-                          </div>
+                          <a class="hb-link" role="menuitem" href="blog/">Blog</a>
+                          <a class="hb-link" role="menuitem" href="slop/">Slop</a>
                       </div>
                   </div>
               </li>

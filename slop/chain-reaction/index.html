@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Chain Reaction</title>
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--p0:#ff3b3b;--p1:#2bd964;--p2:#3b9bff;--p3:#ffd02b;--bg:#000;--fg:#cfcfcf;--mut:#777;--line:#444;--hi:#fff;--cur:var(--p0);--cell:56px;--fly:260ms}
 html[data-look=light]{--p0:#e0242f;--p1:#12a54a;--p2:#1f6fe0;--p3:#c98f00;--bg:#f3f3ef;--fg:#222;--mut:#777;--line:#bbb;--hi:#000}
@@ -622,11 +627,11 @@ function send(m,except){
 }
 function netReset(){
   const cs=net.isHost?net.conns.slice():[net.conn],p=net.peer;
+  if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false});
   rtries=0;
-  cs.forEach(c=>{try{c&&c.close();}catch(e){}});
-  try{p&&p.destroy();}catch(e){}
+  setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}},200);
   document.body.classList.remove('online');
 }
 function drain(){
@@ -723,18 +728,20 @@ function hostData(cn,m){
     case 'restart':if(net.on){send({t:'restart',shift:1});applyRestart(1);}break;
     case 'react':if(net.on&&REACTS.includes(m.e)){send({t:'react',e:m.e,p:cn.pi},cn);showReact(cn.pi,m.e);}break;
     case 'resync':if(net.on)sendState(cn);break;
+    case 'bye':if(net.started)giveUp(cn);else hostClosed(cn);break;
   }
+}
+function giveUp(cn){
+  const j=net.conns.indexOf(cn);if(j<0)return;
+  clearTimeout(cn.timer);net.conns.splice(j,1);if(net.away===cn.pi)net.away=null;
+  const mm={t:'left',p:cn.pi};send(mm);net.pending.push(mm);drain();showStatus();
 }
 function hostClosed(cn){
   const i=net.conns.indexOf(cn);if(i<0)return;
   if(!net.started){net.conns.splice(i,1);renumber();lobby();return;}
   net.away=cn.pi;send({t:'away',p:cn.pi});showStatus();
   clearTimeout(cn.timer);
-  cn.timer=setTimeout(()=>{
-    const j=net.conns.indexOf(cn);if(j<0)return;
-    net.conns.splice(j,1);if(net.away===cn.pi)net.away=null;
-    const mm={t:'left',p:cn.pi};send(mm);net.pending.push(mm);drain();showStatus();
-  },30000);
+  cn.timer=setTimeout(()=>giveUp(cn),window.CR_AWAY_MS||30000);
 }
 function hostRejoin(c,m){
   const idx=net.conns.findIndex(x=>x.pi===m.pi&&x.token===m.token);
@@ -754,7 +761,7 @@ function host(tries=0){
     c.on('open',()=>{
       if(net.started){setTimeout(()=>{if(!net.conns.includes(c)){try{c.close();}catch(e){}}},5000);return;}
       if(net.conns.length>=cfg.n-1){c.close();return;}
-      c.token=Math.random().toString(36).slice(2,10);c.name='';
+      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';
       net.conns.push(c);renumber();lobby();
       if(net.conns.length>=cfg.n-1)startOnline();
     });
@@ -762,6 +769,7 @@ function host(tries=0){
       if(!m||typeof m!=='object')return;
       if(m.t==='rejoin'&&net.started&&!net.conns.includes(c))hostRejoin(c,m);
       else if(net.conns.includes(c))hostData(c,m);
+      else if(m.t==='name'&&!net.started)c.name=clean(m.name); // arrived before our 'open'
     });
     c.on('close',()=>hostClosed(c));
   });
@@ -772,6 +780,7 @@ function host(tries=0){
 /* ---- guest ---- */
 let rtries=0;
 function hostLeft(txt){
+  const c=net.conn;net.conn=null;net.started=false;try{c&&c.close();}catch(e){}
   net.on=false;net.reconn=false;S.over=true;clearTimeout(cpuTimer);Snd.setTension(0);
   $('wTxt').textContent=txt||'Host left';$('wTxt').style.color='var(--hi)';$('wSub').textContent='';
   $('bAgain').style.display='none';$('win').classList.remove('hide');
@@ -786,6 +795,7 @@ function guestData(c,m){
       net.names=cleanNames(m.names);net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
     case 'state':rtries=0;net.reconn=false;net.started=true;net.on=true;$('bAgain').style.display='';loadState(m);break;
     case 'deny':hostLeft('Could not rejoin');break;
+    case 'bye':hostLeft('Host left');break;
     case 'away':if(net.on){net.away=m.p;showStatus();}break;
     case 'back':if(net.on){net.away=null;showStatus();}break;
     case 'sync':if(net.on){net.hashes[m.m]=m.h;checkSync();}break;
@@ -911,6 +921,7 @@ if(/^#[A-Za-z0-9]{5}$/.test(location.hash)){
   $('code').value=location.hash.slice(1).toUpperCase();
   addEventListener('load',()=>join($('code').value));
 }
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
 window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine};
 })();
 </script>

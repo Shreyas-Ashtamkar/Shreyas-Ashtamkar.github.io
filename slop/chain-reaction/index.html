@@ -176,12 +176,16 @@ const Engine=(()=>{
     s.win=k===1?a:-1;return s.win;
   }
   function orbs(s,p){let t=0;for(let i=0;i<s.cnt.length;i++)if(s.own[i]===p)t+=s.cnt[i];return t;}
-  function advance(s){do{s.cur=(s.cur+1)%s.n;}while(!s.alive[s.cur]);}
+  function advance(s){
+    for(let k=0;k<s.n;k++){s.cur=(s.cur+1)%s.n;if(s.alive[s.cur])return true;}
+    s.over=true;return false; // nobody left alive
+  }
   function create(R,C,n,gone){
     const g=geo(R,C);
     const s={R,C,n,cnt:new Uint8Array(g.N),own:new Int8Array(g.N).fill(-1),moved:Array(n).fill(false),alive:Array(n).fill(true),cur:0,over:false,win:-1,moves:0};
     (gone||[]).forEach(p=>{if(p<n){s.moved[p]=true;s.alive[p]=false;}});
-    refresh(s);if(!s.alive[s.cur])advance(s);
+    refresh(s);
+    if(s.win>=0||!s.alive.some(Boolean))s.over=true;else if(!s.alive[s.cur])advance(s);
     return s;
   }
   const clone=s=>({R:s.R,C:s.C,n:s.n,cnt:s.cnt.slice(),own:s.own.slice(),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves});
@@ -209,7 +213,7 @@ const Engine=(()=>{
     if(s.over||!s.alive[p])return false;
     for(let i=0;i<s.cnt.length;i++)if(s.own[i]===p){s.cnt[i]=0;s.own[i]=-1;}
     s.moved[p]=true;refresh(s);
-    if(s.win>=0)s.over=true;else if(s.cur===p)advance(s);
+    if(s.win>=0||!s.alive.some(Boolean))s.over=true;else if(s.cur===p)advance(s);
     s.moves++;return true;
   }
   function hash(s){
@@ -227,7 +231,8 @@ const Engine=(()=>{
 <script type="text/plain" id="ai-src">
 const AI=(()=>{
   const INF=1e9;
-  let deadline=Infinity,aborted=false;
+  let deadline=Infinity,aborted=false,rand=Math.random;
+  const setRandom=f=>{rand=f||Math.random;};
   function legalMoves(s){const m=[];for(let i=0;i<s.cnt.length;i++)if(s.own[i]===-1||s.own[i]===s.cur)m.push(i);return m;}
   function evaluate(s,me){
     if(s.win>=0)return s.win===me?1e5:-1e5;
@@ -253,7 +258,7 @@ const AI=(()=>{
       const n=s.cnt[i];let k=0;
       if(n+1>=g.cap[i])k+=3;
       if(n===0)k+=(4-g.cap[i])*.5;else k+=.2*n;
-      return [k+Math.random()*.3,i];
+      return [k+rand()*.3,i];
     }).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
   }
   function child(s,i){const c=Engine.clone(s);Engine.move(c,i);return c;}
@@ -280,19 +285,20 @@ const AI=(()=>{
     }
     return [best,bs];
   }
-  function choose(s,level,budget){
+  function choose(s,level,budget,opts){
     const ms=legalMoves(s);
     if(!ms.length)return null;
     if(ms.length===1)return ms[0];
     deadline=Infinity;aborted=false;
     if(level==='easy'){
-      if(Math.random()<.35)return root(s,1)[0];
-      return ms[(Math.random()*ms.length)|0];
+      if(rand()<.35)return root(s,1)[0];
+      return ms[(rand()*ms.length)|0];
     }
     let best=root(s,1)[0];
     const t=budget||(level==='medium'?400:level==='hint'?600:1000);
-    deadline=performance.now()+t;
-    const maxD=level==='medium'?2:6;
+    const fixed=opts&&opts.maxDepth;
+    deadline=fixed?Infinity:performance.now()+t;
+    const maxD=fixed||(level==='medium'?2:6);
     for(let d=2;d<=maxD;d++){
       aborted=false;
       const r=root(s,d);
@@ -302,7 +308,7 @@ const AI=(()=>{
     }
     return best;
   }
-  return{choose,evaluate};
+  return{choose,evaluate,setRandom};
 })();
 </script>
 
@@ -523,6 +529,7 @@ function newGame(){
   document.body.classList.toggle('online',net.on);
   ['menu','win','set','log'].forEach(id=>$(id).classList.add('hide'));
   draw();announceTurn();maybeCpu();
+  if(S.over)finish(true); // e.g. a rematch where everyone else has already left
 }
 function flights(ex,p){
   const g=Engine.geo(R,C),out=[];
@@ -567,6 +574,7 @@ function humanMove(i){
 }
 function finish(quiet){
   const w=S.win;Snd.setTension(0);
+  if(w<0){$('wTxt').textContent='Game over';$('wTxt').style.color='var(--hi)';$('wSub').textContent='';setTimeout(()=>{$('win').classList.remove('hide');$('bAgain').focus();},600);return;}
   const mine=net.on?w===net.me:!isCpu(w);
   if(!quiet&&(net.on||cfg.cpu)){
     const k=net.on?'online':'cpu-'+cfg.level,st=store.get('cr-stats',{}),e=st[k]||{w:0,l:0};

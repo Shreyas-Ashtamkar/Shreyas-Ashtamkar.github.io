@@ -9,6 +9,7 @@ const AI = new Function('Engine', grab(/<script type="text\/plain" id="ai-src">(
 let pass = 0, fail = 0;
 const test = (name, fn) => { try { fn(); pass++; console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n     ' + e.message); } };
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+AI.setRandom(rnd); // seeded: AI tie-breaks are reproducible, so tests don't flake
 
 test('critical mass = neighbour count', () => {
   const g = Engine.geo(9, 6);
@@ -54,7 +55,27 @@ test('forfeit clears orbs, passes the turn and can end the game', () => {
 });
 test('create() honours gone players (rematch after someone left)', () => {
   const s = Engine.create(9, 6, 3, [0]);
-  assert.strictEqual(s.alive[0], false); assert.strictEqual(s.cur, 1);
+  assert.strictEqual(s.alive[0], false); assert.strictEqual(s.cur, 1); assert.strictEqual(s.over, false);
+});
+test('create() with only one player left is already over, with that player as winner', () => {
+  const s = Engine.create(9, 6, 3, [0, 2]);
+  assert.strictEqual(s.win, 1); assert.strictEqual(s.over, true); assert.strictEqual(Engine.legal(s, 0), false);
+  assert.strictEqual(Engine.move(s, 0), -1);
+});
+test('create() with nobody left is over (no winner) and does not hang', () => {
+  const s = Engine.create(9, 6, 2, [0, 1]);
+  assert.strictEqual(s.over, true); assert.strictEqual(s.win, -1);
+});
+test('last alive player forfeiting ends the game instead of hanging', () => {
+  const s = Engine.create(9, 6, 2);
+  Engine.move(s, 0); Engine.move(s, 10);
+  assert.ok(Engine.forfeit(s, 1)); assert.strictEqual(s.win, 0); assert.strictEqual(s.over, true);
+  const t = Engine.create(9, 6, 2); t.alive[1] = false; t.moved[1] = true; // only player 0 alive, not yet 'over'
+  assert.ok(Engine.forfeit(t, 0)); assert.strictEqual(t.over, true); assert.strictEqual(t.win, -1);
+});
+test('advance() terminates when nobody is alive', () => {
+  const s = Engine.create(5, 4, 3); s.alive.fill(false);
+  assert.strictEqual(Engine.advance(s), false); assert.strictEqual(s.over, true);
 });
 test('pack/unpack round-trip keeps the hash', () => {
   const s = Engine.create(9, 6, 2); for (let i = 0; i < 8; i++) Engine.move(s, i * 5 % 54);
@@ -69,13 +90,14 @@ test('random games: orbs are conserved, games finish, replays are deterministic'
     const R = 5 + (rnd() * 6 | 0), C = 4 + (rnd() * 5 | 0), n = 2 + (rnd() * 3 | 0);
     const s = Engine.create(R, C, n), t = Engine.create(R, C, n), seq = [];
     let placed = 0;
-    for (let k = 0; k < 600 && !s.over; k++) {
+    for (let k = 0; k < 5000 && !s.over; k++) {
       const ms = []; for (let i = 0; i < R * C; i++) if (Engine.legal(s, i)) ms.push(i);
       const i = ms[rnd() * ms.length | 0];
       assert.ok(Engine.move(s, i) >= 0); seq.push(i); placed++;
       let tot = 0; for (let j = 0; j < s.cnt.length; j++) tot += s.cnt[j];
       assert.strictEqual(tot, placed, 'orbs not conserved');
     }
+    assert.ok(s.over, `game ${g} (${R}x${C}, ${n}p) did not finish within the move limit`);
     seq.forEach(i => Engine.move(t, i));
     assert.strictEqual(Engine.hash(s), Engine.hash(t));
   }
@@ -93,18 +115,18 @@ test('AI: hard respects its time budget', () => {
   const t0 = Date.now(); AI.choose(s, 'hard', 150); const dt = Date.now() - t0;
   assert.ok(dt < 600, 'took ' + dt + 'ms');
 });
-test('AI: hard beats a random player (>=4 of 6)', () => {
+test('AI: hard (fixed depth 3, seeded) beats a seeded random player in >=5 of 6 games', () => {
   let wins = 0;
   for (let g = 0; g < 6; g++) {
     const s = Engine.create(5, 4, 2), ai = g % 2;
     for (let k = 0; k < 200 && !s.over; k++) {
-      let m; if (s.cur === ai) m = AI.choose(s, 'hard', 60);
+      let m; if (s.cur === ai) m = AI.choose(s, 'hard', 0, { maxDepth: 3 });
       else { const ms = []; for (let i = 0; i < s.cnt.length; i++) if (Engine.legal(s, i)) ms.push(i); m = ms[rnd() * ms.length | 0]; }
       Engine.move(s, m);
     }
     if (s.win === ai) wins++;
   }
-  assert.ok(wins >= 4, 'hard won ' + wins + '/6');
+  assert.ok(wins >= 5, 'hard won ' + wins + '/6');
 });
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

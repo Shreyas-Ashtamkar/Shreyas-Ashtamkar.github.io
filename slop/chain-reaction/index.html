@@ -424,7 +424,7 @@ function startWorker(){
   if(worker||workerFail)return worker;
   try{
     const src=$('engine').textContent+'\n'+$('ai-src').textContent+
-      '\nself.onmessage=e=>{const d=e.data;self.postMessage({id:d.id,move:AI.choose(Engine.unpack(d.state),d.level)});};';
+      '\nself.onmessage=e=>{const d=e.data;self.postMessage({id:d.id,move:AI.choose(Engine.unpack(d.state),d.level,d.budget)});};';
     worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
     worker.onmessage=e=>{const f=aiPend.get(e.data.id);if(f){aiPend.delete(e.data.id);f(e.data.move);}};
     worker.onerror=()=>{workerFail=true;worker=null;aiPend.forEach(f=>f(null));aiPend.clear();};
@@ -432,10 +432,10 @@ function startWorker(){
   return worker;
 }
 function aiPick(level){
-  const st=Engine.pack(S),local=()=>getAI().choose(Engine.unpack(st),level,level==='hard'?300:undefined);
+  const st=Engine.pack(S),budget=level==='hard'?300:undefined,local=()=>getAI().choose(Engine.unpack(st),level,budget);
   const w=startWorker();
   if(!w)return Promise.resolve().then(local);
-  return new Promise(res=>{const id=++aiId;aiPend.set(id,m=>res(m==null?local():m));w.postMessage({id,level,state:st});});
+  return new Promise(res=>{const id=++aiId;aiPend.set(id,m=>res(m==null?local():m));w.postMessage({id,level,budget,state:st});});
 }
 function maybeCpu(){
   if(S.over||!isCpu(S.cur)||busy)return;

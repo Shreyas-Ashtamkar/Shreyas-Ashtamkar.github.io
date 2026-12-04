@@ -17,22 +17,25 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  const store = (req, res) => caches.open(V).then(c => c.put(req, res)).catch(() => {}); // e.g. 206 can't be cached
   if (u.origin === location.origin) {
     // Network first so new deploys show up immediately; fall back to cache when offline.
     e.respondWith(
       fetch(r).then(res => {
-        if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); }
+        if (res.ok && res.status === 200) e.waitUntil(store(r, res.clone()));
         return res;
-      }).catch(() => caches.match(r).then(m => m || caches.match('index.html')))
+      }).catch(() => caches.match(r).then(m =>
+        m || (r.mode === 'navigate' ? caches.match('index.html') : null) || Response.error()))
     );
   } else if (u.hostname === 'unpkg.com') {
     // PeerJS from the CDN: serve the cached copy, refresh it in the background.
     e.respondWith(
       caches.open(V).then(c => c.match(r).then(m => {
         const f = fetch(r).then(res => {
-          if (res.ok || res.type === 'opaque') c.put(r, res.clone());
+          if (res.ok || res.type === 'opaque') e.waitUntil(store(r, res.clone()));
           return res;
-        }).catch(() => m);
+        }).catch(() => m || Response.error());
+        if (m) e.waitUntil(f.catch(() => {}));
         return m || f;
       }))
     );

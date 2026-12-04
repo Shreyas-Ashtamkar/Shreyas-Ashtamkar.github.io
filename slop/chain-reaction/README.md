@@ -2,18 +2,32 @@
 
 Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
 
-- `index.html` is the whole game. Three blocks inside it: `#engine` (pure rules, no DOM), `#ai-src` (CPU, copied into a Web Worker at runtime) and `#app` (UI, sound, online).
+- `index.html` is the whole game. Three blocks inside it: `#engine` (pure rules, no DOM), `#ai-src` (CPU, copied into a Web Worker at runtime) and `#game` (UI, sound, online).
 - `sw.js`, `manifest.webmanifest`, `icon-*.png` make it installable and playable offline (optional; the game works without them).
 - Tests: `node slop/chain-reaction/tests/engine.test.js` (loads the engine and CPU straight out of `index.html`).
 - Online play uses PeerJS (free public signalling) with Google/Twilio STUN. If a strict network can't connect, add your own TURN server in the browser console on both devices:
   `localStorage.setItem('cr-ice', JSON.stringify([{urls:'turn:HOST:PORT', username:'USER', credential:'PASS'}]))`
 
 ## Menu & online rules
-- Menu is progressive: Friends/AI → (AI level | Online/Pass n Play → Host/Join) → players, AI count, grid.
-- Online AI seats are played by the host and broadcast like normal moves.
+- Menu is progressive: Friends/AI → (AI level | Online/Pass n Play → Host/Join) → options → Play.
+- Online host options are independent: **Friends joining** (1–3, always at least one other human) and **AI players** (0–2); total is capped at 4.
 - Room code goes in the URL (`#CODE`); refreshing a guest tab rejoins its seat. Hosts may pick a custom 3–10 char code (A–Z, 0–9); it fails if the code is already taken on the PeerJS broker.
+- **Lobby**: everyone lands in a lobby with a Ready toggle. The game starts 1.2 s after every human is ready (un-ready cancels). If fewer friends joined than planned, the host gets a "Start with N" button once everyone present is ready.
+- When a game ends, **Back to lobby** (any player) returns everyone to a clean lobby: empty board, ready flags reset, first move rotates to the next seat.
+- Leaving a live game (Menu) or restarting asks for confirmation first. Online Restart is host-only and sends everyone to the lobby.
+- Online AI seats are played by the host and broadcast like normal moves.
 - A dropped player gets 15 s to reconnect. After that, if fewer than 2 humans would remain the game is abandoned (no winner, no stats); otherwise that seat forfeits.
+
+## Online sync model
+- The host is the single source of truth. Guests send a move *intent*; the host validates it, numbers it (`q` = move counter) and broadcasts `ev` to everyone, including the sender. Guests never apply a move on their own, so boards cannot diverge.
+- Guests play events strictly in order. After each event the host sends `sync {q, hash}`; a mismatch, or a stall where the host is ahead and nothing is playing, makes the guest ask for a snapshot.
+- The host only sends snapshots between events (never mid-explosion); a request that arrives mid-chain waits until the chain settles.
+
+## Connectivity (Wi-Fi vs mobile data)
+- Direct peer-to-peer fails on many Wi-Fi networks (client isolation, strict NAT); mobile data usually works. The fix is a TURN relay.
+- Settings → **Online relay**: paste a TURN credentials URL (e.g. a free Metered/Open Relay `…/api/v1/turn/credentials?apiKey=…`) or an ICE-servers JSON array. Do it on both devices. Without it the game uses public STUN only and says so when a connection stalls.
+- Console alternative: `localStorage.setItem('cr-ice', JSON.stringify([{urls:'turn:HOST:PORT', username:'USER', credential:'PASS'}]))`
 
 ## Tests
 - Engine/AI: `node slop/chain-reaction/tests/engine.test.js`
-- End-to-end (Playwright, mock PeerJS, offline): `slop/chain-reaction/tests/e2e/run.sh` — covers menu flow, CPU, undo/hint, 3-player online, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA.
+- End-to-end (Playwright, mock PeerJS, offline): `slop/chain-reaction/tests/e2e/run.sh` — covers menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.

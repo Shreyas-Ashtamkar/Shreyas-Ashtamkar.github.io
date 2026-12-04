@@ -58,12 +58,15 @@ button{font:inherit;color:inherit;background:none;border:1px solid var(--line);p
 button:focus-visible,input:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 #foot button{border:none;padding:6px 0;color:var(--mut)}
 #foot button:disabled{opacity:.3;cursor:default}
+#foot #bMenu{flex:0 0 100%;text-align:center;margin-top:2px}
+.cell.tap{background:color-mix(in srgb,var(--cur) 28%,transparent)}
 #foot button:hover:not(:disabled),button:hover{color:var(--hi);border-color:var(--hi)}
 input[type=text]{font:inherit;background:none;border:1px solid var(--line);color:var(--hi);padding:9px;text-align:center;letter-spacing:.3em;text-transform:uppercase;outline:none;width:100%}
 input[type=text]:focus{border-color:var(--hi)}
 input[type=range]{width:100%;accent-color:var(--cur)}
 .overlay{position:fixed;inset:0;background:var(--bg);display:flex;z-index:10;padding:16px;overflow:auto}
-#win,#set,#log{background:color-mix(in srgb,var(--bg) 90%,transparent)}
+#win,#set,#log,#ask{background:color-mix(in srgb,var(--bg) 90%,transparent)}
+#ask{z-index:12}
 .overlay.hide{display:none}
 .card{width:min(340px,100%);margin:auto;display:flex;flex-direction:column;gap:18px;text-align:center}
 .card h2{margin:0;font-size:22px;letter-spacing:.35em;text-transform:uppercase;font-weight:400;color:var(--hi)}
@@ -82,6 +85,18 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #netmsg button{margin-top:6px;padding:6px 10px;font-size:11px}
 #rec{min-height:14px}
 #logList{text-align:left;font-size:12px;line-height:1.8;color:var(--fg);max-height:50vh;overflow:auto;padding-left:2.2em;margin:0}
+#lbCode{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
+#lbCode b{color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;margin-left:6px}
+#lbSeats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.seat{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:9px 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
+.seat .who{display:flex;align-items:center;gap:8px;min-width:0}
+.seat .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--pc)}
+.seat .st{flex:none;color:var(--mut);font-size:10px}
+.seat.rd{border-color:var(--pc,var(--hi))}.seat.rd .st{color:var(--hi)}
+.seat.empty{opacity:.45;border-style:dashed}
+#lbMsg{min-height:16px}
+#tTurn{text-transform:none;letter-spacing:0;font-size:11px;text-align:left}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -97,9 +112,9 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
     <button id="bUndo">Undo</button>
     <button id="bHint">Hint</button>
     <button id="bRestart">Restart</button>
-    <button id="bMenu">Menu</button>
     <button id="bSound" aria-pressed="true">Sound on</button>
     <button id="bSet">Settings</button>
+    <button id="bMenu">Menu</button>
   </div>
 </div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -115,9 +130,10 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
     <div class="row" id="rowName" hidden><label>Your name</label><input type="text" id="pname" placeholder="YOUR NAME" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Your name"></div>
     <div class="row" id="rowJoin" hidden><label>Room code</label><input type="text" id="code" placeholder="ROOM CODE" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="pri" id="bJoin">Join</button></div>
     <div class="row" id="rowN" hidden><label id="lN">Players</label><div class="seg" id="sN"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
-    <div class="row" id="rowAi" hidden><label>AI players among them</label><div class="seg" id="sA"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div></div>
+    <div class="row" id="rowFr" hidden><label>Friends joining</label><div class="seg" id="sF"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+    <div class="row" id="rowAi" hidden><label>AI players</label><div class="seg" id="sA"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button></div></div>
     <div class="row" id="rowLvl2" hidden><label>AI level</label><div class="seg" id="sL2"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
-    <div class="row" id="rowCode" hidden><label>Room code · optional, 3–10 letters/numbers</label><input type="text" id="ccode" placeholder="RANDOM" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Custom room code"></div>
+    <div class="row" id="rowCode" hidden><label>Room code · optional, 3–10 letters/numbers</label><input type="text" id="ccode" placeholder="Custom code" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Custom room code"></div>
     <div class="row" id="rowGrid" hidden><label>Grid</label><div class="seg" id="sS"><button data-v="s">5×8</button><button data-v="m">6×9</button><button data-v="l">7×11</button><button data-v="x">Custom</button></div>
       <div class="step" id="custom" hidden>
         <span>Cols</span><button type="button" data-k="cols" data-d="-1" aria-label="Fewer columns">−</button><b id="vC">6</b><button type="button" data-k="cols" data-d="1" aria-label="More columns">+</button>
@@ -131,12 +147,35 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
   </div>
 </div>
 
+<div id="lobby" class="overlay hide" role="dialog" aria-label="Lobby">
+  <div class="card">
+    <h2>Lobby</h2>
+    <div id="lbCode"></div>
+    <p id="lbInfo"></p>
+    <ul id="lbSeats" aria-live="polite"></ul>
+    <p id="lbMsg" aria-live="polite"></p>
+    <button class="pri" id="bReady" aria-pressed="false" hidden>I’m ready</button>
+    <button id="bGo" hidden>Start now</button>
+    <button id="bCopy">Copy invite link</button>
+    <button id="bLeave">Leave</button>
+  </div>
+</div>
+
 <div id="win" class="overlay hide">
   <div class="card">
     <h2 id="wTxt"></h2>
     <p id="wSub"></p>
     <button class="pri" id="bAgain">Play again</button>
     <button id="bMenu2">Menu</button>
+  </div>
+</div>
+
+<div id="ask" class="overlay hide" role="alertdialog" aria-label="Confirm">
+  <div class="card">
+    <h2 id="askT"></h2>
+    <p id="askB"></p>
+    <button class="pri" id="bAskNo">Keep playing</button>
+    <button id="bAskYes">Leave</button>
   </div>
 </div>
 
@@ -149,6 +188,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
     <div class="row"><label>Animation speed</label><div class="seg" id="sSpeed"><button data-v="1.6">Slow</button><button data-v="1">Normal</button><button data-v="0.6">Fast</button></div></div>
     <div class="row"><label>Look</label><div class="seg" id="sLook"><button data-v="neon">Neon</button><button data-v="light">Light</button></div></div>
     <div class="row"><label>Colour-blind shapes</label><button id="tShapes" aria-pressed="false">Off</button></div>
+    <div class="row"><label>Online relay (optional)</label><input type="text" id="tTurn" placeholder="TURN API URL or ICE servers JSON" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Online relay"><p>Friends can’t connect on Wi-Fi? A relay (TURN server) fixes strict networks. Paste its credentials URL or JSON here, on both devices.</p></div>
     <button id="bLog">Move log</button>
     <button class="pri" id="bSetDone">Done</button>
   </div>
@@ -320,7 +360,7 @@ const AI=(()=>{
 })();
 </script>
 
-<script id="app">
+<script id="game">
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -332,14 +372,14 @@ const store={
 const NAMES=['Red','Green','Blue','Yellow'];
 const PRESETS={s:[8,5],m:[9,6],l:[11,7]}; // [rows, cols]
 const REACTS=['👍','😂','😮','🔥','GG'];
-const cfg={n:2,cpu:1,level:'medium',grid:'m',cols:6,rows:9,mode:null,where:null,role:null,lvl:false,ai:0};
+const cfg={n:2,cpu:1,level:'medium',grid:'m',cols:6,rows:9,mode:null,where:null,role:null,lvl:false,ai:0,fr:1};
 const saved=store.get('cr-settings',null);
-const settings=Object.assign({sound:true,vol:.7,haptics:true,speed:1,look:'neon',shapes:false,name:''},saved||{});
+const settings=Object.assign({sound:true,vol:.7,haptics:true,speed:1,look:'neon',shapes:false,name:'',turn:''},saved||{});
 if(!saved&&matchMedia('(prefers-reduced-motion: reduce)').matches)settings.speed=.6;
 const saveSettings=()=>store.set('cr-settings',settings);
 const dims=()=>cfg.grid==='x'?[cfg.rows,cfg.cols]:PRESETS[cfg.grid];
 
-const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,ai:new Set()};
+const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,ai:new Set(),lob:null,againReq:false,hostReady:false,exp:2,aiN:0,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
 const isCpu=p=>net.on?(net.isHost&&net.ai.has(p)):(!!cfg.cpu&&p!==0);
 const pname=p=>net.on?(net.names[p]||NAMES[p]):NAMES[p];
 
@@ -449,7 +489,7 @@ function maybeCpu(){
     if(my!==session||tok!==aiTok||busy||S.over)return;
     await sleep(Math.max(0,350-(performance.now()-t0)));
     if(my!==session||tok!==aiTok||busy||S.over||!isCpu(S.cur))return;
-    if(m!=null&&Engine.legal(S,m)){if(net.on)send({t:'move',i:m,p:S.cur});play(m);}
+    if(m!=null&&Engine.legal(S,m))play(m);
   },150);
 }
 
@@ -509,6 +549,7 @@ function draw(){
   document.documentElement.style.setProperty('--cur',`var(--p${S.cur})`);
   $('bUndo').disabled=net.on||busy||S.over||!history.length;
   $('bHint').disabled=net.on||busy||S.over||isCpu(S.cur);
+  $('bRestart').disabled=net.on&&!net.isHost;
   const rm=$('room');rm.hidden=!(net.on&&net.code);if(net.code)rm.innerHTML='Room <b>'+net.code+'</b>';
   showStatus();
   if(!S.over&&$('menu').classList.contains('hide'))Snd.setTension(Math.min(1,loaded/Math.max(4,g.N*.3)));
@@ -536,7 +577,8 @@ function newGame(){
   history=[];log=[];busy=false;net.pending=[];net.hashes={};
   buildBoard();buildChips();
   document.body.classList.toggle('online',net.on);
-  ['menu','win','set','log'].forEach(id=>$(id).classList.add('hide'));
+  ['menu','win','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
+  if(net.on&&net.first>0){const f=net.first%NP;if(S.alive[f]&&!S.over)S.cur=f;}
   draw();announceTurn();maybeCpu();
   if(S.over)finish(true); // e.g. a rematch where everyone else has already left
 }
@@ -558,6 +600,7 @@ async function play(i){
   if(busy||S.over||!Engine.legal(S,i))return;
   const my=session,p=S.cur;
   busy=true;aiTok++;
+  if(net.on&&net.isHost)send({t:'ev',q:S.moves,k:'m',i,p});
   if(!net.on)history.push({s:Engine.clone(S),n:log.length});
   Engine.place(S,i);Snd.place(Engine.geo(R,C).cap[i],p);draw();
   let w=0;
@@ -578,11 +621,18 @@ async function play(i){
 function humanMove(i){
   if(busy||S.over||isCpu(S.cur))return;
   if(!Engine.legal(S,i)){Snd.bad();return;}
-  if(net.on){if(S.cur!==net.me)return;send({t:'move',i,p:net.me});}
+  if(net.on){
+    if(S.cur!==net.me)return;
+    if(!net.isHost){ // intent only: the host decides, then every client (including us) plays the numbered event
+      const now=Date.now();if(net.sent&&net.sent.q===S.moves&&now-net.sent.t<2500)return;
+      net.sent={q:S.moves,t:now};send({t:'move',i,q:S.moves});buzz(1);
+      const el=cells[i];el.classList.add('tap');setTimeout(()=>el.classList.remove('tap'),500);return;
+    }
+  }
   play(i);
 }
 function finish(quiet){
-  const w=S.win;Snd.setTension(0);
+  const w=S.win;Snd.setTension(0);$('bAgain').textContent=net.on?'Back to lobby':'Play again';
   if(w<0){$('wTxt').textContent='Game over';$('wTxt').style.color='var(--hi)';$('wSub').textContent='';setTimeout(()=>{$('win').classList.remove('hide');$('bAgain').focus();},600);return;}
   const mine=net.on?w===net.me:!isCpu(w);
   if(!quiet&&(net.on||cfg.cpu)){
@@ -630,9 +680,31 @@ $('board').addEventListener('keydown',e=>{
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();humanMove(cursor);}
 });
 
-/* ================= online (WebRTC via PeerJS; host relays) ================= */
-const ICE=()=>({config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},...store.get('cr-ice',[])]}});
+/* ================= online (WebRTC via PeerJS; the host is the single source of truth) ================= */
+const STUN=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'stun:stun.cloudflare.com:3478'}];
+const HELP='Can’t reach the host directly. Strict Wi-Fi often blocks this. Try mobile data, or add a relay in Settings → Online relay.';
+let iceCache=null,netGen=0;
+async function iceOpts(){
+  const list=[...STUN,...store.get('cr-ice',[])],raw=String(settings.turn||'').trim();
+  if(raw){
+    try{
+      if(!iceCache||iceCache.raw!==raw){
+        let arr=null;
+        if(raw[0]==='['||raw[0]==='{'){const j=JSON.parse(raw);arr=Array.isArray(j)?j:(j.iceServers||[j]);}
+        else if(/^https:\/\//.test(raw)){
+          const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
+          try{const r=await fetch(raw,{signal:ctl.signal}),j=await r.json();arr=Array.isArray(j)?j:(j.iceServers||null);}finally{clearTimeout(t);}
+        }
+        if(arr)iceCache={raw,list:arr};
+      }
+      if(iceCache&&iceCache.raw===raw)list.push(...iceCache.list);
+    }catch(e){}
+  }
+  return {config:{iceServers:list,iceCandidatePoolSize:2}};
+}
 const netMsg=h=>{$('netmsg').innerHTML=h;};
+const lobbyVisible=()=>!$('lobby').classList.contains('hide');
+const note=t=>{if(lobbyVisible())$('lbMsg').textContent=t;else netMsg(t);};
 const cleanNames=a=>(Array.isArray(a)?a:[]).slice(0,4).map(clean);
 const clean=s=>String(s==null?'':s).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,10);
 const myName=()=>clean(settings.name);
@@ -641,6 +713,8 @@ const setRoom=c=>{net.code=c;try{window.history.replaceState(null,'','#'+c);}cat
 const saveSess=()=>{if(net.isHost||!net.code||!net.token)return;try{sessionStorage.setItem('cr-sess',JSON.stringify({code:net.code,pi:net.me,token:net.token}));}catch(e){}};
 const rcode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const validIdx=i=>Number.isInteger(i)&&i>=0&&i<R*C;
+const validP=p=>Number.isInteger(p)&&p>=0&&p<NP;
+const clampi=(v,a,b)=>Math.min(b,Math.max(a,v|0));
 function send(m,except){
   if(net.isHost){net.conns.forEach(c=>{if(c!==except&&c.open){try{c.send(m);}catch(e){}}});}
   else if(net.conn){try{net.conn.send(m);}catch(e){}}
@@ -648,37 +722,72 @@ function send(m,except){
 function netReset(){
   const cs=net.isHost?net.conns.slice():[net.conn],p=net.peer;
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
-  net.conns.forEach(c=>clearTimeout(c.timer));
-  Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set()});
+  net.conns.forEach(c=>clearTimeout(c.timer));clearTimeout(net.startTimer);netGen++;
+  Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
+    lob:null,againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}},200);
   document.body.classList.remove('online');
 }
+
+/* Events are numbered by the host (q = the move counter before it is applied). Guests never apply a move on their own:
+   they send an intent, then play the host's numbered events strictly in order. A gap or a hash mismatch asks for a snapshot. */
 function drain(){
-  while(net.on&&!busy&&!S.over&&net.pending.length){
-    const m=net.pending.shift();
-    if(m.t==='left')applyLeft(m.p);
-    else if(m.p===S.cur&&S.cur!==net.me&&Engine.legal(S,m.i)){play(m.i);return;}
+  if(!net.on||busy||S.over)return;
+  if(net.isHost){
+    while(net.pending.length&&!busy&&!S.over){
+      const m=net.pending.shift();
+      if(m.t==='left')applyLeft(m.p);
+      else if(m.p===S.cur&&m.q===S.moves&&Engine.legal(S,m.i)){play(m.i);return;} // a stale retry (old q) is discarded
+    }
+    return;
+  }
+  net.pending.sort((a,b)=>a.q-b.q);
+  while(net.pending.length&&!busy&&!S.over){
+    const m=net.pending[0];
+    if(m.q<S.moves){net.pending.shift();continue;}
+    if(m.q>S.moves)return; // a gap: the watchdog asks for a snapshot if it never closes
+    net.pending.shift();
+    if(m.k==='l'){applyLeft(m.p);continue;}
+    if(m.p===S.cur&&Engine.legal(S,m.i)){play(m.i);return;}
+    requestResync();return;
   }
 }
 function applyLeft(p){
   net.gone.add(p);
+  const q=S.moves;
   if(S.over||!Engine.forfeit(S,p))return;
+  if(net.isHost)send({t:'ev',q,k:'l',p});
   log.push({p,left:1});draw();eventDone();
   if(S.over)finish();else{announceTurn();maybeCpu();}
 }
 function eventDone(){
   if(!net.on)return;
-  if(net.isHost)send({t:'sync',m:S.moves,h:Engine.hash(S)});else checkSync();
+  if(net.isHost){
+    net.stateQ.splice(0).forEach(cn=>{if(net.conns.includes(cn))sendState(cn);});
+    send({t:'sync',q:S.moves,h:Engine.hash(S)});
+    if(net.againReq){net.againReq=false;if(S.over)setTimeout(backToLobby,0);}
+  }else checkSync();
 }
 function checkSync(){
+  if(busy)return;
+  Object.keys(net.hashes).forEach(k=>{if(+k<S.moves)delete net.hashes[k];});
   const h=net.hashes[S.moves];if(h===undefined)return;
   delete net.hashes[S.moves];
-  if(h!==Engine.hash(S))send({t:'resync'});
+  if(h!==Engine.hash(S))requestResync();
 }
+function requestResync(){
+  if(net.isHost||!net.on)return;
+  const now=Date.now();if(now-net.lastResync<1200)return;
+  net.lastResync=now;send({t:'resync'});
+}
+setInterval(()=>{ // guest watchdog: we know the host is ahead but nothing is playing
+  if(!net.on||net.isHost||busy||S.over){net.stall=0;return;}
+  if(S.moves<net.seen){drain();if(!busy&&++net.stall>=2){net.stall=0;requestResync();}}else net.stall=0;
+},1200);
 function loadState(m){
-  session++;aiTok++;busy=false;net.pending=[];net.hashes={};
+  session++;aiTok++;busy=false;net.hashes={};
   document.querySelectorAll('.fly').forEach(f=>f.remove());
   net.gone=new Set((m.gone||[]).filter(p=>Number.isInteger(p)));if(m.names)net.names=cleanNames(m.names);
   net.n=m.n;net.R=m.R;net.C=m.C;if(typeof m.me==='number')net.me=m.me;
@@ -686,29 +795,19 @@ function loadState(m){
   R=m.R;C=m.C;NP=m.n;
   saveSess();
   if(rebuild){buildBoard();buildChips();}
-  S=Engine.unpack(m.s);keys.length=0;
+  S=Engine.unpack(m.s);keys.length=0;net.seen=Math.max(net.seen,S.moves);
   document.body.classList.add('online');
-  ['menu','set','log'].forEach(id=>$(id).classList.add('hide'));
+  ['menu','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
   $('win').classList.toggle('hide',!S.over);
-  draw();if(S.over)finish(true);
+  draw();if(S.over)finish(true);else drain();
 }
-function applyRestart(shift){
-  const n=net.n;
-  if(n>1){
-    net.me=(net.me+shift)%n;
-    const nn=[];net.names.forEach((v,i)=>{nn[(i+shift)%n]=v;});net.names=nn;
-    net.gone=new Set([...net.gone].map(p=>(p+shift)%n));
-    if(net.isHost)net.conns.forEach(c=>{c.pi=(c.pi+shift)%n;});
-    net.ai=new Set([...net.ai].map(p=>(p+shift)%n));
-    if(net.away!=null)net.away=(net.away+shift)%n;
-    saveSess();
-  }
-  newGame();
-}
-function restart(){
+function again(){
   if(!net.on){newGame();return;}
-  if(net.isHost){send({t:'restart',shift:1});applyRestart(1);}
-  else{send({t:'restart'});$('win').classList.add('hide');$('status').textContent='Waiting for host…';}
+  if(net.isHost)backToLobby();
+  else{
+    send({t:'again'});$('win').classList.add('hide');$('status').textContent='Going to the lobby…';
+    const gen=netGen;setTimeout(()=>{if(gen===netGen&&net.on&&S.over&&!lobbyVisible()){$('win').classList.remove('hide');showStatus();}},5000); // never leave a guest stranded
+  }
 }
 function showReact(p,e){
   const ch=$('bar').children[p];if(!ch)return;
@@ -720,13 +819,55 @@ function sendReact(e){
 }
 REACTS.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.setAttribute('aria-label','React '+e);b.onclick=()=>sendReact(e);$('reacts').appendChild(b);});
 
+/* ---- lobby (shared by host and guests) ---- */
+function showLobby(){
+  ['menu','win','set','log','ask'].forEach(id=>$(id).classList.add('hide'));
+  $('lobby').classList.remove('hide');document.body.classList.remove('online');
+  setTimeout(()=>{if(lobbyVisible()&&!$('lobby').contains(document.activeElement))(!$('bReady').hidden?$('bReady'):$('bLeave')).focus();},0);
+}
+function renderLobby(){
+  const L=net.lob;
+  $('lbCode').innerHTML=net.code?'Room <b>'+net.code+'</b>':'';
+  const ul=$('lbSeats');ul.innerHTML='';
+  if(!L){$('lbMsg').textContent='Connected. Waiting for the host…';$('lbInfo').textContent='';$('bReady').hidden=true;$('bGo').hidden=true;return;}
+  $('lbInfo').textContent=`${L.C}×${L.R} grid · ${L.exp} human${L.exp>1?'s':''}${L.ai?` + ${L.ai} AI`:''}`;
+  const me=net.isHost?0:net.me,seat=(i,name,st,cls)=>{
+    const li=document.createElement('li');li.className='seat'+cls;
+    li.innerHTML=`<span class="who"><i class="p${i}" style="--pc:var(--p${i})"></i><span></span></span><span class="st"></span>`;
+    li.querySelector('.who span').textContent=name;li.querySelector('.st').textContent=st;ul.appendChild(li);
+  };
+  for(let i=0;i<L.exp;i++){
+    const here=i<L.h,rd=here&&!!L.ready[i];
+    seat(i,here?((L.names[i]||('Player '+(i+1)))+(i===me?' (you)':'')):'Waiting for a friend…',here?(rd?'Ready':'Not ready'):'',(rd?' rd':'')+(here?'':' empty'));
+  }
+  for(let k=0;k<L.ai;k++)seat(L.exp+k,'CPU '+(k+1),'AI',' rd');
+  const mine=!!L.ready[me],all=L.h>0&&L.ready.slice(0,L.h).every(Boolean);
+  $('bReady').hidden=false;$('bReady').textContent=mine?'Not ready':'I’m ready';$('bReady').setAttribute('aria-pressed',String(mine));
+  $('bGo').hidden=!(net.isHost&&L.h>=2&&L.h<L.exp&&all&&!L.go);$('bGo').textContent='Start with '+L.h;
+  $('lbMsg').textContent=L.go?'Starting…':(L.h<L.exp?`Waiting for ${L.exp-L.h} more…`:(all?'':'Everyone presses Ready to start'));
+}
+function enterLobby(){ // back to a clean waiting room: fresh empty board behind it, nothing carried over
+  session++;aiTok++;clearTimeout(cpuTimer);busy=false;
+  net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.againReq=false;
+  net.started=false;net.on=false;net.reconn=false;
+  Snd.setTension(0);document.querySelectorAll('.fly').forEach(f=>f.remove());
+  R=net.R;C=net.C;NP=Math.max(2,net.lob?net.lob.h:2);
+  S=Engine.create(R,C,NP);log=[];history=[];keys.length=0;buildBoard();buildChips();draw();
+  $('bAgain').style.display='';showLobby();
+}
+
 /* ---- host ---- */
-function lobby(){
-  const k=net.conns.length;
-  const hum=cfg.n-cfg.ai;
-  netMsg(`Room <b>${net.code}</b><br>${k+1}/${hum} players${cfg.ai?` + ${cfg.ai} AI`:''}: ${net.names.map(n=>n||'?').join(', ')}${k?'':' · waiting…'}<br><button id="bCopy">Copy invite link</button>${k?' <button id="bGo">Start now</button>':''}`);
-  $('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+net.code);$('bCopy').textContent='Copied';}catch(e){}};
-  if(k)$('bGo').onclick=startOnline;
+function lobbyBroadcast(){
+  checkStart();
+  const h=1+net.conns.length;
+  net.lob={names:net.names.slice(0,h),ready:[!!net.hostReady,...net.conns.map(c=>!!c.ready)],h,exp:net.exp,ai:net.aiN,R:net.R,C:net.C,go:!!net.startTimer};
+  send(Object.assign({t:'lobby'},net.lob));renderLobby();
+}
+function checkStart(){
+  if(!net.isHost||net.started)return;
+  const ok=net.conns.length+1===net.exp&&net.hostReady&&net.conns.every(c=>c.ready);
+  if(ok&&!net.startTimer)net.startTimer=setTimeout(()=>{net.startTimer=0;startOnline();},1200);
+  else if(!ok&&net.startTimer){clearTimeout(net.startTimer);net.startTimer=0;}
 }
 function renumber(){
   net.names=[myName(),...net.conns.map(c=>c.name||'')];
@@ -734,38 +875,50 @@ function renumber(){
 }
 function startOnline(){
   if(net.started||!net.conns.length)return;
-  [net.R,net.C]=dims();
-  const h=net.conns.length+1,ai=Math.max(0,Math.min(cfg.ai,4-h));
-  net.started=true;net.on=true;net.me=0;net.n=h+ai;
+  clearTimeout(net.startTimer);net.startTimer=0;
+  const h=net.conns.length+1,ai=Math.max(0,Math.min(net.aiN,4-h));
+  net.started=true;net.on=true;net.me=0;net.n=h+ai;net.first=(net.round++)%net.n;
   renumber();
   net.ai=new Set();for(let k=0;k<ai;k++){net.ai.add(h+k);net.names.push('CPU '+(k+1));}
-  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names});
+  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first});
   newGame();
 }
-function sendState(cn){try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,me:cn.pi});}catch(e){}}
+function backToLobby(){
+  if(!net.isHost||!net.peer)return;
+  clearTimeout(net.startTimer);net.startTimer=0;
+  net.conns=net.conns.filter(c=>{clearTimeout(c.timer);return c.open;}); // drop seats whose connection is gone, with their timers
+  net.away=null;net.hostReady=false;net.conns.forEach(c=>{c.ready=false;});
+  renumber();enterLobby();lobbyBroadcast();
+}
+function sendState(cn){
+  if(busy){if(!net.stateQ.includes(cn))net.stateQ.push(cn);return;} // never snapshot in the middle of a chain
+  try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,me:cn.pi});}catch(e){}
+}
 function hostData(cn,m){
   switch(m.t){
     case 'name':
       cn.name=clean(m.name);net.names[cn.pi]=cn.name;
-      if(!net.started){lobby();}else send({t:'names',names:net.names});
+      if(!net.started)lobbyBroadcast();else send({t:'names',names:net.names});
       break;
+    case 'ready':if(!net.started){cn.ready=!!m.v;lobbyBroadcast();}break;
     case 'move':
-      if(net.on&&validIdx(m.i)){const mm={t:'move',i:m.i,p:cn.pi};send(mm,cn);net.pending.push(mm);drain();}
+      if(net.on&&validIdx(m.i)&&Number.isInteger(m.q)){net.pending.push({t:'move',i:m.i,p:cn.pi,q:m.q});drain();}
       break;
-    case 'restart':if(net.on){send({t:'restart',shift:1});applyRestart(1);}break;
+    case 'again':if(!net.started)break;if(S.over&&!busy)backToLobby();else if(busy)net.againReq=true;break; // fast guest: wait for our last chain
     case 'react':if(net.on&&REACTS.includes(m.e)){send({t:'react',e:m.e,p:cn.pi},cn);showReact(cn.pi,m.e);}break;
     case 'resync':if(net.on)sendState(cn);break;
     case 'bye':if(net.started)giveUp(cn);else hostClosed(cn);break;
   }
 }
 function giveUp(cn){
+  if(!net.started){hostClosed(cn);return;}
   const j=net.conns.indexOf(cn);if(j<0)return;
   clearTimeout(cn.timer);net.conns.splice(j,1);if(net.away===cn.pi)net.away=null;
   if(!S.over){ // a disconnect is not a win: if fewer than 2 humans would remain, abandon the game
     let hum=0;for(let p=0;p<NP;p++)if(p!==cn.pi&&!net.ai.has(p)&&!net.gone.has(p)&&S.alive[p])hum++;
     if(hum<2){send({t:'abort',p:cn.pi});abortGame(cn.pi);return;}
   }
-  const mm={t:'left',p:cn.pi};send(mm);net.pending.push(mm);drain();showStatus();
+  net.pending.push({t:'left',p:cn.pi});drain();showStatus();
 }
 function abortGame(p){
   if(!net.on||S.over)return;
@@ -777,7 +930,7 @@ function abortGame(p){
 }
 function hostClosed(cn){
   const i=net.conns.indexOf(cn);if(i<0)return;
-  if(!net.started){net.conns.splice(i,1);renumber();lobby();return;}
+  if(!net.started){net.conns.splice(i,1);renumber();lobbyBroadcast();return;}
   net.away=cn.pi;send({t:'away',p:cn.pi});showStatus();
   clearTimeout(cn.timer);
   cn.timer=setTimeout(()=>giveUp(cn),window.CR_AWAY_MS||15000);
@@ -795,21 +948,23 @@ function hostRejoin(c,m){
     sendState(c);send({t:'back',p:c.pi});
   };go();
 }
-function host(tries=0){
+async function host(tries=0){
   netReset();
   if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
   const raw=$('ccode').value.trim(),custom=sane(raw);
   if(raw&&custom.length<3){netMsg('Custom code needs 3–10 letters or numbers.');return;}
-  const code=custom||rcode(),p=new Peer('crx-'+code,ICE());
-  net.peer=p;net.isHost=true;net.me=0;net.code=code;net.names=[myName()];
-  p.on('open',()=>{setRoom(code);lobby();});
+  netMsg('Creating room…');
+  const gen=netGen,opts=await iceOpts();if(gen!==netGen)return;
+  const code=custom||rcode(),p=new Peer('crx-'+code,opts);
+  [net.R,net.C]=dims();
+  Object.assign(net,{peer:p,isHost:true,me:0,code,names:[myName()],exp:1+cfg.fr,aiN:cfg.ai,hostReady:false});
+  p.on('open',()=>{setRoom(code);netMsg('');showLobby();lobbyBroadcast();});
   p.on('connection',c=>{
     c.on('open',()=>{
       if(net.started){setTimeout(()=>{if(!net.conns.includes(c)){try{c.close();}catch(e){}}},5000);return;}
-      if(net.conns.length>=cfg.n-cfg.ai-1){c.close();return;}
-      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';
-      net.conns.push(c);renumber();lobby();
-      if(net.conns.length>=cfg.n-cfg.ai-1)startOnline();
+      if(net.conns.length>=net.exp-1){try{c.send({t:'full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},300);return;}
+      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';c.ready=false;
+      net.conns.push(c);renumber();lobbyBroadcast();
     });
     c.on('data',m=>{
       if(!m||typeof m!=='object')return;
@@ -821,9 +976,8 @@ function host(tries=0){
   });
   p.on('error',e=>{
     if(e.type==='unavailable-id'){if(custom){netMsg(`Code ${custom} is taken. Try another.`);try{p.destroy();}catch(_){}return;}if(tries<4)return host(tries+1);}
-    netMsg('Network error: '+e.type);
+    note('Network error: '+e.type);
   });
-  netMsg('Creating room…');
 }
 
 /* ---- guest ---- */
@@ -832,68 +986,89 @@ function hostLeft(txt){
   try{sessionStorage.removeItem('cr-sess');}catch(e){}
   const c=net.conn;net.conn=null;net.started=false;try{c&&c.close();}catch(e){}
   net.on=false;net.reconn=false;S.over=true;clearTimeout(cpuTimer);Snd.setTension(0);
+  $('lobby').classList.add('hide');
   $('wTxt').textContent=txt||'Host left';$('wTxt').style.color='var(--hi)';$('wSub').textContent='';
   $('bAgain').style.display='none';$('win').classList.remove('hide');
 }
 function guestData(c,m){
   if(!m||typeof m!=='object'||net.conn!==c)return;
   switch(m.t){
-    case 'hello':net.me=m.me;net.token=m.token;saveSess();if(m.names)net.names=cleanNames(m.names);netMsg(`Connected as ${pname(net.me)} — waiting for host to start…`);break;
+    case 'hello':
+      net.me=m.me;net.token=m.token;net.started=false;net.reconn=false;rtries=0;rsince=0;saveSess();
+      if(m.names)net.names=cleanNames(m.names);
+      if(net.names[net.me]!==myName()&&c.open)try{c.send({t:'name',name:myName()});}catch(e){}
+      showLobby();renderLobby();break;
+    case 'lobby':{
+      const R2=clampi(m.R,5,14),C2=clampi(m.C,4,10);
+      if(net.started||net.on){net.R=R2;net.C=C2;net.lob=net.lob||{h:2};enterLobby();}
+      net.R=R2;net.C=C2;
+      net.lob={names:cleanNames(m.names),ready:(Array.isArray(m.ready)?m.ready:[]).slice(0,4).map(Boolean),h:clampi(m.h,0,4),exp:clampi(m.exp,2,4),ai:clampi(m.ai,0,2),R:R2,C:C2,go:!!m.go};
+      showLobby();renderLobby();break;}
+    case 'full':hostLeft('Room is full');break;
     case 'names':net.names=cleanNames(m.names);if(net.on)draw();break;
     case 'start':
-      net.n=Math.min(4,Math.max(2,m.n|0));net.R=Math.min(14,Math.max(5,m.R|0));net.C=Math.min(10,Math.max(4,m.C|0));
+      net.n=clampi(m.n,2,4);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,3);
       net.names=cleanNames(m.names);net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
     case 'state':rtries=0;rsince=0;net.reconn=false;net.started=true;net.on=true;$('bAgain').style.display='';loadState(m);break;
     case 'deny':hostLeft('Could not rejoin');break;
     case 'bye':hostLeft('Host left');break;
-    case 'abort':if(Number.isInteger(m.p)&&m.p>=0&&m.p<NP)abortGame(m.p);break;
+    case 'abort':if(validP(m.p))abortGame(m.p);break;
     case 'away':if(net.on){net.away=m.p;showStatus();}break;
     case 'back':if(net.on){net.away=null;showStatus();}break;
-    case 'sync':if(net.on){net.hashes[m.m]=m.h;checkSync();}break;
-    case 'restart':if(net.on)applyRestart(m.shift|0||1);break;
-    case 'left':if(net.on&&Number.isInteger(m.p)&&m.p>=0&&m.p<NP){net.pending.push(m);drain();}break;
-    case 'move':if(net.on&&validIdx(m.i)&&Number.isInteger(m.p)&&m.p>=0&&m.p<NP){net.pending.push(m);drain();}break;
-    case 'react':if(net.on&&REACTS.includes(m.e)&&m.p!==net.me)showReact(m.p,m.e);break;
+    case 'sync':if(net.on&&Number.isInteger(m.q)){net.seen=Math.max(net.seen,m.q);net.hashes[m.q]=m.h;checkSync();}break;
+    case 'ev':
+      if(net.on&&Number.isInteger(m.q)&&m.q>=0&&validP(m.p)&&(m.k==='l'||(m.k==='m'&&validIdx(m.i)))){
+        net.seen=Math.max(net.seen,m.q+1);net.pending.push(m);drain();
+      }break;
+    case 'react':if(net.on&&REACTS.includes(m.e)&&validP(m.p)&&m.p!==net.me)showReact(m.p,m.e);break;
   }
 }
 function wireGuest(c){
   c.on('open',()=>{
     if(net.started)c.send({t:'rejoin',pi:net.me,token:net.token});
-    else{netMsg('Connected — waiting for host…');c.send({t:'name',name:myName()});}
+    else{netMsg('Connected. Waiting for host…');c.send({t:'name',name:myName()});}
   });
   c.on('data',m=>guestData(c,m));
   c.on('close',()=>guestClosed(c));
 }
+function watchConn(c){ // say something useful when a strict network never lets the connection through
+  const gen=netGen;
+  setTimeout(()=>{const pc=c.peerConnection;if(pc&&pc.addEventListener&&!pc.__cr){pc.__cr=1;pc.addEventListener('iceconnectionstatechange',()=>{if(gen===netGen&&pc.iceConnectionState==='failed'&&!c.open)note(HELP);});}},300);
+  setTimeout(()=>{if(gen===netGen&&net.conn===c&&!c.open&&!lobbyVisible()&&!net.started)note(HELP);},9000);
+}
 function guestClosed(c){
   if(net.conn!==c)return;
   net.conn=null;
-  if(!net.started){netMsg('Host closed the room.');return;}
+  if(!net.started){if(lobbyVisible())hostLeft('Host closed the room');else netMsg('Host closed the room.');return;}
   if(!net.reconn){net.reconn=true;rsince=Date.now();}
   showStatus();
   setTimeout(attempt,rtries?2000:0);
 }
-function attempt(){
+async function attempt(){
   if(!net.started||net.conn||!net.reconn)return;
   if(Date.now()-rsince>(window.CR_AWAY_MS||15000)){hostLeft('Host disconnected');return;}
   rtries++;
   showStatus();
   try{net.peer&&net.peer.destroy();}catch(e){}
-  const p=new Peer(ICE());net.peer=p;
+  const gen=netGen,opts=await iceOpts();
+  if(gen!==netGen||!net.started||net.conn||!net.reconn)return;
+  const p=new Peer(opts);net.peer=p;
   p.on('open',()=>{
     const c=p.connect('crx-'+net.code,{reliable:true});net.conn=c;wireGuest(c);
     setTimeout(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close();}catch(e){}attempt();}},7000);
   });
   p.on('error',()=>{try{p.destroy();}catch(e){}setTimeout(attempt,2000);});
 }
-function join(code){
+async function join(code){
   code=sane(code);
   if(code.length<3){netMsg('Enter the room code.');return;}
   netReset();
   if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
-  const p=new Peer(ICE());net.peer=p;setRoom(code);
-  p.on('open',()=>{const c=p.connect('crx-'+code,{reliable:true});net.conn=c;wireGuest(c);});
-  p.on('error',e=>{if(!net.started)netMsg(e.type==='peer-unavailable'?'Room not found.':'Network error: '+e.type);});
   netMsg('Connecting…');
+  const gen=netGen,opts=await iceOpts();if(gen!==netGen)return;
+  const p=new Peer(opts);net.peer=p;setRoom(code);
+  p.on('open',()=>{const c=p.connect('crx-'+code,{reliable:true});net.conn=c;wireGuest(c);watchConn(c);});
+  p.on('error',e=>{if(!net.started)note(e.type==='peer-unavailable'?'Room not found.':'Network error: '+e.type);});
 }
 
 /* ================= menus & settings ================= */
@@ -909,10 +1084,11 @@ function menuSync(){
   const ready=(m==='ai'&&cfg.lvl)||(m==='friends'&&cfg.where==='local')||host;
   const sh=(id,v)=>{$(id).hidden=!v;};
   sh('rowLvl',m==='ai');sh('rowWhere',m==='friends');sh('rowRole',on);sh('rowName',on);sh('rowJoin',join);
-  sh('rowN',ready);sh('rowAi',host);sh('rowLvl2',host&&cfg.ai>0);sh('rowCode',host);sh('rowGrid',ready);sh('bStart',ready);
+  sh('rowN',ready&&!host);sh('rowFr',host);sh('rowAi',host);sh('rowLvl2',host&&cfg.ai>0);sh('rowCode',host);sh('rowGrid',ready);sh('bStart',ready);
   $('bStart').textContent=host?'Create room':'Play';
   $('lN').textContent=m==='ai'?'Players · you + AI':'Players';
-  [...$('sA').children].forEach(b=>{b.hidden=+b.dataset.v>cfg.n-2;});
+  [...$('sF').children].forEach(b=>{b.hidden=+b.dataset.v>3-cfg.ai;});
+  [...$('sA').children].forEach(b=>{b.hidden=+b.dataset.v>3-cfg.fr;});
   $('custom').hidden=cfg.grid!=='x';$('vC').textContent=cfg.cols;$('vR').textContent=cfg.rows;
   $('rec').textContent=recText();
   syncs.forEach(f=>f());
@@ -920,8 +1096,9 @@ function menuSync(){
 seg('sMode',()=>cfg.mode,v=>{cfg.mode=v;});
 seg('sWhere',()=>cfg.where,v=>{cfg.where=v;});
 seg('sRole',()=>cfg.role,v=>{cfg.role=v;netMsg('');});
-seg('sN',()=>cfg.n,v=>{cfg.n=+v;cfg.ai=Math.min(cfg.ai,cfg.n-2);});
-seg('sA',()=>cfg.ai,v=>{cfg.ai=+v;});
+seg('sN',()=>cfg.n,v=>{cfg.n=+v;});
+seg('sF',()=>cfg.fr,v=>{cfg.fr=+v;cfg.ai=Math.min(cfg.ai,3-cfg.fr);});
+seg('sA',()=>cfg.ai,v=>{cfg.ai=+v;cfg.fr=Math.max(1,Math.min(cfg.fr,3-cfg.ai));});
 seg('sL',()=>cfg.level,v=>{cfg.level=v;cfg.lvl=true;});
 seg('sL2',()=>cfg.level,v=>{cfg.level=v;});
 seg('sS',()=>cfg.grid,v=>{cfg.grid=v;});
@@ -949,6 +1126,8 @@ $('tHaptics').onclick=()=>{settings.haptics=!settings.haptics;applySettings();bu
 $('tShapes').onclick=()=>{settings.shapes=!settings.shapes;applySettings();};
 $('rVol').oninput=e=>{settings.vol=e.target.value/100;applySettings();};
 $('rVol').onchange=()=>Snd.ping();
+$('tTurn').value=settings.turn||'';
+$('tTurn').oninput=e=>{settings.turn=e.target.value.trim();iceCache=null;saveSettings();};
 $('pname').value=settings.name;
 $('pname').oninput=e=>{settings.name=clean(e.target.value);saveSettings();};
 
@@ -971,21 +1150,44 @@ $('bStart').onclick=()=>{
 $('room').onclick=()=>{try{navigator.clipboard.writeText(location.href);$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
 $('ccode').oninput=e=>{e.target.value=sane(e.target.value);};
 $('code').oninput=e=>{e.target.value=sane(e.target.value);};
-$('bRestart').onclick=restart;
-$('bAgain').onclick=restart;
+let askCb=null;
+function ask(t,b,yes,no,go){$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;open('ask');$('bAskNo').focus();}
+$('bAskNo').onclick=()=>close('ask');
+$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;if(f)f();};
+const inGame=()=>!S.over&&(net.on||S.moves>0);
+$('bRestart').onclick=()=>{
+  if(net.on){if(net.isHost)ask('Back to lobby?','Everyone returns to the lobby and this game ends.','Back to lobby','Keep playing',backToLobby);return;}
+  if(S.moves>0&&!S.over)ask('Restart?','You’ll lose the current game.','Restart','Keep playing',newGame);else newGame();
+};
+$('bAgain').onclick=again;
+$('bReady').onclick=()=>{
+  if(net.isHost){net.hostReady=!net.hostReady;lobbyBroadcast();}
+  else if(net.lob)send({t:'ready',v:!net.lob.ready[net.me]});
+};
+$('bGo').onclick=startOnline;
+$('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+net.code);$('bCopy').textContent='Copied';setTimeout(()=>{$('bCopy').textContent='Copy invite link';},1500);}catch(e){}};
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
   netReset();session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
-  ['win','set','log'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
+  ['win','set','log','lobby','ask'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
 };
-$('bMenu').onclick=toMenu;$('bMenu2').onclick=toMenu;
+$('bMenu').onclick=()=>{
+  if(inGame())ask('Leave this game?',net.on?'You’ll lose this game and leave the room.':'You’ll lose this game if you go back to the menu.','Leave','Keep playing',toMenu);
+  else toMenu();
+};
+$('bMenu2').onclick=toMenu;$('bLeave').onclick=toMenu;
 $('bJoin').onclick=()=>join($('code').value);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  ['set','log'].forEach(id=>{if(!$(id).classList.contains('hide'))close(id);});
+  ['ask','set','log'].forEach(id=>{if(!$(id).classList.contains('hide'))close(id);});
 });
 
 /* ================= boot ================= */
+{ // while any overlay is open the game behind it is inert: no tabbing into the board or Restart
+  const ovs=[...document.querySelectorAll('.overlay')],app=$('app');
+  const sync=()=>{app.inert=ovs.some(o=>!o.classList.contains('hide'));};
+  const mo=new MutationObserver(sync);ovs.forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['class']}));sync();
+}
 [R,C]=dims();NP=cfg.n;S=Engine.create(R,C,NP);buildBoard();buildChips();draw();
 applySettings();menuSync();
 {
@@ -1001,7 +1203,7 @@ applySettings();menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine};
+window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;}};
 })();
 </script>
 </body>

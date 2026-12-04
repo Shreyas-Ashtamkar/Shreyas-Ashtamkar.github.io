@@ -14,13 +14,18 @@
     _open(){if(!this.open&&!this.closed){this.open=true;this.emit('open');}}
     on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this;}
     emit(e,a){(this.h[e]||[]).slice().forEach(f=>f(a));}
-    send(m){if(!this.open||this.closed)return;this.ch.postMessage({from:this.peer.id,k:'data',m:JSON.parse(JSON.stringify(m))});}
+    send(m){if(!this.open||this.closed)return;const msg=JSON.parse(JSON.stringify(m));
+      const W=window,post=()=>{if(!this.closed)this.ch.postMessage({from:this.peer.id,k:'data',m:msg});};
+      if(m&&(m.t==='resync'||m.t==='state')){W.__cnt=W.__cnt||{};W.__cnt[m.t]=(W.__cnt[m.t]||0)+1;}
+      const lat=W.__lat||0;if(!lat)return post();
+      const t=Math.max(this._last||0,Date.now()+lat*(0.5+Math.random()));this._last=t;setTimeout(post,Math.max(0,t-Date.now()));}
     _end(){if(this.closed)return;this.closed=true;this.open=false;this.emit('close');setTimeout(()=>this.ch.close(),50);}
     close(){if(this.closed)return;this.ch.postMessage({from:this.peer.id,k:'close'});this._end();}
   }
   class Peer{
     constructor(id,opts){
       if(typeof id==='object'){opts=id;id=null;}
+      window.__ice=opts;
       this.id=id||'g'+Math.random().toString(36).slice(2,8);this.h={};this.destroyed=false;this.disconnected=false;
       this.sig=bc('peer:'+this.id);
       this.sig.onmessage=e=>{const d=e.data;

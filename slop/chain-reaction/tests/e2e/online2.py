@@ -12,8 +12,9 @@ with sync_playwright() as p:
     br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800})
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob')
-    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sS button[data-v="s"]'); A.click('#bStart'); A.wait_for_selector('#netmsg b')
-    code=A.inner_text('#netmsg b'); Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); A.wait_for_timeout(1200)
+    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sS button[data-v="s"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
+    code=A.inner_text('#lbCode b'); Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); A.wait_for_timeout(900)
+    A.click('#bReady'); Bp.click('#bReady'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
     print('names',A.evaluate("CR.net.names"),Bp.evaluate("CR.net.names"),'grid',A.evaluate("[CR.S.R,CR.S.C]"),Bp.evaluate("[CR.S.R,CR.S.C]"))
     pgs=[A,Bp]; random.seed(3)
     for step in range(400):
@@ -25,16 +26,22 @@ with sync_playwright() as p:
                 pg.locator('.cell').nth(random.choice(legal)).click(); A.wait_for_timeout(350)
         A.wait_for_timeout(150)
     A.wait_for_timeout(1500)
-    hs=[pg.evaluate("CR.Engine.hash(CR.S)") for pg in pgs]
+    hs=[pg.evaluate("CR.Engine.hash(CR.S)") for pg in pgs]; H=lambda pg:pg.evaluate('CR.Engine.hash(CR.S)')
     print('game over',[pg.evaluate("CR.S.over") for pg in pgs],'win',[pg.evaluate("CR.S.win") for pg in pgs],'hash same',len(set(hs))==1,'moves',A.evaluate("CR.S.moves"))
     print('overlay',[pg.inner_text('#wTxt') for pg in pgs],[pg.locator('#win').is_visible() for pg in pgs])
     print('record',A.inner_text('#wSub'),'|',Bp.inner_text('#wSub'))
     A.screenshot(path=os.path.join(tempfile.gettempdir(),'v2-win.png'))
-    # guest asks for rematch from overlay
+    # guest asks for a rematch from the win overlay => everybody lands in a CLEAN lobby
+    print('button label',Bp.inner_text('#bAgain'))
     Bp.click('#bAgain'); A.wait_for_timeout(900)
-    print('after guest rematch',[pg.evaluate("[CR.S.moves,CR.net.me]") for pg in pgs],'win overlays',[pg.locator('#win').is_visible() for pg in pgs])
+    clean=[pg.evaluate("[...CR.S.cnt].every(c=>c===0)&&CR.S.moves===0") for pg in pgs]
+    print('after rematch: lobby visible',[pg.locator('#lobby').is_visible() for pg in pgs],'win hidden',[not pg.locator('#win').is_visible() for pg in pgs],'board clean',clean,'on',[pg.evaluate('CR.net.on') for pg in pgs])
+    print('seats',A.inner_text('#lbSeats').replace('\n',' | '))
+    A.click('#bReady'); A.wait_for_timeout(400); print('after host ready:',A.inner_text('#lbMsg'),'| guest sees:',Bp.inner_text('#lbSeats').replace('\n',' | '))
+    Bp.click('#bReady'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
+    print('round 2 started: first to move',[pg.evaluate("CR.S.cur") for pg in pgs],'hash same',H(A)==H(Bp))
     # host leaves -> guest sees overlay
-    A.click('#bMenu'); Bp.wait_for_timeout(500)
+    A.click('#bMenu'); A.wait_for_timeout(200); print('host confirm shown',A.locator('#ask').is_visible()); A.click('#bAskYes'); Bp.wait_for_timeout(500)
     print('host left overlay:',Bp.inner_text('#wTxt'),Bp.locator('#bAgain').is_visible())
     # join bad code
     Bp.click('#bMenu2'); Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code','ZZZZZ'); Bp.click('#bJoin'); Bp.wait_for_timeout(1500)

@@ -17,9 +17,9 @@ with sync_playwright() as p:
     pg.click('#sL button[data-v=hard]'); print('PROG after level: players+play shown ->',[vis(i) for i in ['#rowN','#rowGrid','#bStart']])
     pg.click('#sMode button[data-v="friends"]'); print('PROG friends: how shown, level hidden ->',[vis(i) for i in ['#rowWhere','#rowLvl','#rowRole']])
     pg.click('#sWhere button[data-v="online"]'); print('PROG online: host/join shown, play hidden ->',[vis(i) for i in ['#rowRole','#bStart']])
-    pg.click('#sRole button[data-v="host"]'); pg.click('#sN button[data-v="4"]'); pg.click('#sA button[data-v="2"]'); print('PROG host: AI count, code, level2 ->',[vis(i) for i in ['#rowAi','#rowCode','#rowLvl2','#rowName']],'ai',pg.evaluate("CR.cfg.ai"))
-    pg.click('#sN button[data-v="2"]'); print('ai clamped to',pg.evaluate("CR.cfg.ai"))
-    pg.click('#sRole button[data-v="join"]'); print('PROG join: code row ->',[vis(i) for i in ['#rowJoin','#rowN','#rowAi']])
+    pg.click('#sRole button[data-v="host"]'); pg.click('#sA button[data-v="2"]'); print('PROG host: friends, AI, code, level2 ->',[vis(i) for i in ['#rowFr','#rowAi','#rowCode','#rowLvl2','#rowName']],'fr',pg.evaluate("CR.cfg.fr"),'ai',pg.evaluate("CR.cfg.ai"))
+    pg.click('#sA button[data-v="0"]'); pg.click('#sF button[data-v="3"]'); print('ai clamped to',pg.evaluate("CR.cfg.ai"),'friends',pg.evaluate("CR.cfg.fr"),'| code placeholder',pg.get_attribute('#ccode','placeholder'))
+    pg.click('#sRole button[data-v="join"]'); print('PROG join: code row ->',[vis(i) for i in ['#rowJoin','#rowN','#rowAi','#rowFr']])
     pg.click('#sS button[data-v=x]') if False else None
     pg.click('#sMode button[data-v="ai"]'); pg.click('#sS button[data-v=x]')
     pg.click('#custom button[data-k=cols][data-d="1"]'); pg.click('#custom button[data-k=rows][data-d="-1"]')

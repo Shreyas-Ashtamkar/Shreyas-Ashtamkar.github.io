@@ -25,12 +25,15 @@ with sync_playwright() as p:
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob'); Cp=mk(ctx,'Cy')
     # ---- 3-player room ----
-    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sN button[data-v="3"]'); A.click('#bStart'); A.wait_for_selector('#netmsg b')
-    code=A.inner_text('#netmsg b'); print('room',code, A.inner_text('#netmsg').replace('\n',' | ')[:90])
+    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sF button[data-v="2"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
+    code=A.inner_text('#lbCode b'); print('room',code, A.inner_text('#lbSeats').replace('\n',' | ')[:90])
     Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); settle([A],700)
-    print('lobby',A.inner_text('#netmsg').replace('\n',' | ')[:90])
+    print('lobby',A.inner_text('#lbSeats').replace('\n',' | ')[:110])
     Cp.click('#sMode button[data-v="friends"]'); Cp.click('#sWhere button[data-v="online"]'); Cp.click('#sRole button[data-v="join"]'); Cp.fill('#code',code); Cp.click('#bJoin'); settle([A],1200)
     pgs=[A,Bp,Cp]
+    for pg in pgs: pg.click('#bReady')
+    for pg in pgs: pg.wait_for_function('CR.net.on',timeout=6000)
+    settle(pgs,500)
     print('started',[p.evaluate("CR.net.on") for p in pgs],'me',[p.evaluate("CR.net.me") for p in pgs],'names',A.evaluate("CR.net.names"))
     # play a rotation of moves: p0 A, p1 B, p2 C ... with chain-causing repeats
     order=[(A,0),(Bp,41),(Cp,53),(A,0),(Bp,41),(Cp,53),(A,1),(Bp,40),(Cp,52),(A,0),(Bp,41),(Cp,52)]
@@ -58,9 +61,13 @@ with sync_playwright() as p:
     settle(pgs,3500)
     print('alive after C forfeits',A.evaluate("CR.S.alive"),Bp.evaluate("CR.S.alive"),'gone',A.evaluate("[...CR.net.gone]"))
     check('A vs B after forfeit',[A,Bp])
-    # ---- rematch swap ----
-    A.click('#bRestart'); settle([A],800)
-    print('after rematch me:',A.evaluate("CR.net.me"),Bp.evaluate("CR.net.me"),'names',A.evaluate("CR.net.names"),'gone',A.evaluate("[...CR.net.gone]"),'alive',A.evaluate("CR.S.alive"),Bp.evaluate("CR.S.alive"))
-    check('after rematch',[A,Bp])
+    # ---- restart from host => confirm, then lobby with only the 2 remaining humans ----
+    A.click('#bRestart'); A.wait_for_timeout(200); print('confirm shown',A.locator('#ask').is_visible()); A.click('#bAskYes'); settle([A],900)
+    print('lobby after restart',[p.locator('#lobby').is_visible() for p in (A,Bp)],'| ',A.inner_text('#lbSeats').replace('\n',' | '))
+    A.click('#bReady'); Bp.click('#bReady'); A.wait_for_timeout(400)
+    print('start-with button',A.locator('#bGo').is_visible(),A.inner_text('#bGo'))
+    A.click('#bGo'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); settle([A],500)
+    print('2-player game n',A.evaluate("CR.S.n"),Bp.evaluate("CR.S.n"),'cur',A.evaluate("CR.S.cur"))
+    check('after lobby restart',[A,Bp])
     print('errors',[p.errs for p in pgs])
     br.close()

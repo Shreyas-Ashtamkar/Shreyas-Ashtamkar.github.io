@@ -128,5 +128,13 @@ test('AI: hard (fixed depth 3, seeded) beats a seeded random player in >=5 of 6 
   }
   assert.ok(wins >= 5, 'hard won ' + wins + '/6');
 });
+test('hash covers non-board state (alive, moved, over, win, cur)', () => {
+  const base = Engine.create(9, 6, 3), h0 = Engine.hash(base);
+  for (const [k, f] of Object.entries({
+    alive: s => { s.alive[1] = false; }, moved: s => { s.moved[2] = true; },
+    over: s => { s.over = true; }, win: s => { s.win = 0; }, cur: s => { s.cur = 1; },
+  })) { const s = Engine.clone(base); f(s); assert.notStrictEqual(Engine.hash(s), h0, k + ' not in hash'); }
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

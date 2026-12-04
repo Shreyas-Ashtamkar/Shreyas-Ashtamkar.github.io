@@ -225,7 +225,9 @@ const Engine=(()=>{
   function hash(s){
     let h=2166136261>>>0;const mix=v=>{h^=v&255;h=Math.imul(h,16777619)>>>0;};
     for(let i=0;i<s.cnt.length;i++){mix(s.cnt[i]);mix(s.own[i]+1);}
-    mix(s.cur);mix(s.moves);mix(s.moves>>8);return h.toString(36);
+    mix(s.cur);mix(s.moves);mix(s.moves>>8);
+    for(let p=0;p<s.n;p++){mix(s.alive[p]?1:0);mix(s.moved[p]?1:0);}
+    mix(s.over?1:0);mix(s.win+1);mix(s.n);return h.toString(36);
   }
   const pack=s=>({R:s.R,C:s.C,n:s.n,cnt:Array.from(s.cnt),own:Array.from(s.own),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves});
   const unpack=o=>({R:o.R,C:o.C,n:o.n,cnt:Uint8Array.from(o.cnt),own:Int8Array.from(o.own),moved:o.moved.slice(),alive:o.alive.slice(),cur:o.cur,over:o.over,win:o.win,moves:o.moves});

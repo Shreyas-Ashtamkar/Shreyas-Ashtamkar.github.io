@@ -379,7 +379,7 @@ if(!saved&&matchMedia('(prefers-reduced-motion: reduce)').matches)settings.speed
 const saveSettings=()=>store.set('cr-settings',settings);
 const dims=()=>cfg.grid==='x'?[cfg.rows,cfg.cols]:PRESETS[cfg.grid];
 
-const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,ai:new Set(),lob:null,hostReady:false,exp:2,aiN:0,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
+const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,ai:new Set(),lob:null,againReq:false,hostReady:false,exp:2,aiN:0,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
 const isCpu=p=>net.on?(net.isHost&&net.ai.has(p)):(!!cfg.cpu&&p!==0);
 const pname=p=>net.on?(net.names[p]||NAMES[p]):NAMES[p];
 
@@ -625,7 +625,7 @@ function humanMove(i){
     if(S.cur!==net.me)return;
     if(!net.isHost){ // intent only: the host decides, then every client (including us) plays the numbered event
       const now=Date.now();if(net.sent&&net.sent.q===S.moves&&now-net.sent.t<2500)return;
-      net.sent={q:S.moves,t:now};send({t:'move',i});buzz(1);
+      net.sent={q:S.moves,t:now};send({t:'move',i,q:S.moves});buzz(1);
       const el=cells[i];el.classList.add('tap');setTimeout(()=>el.classList.remove('tap'),500);return;
     }
   }
@@ -724,7 +724,7 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));clearTimeout(net.startTimer);netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0});
+    lob:null,againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}},200);
@@ -739,7 +739,7 @@ function drain(){
     while(net.pending.length&&!busy&&!S.over){
       const m=net.pending.shift();
       if(m.t==='left')applyLeft(m.p);
-      else if(m.p===S.cur&&Engine.legal(S,m.i)){play(m.i);return;}
+      else if(m.p===S.cur&&m.q===S.moves&&Engine.legal(S,m.i)){play(m.i);return;} // a stale retry (old q) is discarded
     }
     return;
   }
@@ -767,6 +767,7 @@ function eventDone(){
   if(net.isHost){
     net.stateQ.splice(0).forEach(cn=>{if(net.conns.includes(cn))sendState(cn);});
     send({t:'sync',q:S.moves,h:Engine.hash(S)});
+    if(net.againReq){net.againReq=false;if(S.over)setTimeout(backToLobby,0);}
   }else checkSync();
 }
 function checkSync(){
@@ -803,7 +804,10 @@ function loadState(m){
 function again(){
   if(!net.on){newGame();return;}
   if(net.isHost)backToLobby();
-  else{send({t:'again'});$('win').classList.add('hide');$('status').textContent='Going to the lobby…';}
+  else{
+    send({t:'again'});$('win').classList.add('hide');$('status').textContent='Going to the lobby…';
+    const gen=netGen;setTimeout(()=>{if(gen===netGen&&net.on&&S.over&&!lobbyVisible()){$('win').classList.remove('hide');showStatus();}},5000); // never leave a guest stranded
+  }
 }
 function showReact(p,e){
   const ch=$('bar').children[p];if(!ch)return;
@@ -819,6 +823,7 @@ REACTS.forEach(e=>{const b=document.createElement('button');b.type='button';b.te
 function showLobby(){
   ['menu','win','set','log','ask'].forEach(id=>$(id).classList.add('hide'));
   $('lobby').classList.remove('hide');document.body.classList.remove('online');
+  setTimeout(()=>{if(lobbyVisible()&&!$('lobby').contains(document.activeElement))(!$('bReady').hidden?$('bReady'):$('bLeave')).focus();},0);
 }
 function renderLobby(){
   const L=net.lob;
@@ -843,7 +848,7 @@ function renderLobby(){
 }
 function enterLobby(){ // back to a clean waiting room: fresh empty board behind it, nothing carried over
   session++;aiTok++;clearTimeout(cpuTimer);busy=false;
-  net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;
+  net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.againReq=false;
   net.started=false;net.on=false;net.reconn=false;
   Snd.setTension(0);document.querySelectorAll('.fly').forEach(f=>f.remove());
   R=net.R;C=net.C;NP=Math.max(2,net.lob?net.lob.h:2);
@@ -881,7 +886,8 @@ function startOnline(){
 function backToLobby(){
   if(!net.isHost||!net.peer)return;
   clearTimeout(net.startTimer);net.startTimer=0;
-  net.hostReady=false;net.conns.forEach(c=>{c.ready=false;});
+  net.conns=net.conns.filter(c=>{clearTimeout(c.timer);return c.open;}); // drop seats whose connection is gone, with their timers
+  net.away=null;net.hostReady=false;net.conns.forEach(c=>{c.ready=false;});
   renumber();enterLobby();lobbyBroadcast();
 }
 function sendState(cn){
@@ -896,15 +902,16 @@ function hostData(cn,m){
       break;
     case 'ready':if(!net.started){cn.ready=!!m.v;lobbyBroadcast();}break;
     case 'move':
-      if(net.on&&validIdx(m.i)){net.pending.push({t:'move',i:m.i,p:cn.pi});drain();}
+      if(net.on&&validIdx(m.i)&&Number.isInteger(m.q)){net.pending.push({t:'move',i:m.i,p:cn.pi,q:m.q});drain();}
       break;
-    case 'again':if(net.started&&S.over)backToLobby();break;
+    case 'again':if(!net.started)break;if(S.over&&!busy)backToLobby();else if(busy)net.againReq=true;break; // fast guest: wait for our last chain
     case 'react':if(net.on&&REACTS.includes(m.e)){send({t:'react',e:m.e,p:cn.pi},cn);showReact(cn.pi,m.e);}break;
     case 'resync':if(net.on)sendState(cn);break;
     case 'bye':if(net.started)giveUp(cn);else hostClosed(cn);break;
   }
 }
 function giveUp(cn){
+  if(!net.started){hostClosed(cn);return;}
   const j=net.conns.indexOf(cn);if(j<0)return;
   clearTimeout(cn.timer);net.conns.splice(j,1);if(net.away===cn.pi)net.away=null;
   if(!S.over){ // a disconnect is not a win: if fewer than 2 humans would remain, abandon the game
@@ -1176,6 +1183,11 @@ addEventListener('keydown',e=>{
 });
 
 /* ================= boot ================= */
+{ // while any overlay is open the game behind it is inert: no tabbing into the board or Restart
+  const ovs=[...document.querySelectorAll('.overlay')],app=$('app');
+  const sync=()=>{app.inert=ovs.some(o=>!o.classList.contains('hide'));};
+  const mo=new MutationObserver(sync);ovs.forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['class']}));sync();
+}
 [R,C]=dims();NP=cfg.n;S=Engine.create(R,C,NP);buildBoard();buildChips();draw();
 applySettings();menuSync();
 {

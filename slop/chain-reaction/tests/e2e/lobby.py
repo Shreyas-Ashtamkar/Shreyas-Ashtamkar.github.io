@@ -1,6 +1,6 @@
 """UI + lobby behaviour: menu button position, leave confirmation, custom-code placeholder, AI/friends independence,
 ready toggles, no stray script text, clean lobby after a finished game."""
-import os,json
+import os,json,sys
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
 MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')).read()
@@ -31,6 +31,11 @@ with sync_playwright() as p:
     A.click('#bStart');A.wait_for_selector('#lbCode b');code=A.inner_text('#lbCode b')
     ok('host sees lobby (menu hidden)',A.locator('#lobby').is_visible() and not A.locator('#menu').is_visible())
     ok('lobby lists 2 humans + 1 CPU',A.locator('#lbSeats li').count()==3)
+    A.wait_for_timeout(200)
+    ok('game behind lobby is inert',A.evaluate("document.getElementById('app').inert===true"))
+    ok('focus moved into lobby',A.evaluate("!!document.activeElement.closest('#lobby')"))
+    for _ in range(10): A.keyboard.press('Tab')
+    ok('Tab never escapes the lobby',A.evaluate("!!document.activeElement.closest('#lobby')"))
     # a second guest cannot overfill (1 friend only)
     Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin')
     Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000);A.wait_for_timeout(500)
@@ -81,4 +86,6 @@ with sync_playwright() as p:
     ok('second round same state on both',A.evaluate("CR.Engine.hash(CR.S)")==Bp.evaluate("CR.Engine.hash(CR.S)"))
     print('errors',[pg.errs for pg in pgs]);ok('no page errors',not any(pg.errs for pg in pgs))
     br.close()
-print('FAILED:',bad) if bad else print('all lobby checks passed')
+if bad:
+    print('FAILED:',bad);sys.exit(1)
+print('all lobby checks passed')

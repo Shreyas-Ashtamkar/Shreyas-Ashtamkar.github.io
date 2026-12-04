@@ -37,7 +37,11 @@ with sync_playwright() as p:
             if st[0] and st[1]:
                 pg.locator('.cell').nth(random.choice(st[1])).click();played+=1;pg.wait_for_timeout(random.randint(5,60))
         A.wait_for_timeout(random.randint(20,120))
-    A.wait_for_timeout(4000)
+    for _ in range(60):  # let every client finish animating and catch up
+        A.wait_for_timeout(250)
+        st=[pg.evaluate("[CR.S.moves,CR.busy]") for pg in pgs]
+        if len({x[0] for x in st})==1 and not any(x[1] for x in st): break
+    A.wait_for_timeout(1500)
     hs=[pg.evaluate("CR.Engine.hash(CR.S)") for pg in pgs]
     sig=[pg.evaluate("[CR.S.moves,CR.S.cur,Array.from(CR.S.cnt).join('')]") for pg in pgs]
     print('moves',[s[0] for s in sig],'cur',[s[1] for s in sig])
@@ -45,4 +49,12 @@ with sync_playwright() as p:
     print('fly counts',[pg.evaluate("window.__fly") for pg in pgs])
     print('traffic',[pg.evaluate("window.__cnt||{}") for pg in pgs])
     print('errors',[pg.errs for pg in pgs])
+    fl=[pg.evaluate("window.__fly") for pg in pgs]
+    problems=[]
+    if len(set(hs))!=1: problems.append('hashes differ')
+    if len(set(fl))!=1: problems.append('animation counts differ')
+    if any(pg.errs for pg in pgs): problems.append('page errors')
     br.close()
+    if problems:
+        print('STRESS FAILED:',problems);sys.exit(1)
+    print('stress ok')

@@ -10,7 +10,7 @@ FLYCOUNT="window.__fly=0;new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.for
 def mk(ctx,name):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));window.CR_AWAY_MS=4000;window.__lat=%d;"%(json.dumps(name),LAT))
+    pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=4000;window.__lat=%d;"%(json.dumps(name),LAT))
     pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>{"+FLYCOUNT+"});")
     pg.goto(B,wait_until='load');return pg
 def click(pg,sel):pg.click(sel)

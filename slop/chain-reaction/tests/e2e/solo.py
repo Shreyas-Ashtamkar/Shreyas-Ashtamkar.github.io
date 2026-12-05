@@ -7,6 +7,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
     pg.route('**/peerjs*',lambda r:r.abort())
+    pg.add_init_script("if(!localStorage.getItem('cr-settings'))localStorage.setItem('cr-settings',JSON.stringify({menu:'classic'}))")  # this file covers the classic menu; atom.py covers the default one
     pg.goto(B,wait_until='load'); pg.wait_for_timeout(300)
     # menu defaults
     print('menu visible',pg.locator('#menu').is_visible(),'level row',pg.locator('#rowLvl').is_visible())

@@ -9,7 +9,9 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
   `localStorage.setItem('cr-ice', JSON.stringify([{urls:'turn:HOST:PORT', username:'USER', credential:'PASS'}]))`
 
 ## Menu & online rules
-- Menu is progressive: Friends/AI → (AI level | Online/Pass n Play → Host/Join) → options → Play.
+- **Atomic menu (default).** The menu is a reactor: three mode atoms (VS CPU, Pass n Play, Online) orbit a core. Pick one, set the dials below (tap adds an orb; at critical mass it bursts back to the minimum; arrow keys step), then tap the core to set it off and start. Online shows Host/Join atoms first. A slow chain reaction runs in the background while the menu is open (static under reduced motion, paused during play).
+- **Classic menu** toggle sits bottom-left on the menu screen. It swaps to the original card menu; the choice is saved in settings (`menu: 'atom' | 'classic'`). Both faces drive the same `cfg`, so switching keeps your picks, and the name/room-code inputs and status line move to whichever face is showing.
+- Classic menu is progressive: Friends/AI → (AI level | Online/Pass n Play → Host/Join) → options → Play.
 - Online host options are independent: **Friends joining** (1–3, always at least one other human) and **AI players** (0–2); total is capped at 4.
 - Room code goes in the URL (`#CODE`); refreshing a guest tab rejoins its seat. Hosts may pick a custom 3–10 char code (A–Z, 0–9); it fails if the code is already taken on the PeerJS broker.
 - **Lobby**: everyone lands in a lobby with a Ready toggle. The game starts 1.2 s after every human is ready (un-ready cancels). If fewer friends joined than planned, the host gets a "Start with N" button once everyone present is ready.
@@ -30,4 +32,4 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
 
 ## Tests
 - Engine/AI: `node slop/chain-reaction/tests/engine.test.js`
-- End-to-end (Playwright, mock PeerJS, offline): `slop/chain-reaction/tests/e2e/run.sh` — covers menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.
+- End-to-end (Playwright, mock PeerJS, offline): `slop/chain-reaction/tests/e2e/run.sh` — covers the atomic menu (`atom.py`), classic menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.

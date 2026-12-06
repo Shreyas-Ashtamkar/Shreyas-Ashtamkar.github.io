@@ -10,7 +10,7 @@ def ok(l,c):
 def mk(ctx,name,speed=0.6):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:%s,haptics:false,name:%s}));window.CR_AWAY_MS=2500;"%(speed,json.dumps(name)))
+    pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:%s,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=2500;"%(speed,json.dumps(name)))
     pg.goto(B,wait_until='load');return pg
 def host(pg,fr):
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="host"]')

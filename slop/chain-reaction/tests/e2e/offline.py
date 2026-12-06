@@ -11,7 +11,8 @@ with sync_playwright() as p:
     ctx.set_offline(True)
     pg.reload(wait_until='load'); pg.wait_for_timeout(500)
     print('offline title:',pg.title(),'menu visible',pg.locator('#menu').is_visible())
-    pg.click('#sMode button[data-v="ai"]'); pg.click('#sL button[data-v="easy"]'); pg.click('#bStart'); pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(1800)
+    # default (atomic) menu works offline
+    pg.click('.atom.mode[data-m=ai]'); pg.click('#core'); pg.wait_for_selector('#menu',state='hidden'); pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(1800)
     print('offline game moves',pg.evaluate("CR.S.moves"))
     m=ctx.new_page(); r=m.goto(B+'manifest.webmanifest'); print('manifest',r.status,m.evaluate("document.body.innerText.length>50"))
     print('errors',errs)

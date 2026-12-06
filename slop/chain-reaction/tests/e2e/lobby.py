@@ -11,7 +11,7 @@ def ok(l,c):
 def mk(ctx,name):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));window.CR_AWAY_MS=1500;"%json.dumps(name))
+    pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=1500;"%json.dumps(name))
     pg.goto(B,wait_until='load');return pg
 with sync_playwright() as p:
     br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800})
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     ok('overlay offers Back to lobby',Bp.inner_text('#bAgain').lower()=='back to lobby')
     Bp.click('#bAgain');A.wait_for_timeout(1000)
     ok('both in lobby',A.locator('#lobby').is_visible() and Bp.locator('#lobby').is_visible() and not A.locator('#win').is_visible())
-    ok('board is clean (no leftover orbs)',all(pg.evaluate("[...CR.S.cnt].every(c=>c===0)&&CR.S.moves===0&&!CR.S.over") for pg in pgs) and all(pg.locator('.orbs').count()==0 for pg in pgs))
+    ok('board is clean (no leftover orbs)',all(pg.evaluate("[...CR.S.cnt].every(c=>c===0)&&CR.S.moves===0&&!CR.S.over") for pg in pgs) and all(pg.locator('#board .orbs').count()==0 for pg in pgs))
     ok('ready flags reset',all(pg.locator('#lbSeats li.rd').count()==0 for pg in pgs))
     ok('game does not auto-start',not A.evaluate("CR.net.on"))
     A.click('#bReady');Bp.click('#bReady');A.wait_for_function('CR.net.on',timeout=6000);Bp.wait_for_function('CR.net.on',timeout=6000)

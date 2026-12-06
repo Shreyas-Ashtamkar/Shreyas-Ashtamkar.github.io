@@ -98,6 +98,79 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #lbMsg{min-height:16px}
 #tTurn{text-transform:none;letter-spacing:0;font-size:11px;text-align:left}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* ---- atomic menu (default face of #menu; the classic card is the other face) ---- */
+#menu{--tx:color-mix(in srgb,var(--fg) 75%,var(--bg));flex-direction:column;padding-bottom:4px}
+#mBg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#atomm,#mClassic{position:relative;z-index:1}
+#menu:not(.classic) #mClassic,#menu.classic #atomm,#menu.classic #mBg,#menu.classic #aSet{display:none}
+#atomm{--ac:var(--mut);width:min(420px,100%);margin:auto;padding-top:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.at-title{margin:0;font-size:19px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 18px color-mix(in srgb,var(--ac) 70%,transparent),0 0 2px var(--hi);transition:text-shadow .4s}
+.at-title small{display:block;margin-top:8px;font-size:10px;letter-spacing:.24em;color:var(--tx);text-shadow:none}
+#reactor{--rs:min(84vw,330px,44vh);position:relative;width:var(--rs);height:var(--rs);flex:none;margin:26px 0 18px}
+#reactor .ring{position:absolute;inset:11%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--ac) 50%,transparent);animation:spin 36s linear infinite;transition:border-color .4s}
+#reactor .ring.r2{inset:27%;border-style:solid;border-color:color-mix(in srgb,var(--ac) 22%,transparent);animation-duration:9s;animation-direction:reverse}
+#reactor .e{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px 1px var(--ac);top:-3.5px;left:calc(50% - 3px)}
+#reactor .e2{top:auto;bottom:-3.5px}
+#reactor .tref{position:absolute;inset:22%;width:56%;height:56%;fill:var(--ac);opacity:.07;animation:spin 60s linear infinite reverse;transition:fill .4s}
+.atom{position:absolute;width:var(--as);height:var(--as);transform:translate(-50%,-50%);border-radius:50%;padding:0;border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line));
+  background:radial-gradient(circle,color-mix(in srgb,var(--pc) 12%,transparent) 0,transparent 70%);transition:border-color .3s,box-shadow .3s,opacity .3s}
+.atom:hover{border-color:var(--pc)}
+.atom em{text-transform:uppercase;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:7px;font-style:normal;font-size:10px;letter-spacing:.22em;white-space:nowrap;color:var(--tx);transition:color .3s}
+.atom.mode{--as:calc(var(--rs)*.25)}
+.atom.mode[data-m=ai]{left:50%;top:11%}
+.atom.mode[data-m=online]{left:83.8%;top:69.5%}
+.atom.mode[data-m=local]{left:16.2%;top:69.5%}
+.atom.mode[data-m=ai] em{top:auto;bottom:100%;margin:0 0 7px}
+.atom.sel{border-color:var(--pc);box-shadow:0 0 22px -3px var(--pc),inset 0 0 16px -6px var(--pc)}
+.atom.sel em{color:var(--hi)}
+#atomm.picked .atom.mode:not(.sel){border-color:var(--line)}
+#atomm.picked .atom.mode:not(.sel) .orbs{opacity:.45}
+#core{--as:calc(var(--rs)*.36);--pc:var(--ac);left:50%;top:50%;border-color:color-mix(in srgb,var(--pc) 60%,transparent)}
+#core b{position:relative;text-transform:uppercase;font-weight:400;font-size:13px;letter-spacing:.3em;margin-left:.3em;color:var(--mut);transition:color .3s}
+#core .corbs{position:absolute;inset:0;animation:spin 6s linear infinite}
+#core .corbs .o{width:15%;height:15%}
+#core.go b{color:var(--hi)}
+#core.go{box-shadow:0 0 26px -4px var(--pc),inset 0 0 20px -8px var(--pc);animation:pulse 1.6s ease-in-out infinite}
+#core.go .corbs{animation:spin 1.1s linear infinite,jit .16s linear infinite}
+@keyframes pulse{50%{box-shadow:0 0 40px 0 var(--pc),inset 0 0 26px -6px var(--pc)}}
+#atHint{margin:0;min-height:16px;font-size:11px;letter-spacing:.14em;color:var(--tx);text-transform:uppercase}
+.rods{display:flex;flex-wrap:wrap;justify-content:center;gap:44px 26px;padding-bottom:34px}
+.rods:empty{display:none}
+.rod{position:relative;display:flex;flex-direction:column;align-items:center}
+.dial{--pc:var(--ac);position:relative;width:58px;height:58px;border-radius:50%;padding:0;border:1px solid var(--line);background:radial-gradient(circle,color-mix(in srgb,var(--pc) 10%,transparent),transparent 70%)}
+.dial:hover{border-color:var(--pc)}
+.dial.sel{border-color:var(--pc);box-shadow:0 0 16px -3px var(--pc)}
+.dial svg{position:absolute;inset:22%;width:56%;height:56%;stroke:var(--pc);stroke-width:.08;fill:none;opacity:.8}
+.rod .cap{position:absolute;top:100%;margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1;font-size:9px;letter-spacing:.2em;white-space:nowrap;color:var(--tx);text-transform:uppercase}
+.rod .cap b{color:var(--hi);font-weight:400}
+.at-fields{width:min(300px,100%);display:flex;flex-direction:column;gap:10px}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld:not(:has(input,.step:not([hidden]))){display:none}
+.fld span{font-size:10px;color:var(--tx);text-transform:uppercase;letter-spacing:.25em}
+#atNet #netmsg:empty,#atRec #rec:empty{display:none}
+#atRec #rec{font-size:10px;letter-spacing:.12em;color:var(--tx)}
+#aSet{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2;width:44px;height:44px;padding:10px;border:0;opacity:.55;transition:opacity .2s}
+#aSet svg{width:100%;height:100%;fill:none;stroke:var(--fg);stroke-width:1.4}
+#aSet:hover,#aSet:focus-visible{opacity:1}
+.mtog{order:9;position:relative;align-self:flex-start;flex:none;margin:6px 0 env(safe-area-inset-bottom) max(-8px,env(safe-area-inset-left));z-index:2;display:flex;align-items:center;gap:8px;border:0!important;padding:16px 8px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx);transition:color .2s}
+.mtog:hover,.mtog:focus-visible{color:var(--hi)}
+.mtog .sw{position:relative;width:24px;height:13px;border-radius:7px;border:1px solid currentColor}
+.mtog .sw::after{content:'';position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:currentColor;transition:transform .2s}
+.mtog[aria-checked=true] .sw::after{transform:translateX(11px)}
+.spark{position:fixed;z-index:30;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 33% 30%,rgba(255,255,255,.9) 0,var(--pc) 35%,color-mix(in srgb,var(--pc) 50%,#000) 100%);box-shadow:0 0 10px var(--pc);animation:sparkfly var(--d,.5s) cubic-bezier(.15,.6,.3,1) forwards}
+@keyframes sparkfly{to{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}}
+.shock{position:fixed;z-index:30;width:var(--sz);height:var(--sz);border-radius:50%;border:2px solid var(--pc);pointer-events:none;transform:translate(-50%,-50%);animation:shock .6s ease-out forwards}
+@keyframes shock{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(-50%,-50%) scale(4);opacity:0;border-width:1px}}
+#menu.flash::after{content:'';position:fixed;inset:0;z-index:29;background:var(--hi);pointer-events:none;animation:flash .45s ease-out forwards}
+@keyframes flash{from{opacity:.55}to{opacity:0}}
+.nudge{animation:nudge .45s ease-in-out}
+@keyframes nudge{20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}
+#atomm.enter{animation:aIn .5s cubic-bezier(.2,.9,.25,1.1)}
+#mClassic.enter{animation:cIn .35s ease-out}
+@keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
+@keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
+@media (prefers-reduced-motion:reduce){#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -120,7 +193,33 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 <div id="live" class="sr" aria-live="polite"></div>
 
 <div id="menu" class="overlay">
-  <div class="card">
+  <canvas id="mBg" aria-hidden="true"></canvas>
+  <div id="atomm" role="group" aria-label="Main menu">
+    <h1 class="at-title">Chain Reaction<small>Hit critical mass. Take the board.</small></h1>
+    <div id="reactor">
+      <div class="ring"><i class="e"></i><i class="e e2"></i></div>
+      <div class="ring r2"><i class="e"></i></div>
+      <svg class="tref" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="9"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(120)"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(240)"/></svg>
+      <button type="button" class="atom mode" data-m="ai" style="--pc:var(--p1)" aria-pressed="false"><em>VS CPU</em></button>
+      <button type="button" class="atom mode" data-m="local" style="--pc:var(--p3)" aria-pressed="false"><em>Pass n Play</em></button>
+      <button type="button" class="atom mode" data-m="online" style="--pc:var(--p2)" aria-pressed="false"><em>Online</em></button>
+      <button type="button" id="core" class="atom"><span class="corbs"></span><b id="coreT">Play</b></button>
+    </div>
+    <p id="atHint" aria-live="polite"></p>
+    <div class="rods" id="atRole" role="group" aria-label="Host or join"></div>
+    <div class="rods" id="atRods"></div>
+    <div class="at-fields">
+      <div class="fld" id="fName"><span>Your name</span></div>
+      <div class="fld" id="fCode"><span>Room code</span></div>
+      <div class="fld" id="fCcode"><span>Custom room code · optional</span></div>
+      <div class="fld" id="fCustom"></div>
+    </div>
+    <div id="atNet"></div>
+    <div id="atRec"></div>
+  </div>
+  <button type="button" id="aSet" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.2"/></svg></button>
+  <button type="button" id="tClassic" class="mtog" role="switch" aria-checked="false"><span class="sw"></span>Classic menu</button>
+  <div class="card" id="mClassic">
     <h2>Chain Reaction</h2>
     <p>Place orbs in empty or your own cells. A cell explodes at critical mass and captures its neighbours. Eliminate every other player.</p>
     <div class="row"><label>Play with</label><div class="seg" id="sMode"><button data-v="friends">Friends</button><button data-v="ai">AI</button></div></div>
@@ -374,7 +473,7 @@ const PRESETS={s:[8,5],m:[9,6],l:[11,7]}; // [rows, cols]
 const REACTS=['👍','😂','😮','🔥','GG'];
 const cfg={n:2,cpu:1,level:'medium',grid:'m',cols:6,rows:9,mode:null,where:null,role:null,lvl:false,ai:0,fr:1};
 const saved=store.get('cr-settings',null);
-const settings=Object.assign({sound:true,vol:.7,haptics:true,speed:1,look:'neon',shapes:false,name:'',turn:''},saved||{});
+const settings=Object.assign({sound:true,vol:.7,haptics:true,speed:1,look:'neon',shapes:false,name:'',turn:'',menu:'atom'},saved||{});
 if(!saved&&matchMedia('(prefers-reduced-motion: reduce)').matches)settings.speed=.6;
 const saveSettings=()=>store.set('cr-settings',settings);
 const dims=()=>cfg.grid==='x'?[cfg.rows,cfg.cols]:PRESETS[cfg.grid];
@@ -438,6 +537,8 @@ const Snd=(()=>{
   function win(){[0,4,7,12,16].forEach((k,i)=>tone(523.25*Math.pow(2,k/12),{t:i*.09,d:.35,v:.2}));}
   function lose(){[0,-3,-7,-12].forEach((k,i)=>tone(440*Math.pow(2,k/12),{t:i*.14,d:.4,v:.16,type:'sawtooth',lp:900}));}
   function bad(){tone(120,{d:.1,type:'square',v:.08,lp:500});}
+  function tick(){noise(.018,{v:.09,f:3800,f2:5200,q:.8});}
+  function boom(){tone(95,{d:.7,v:.34,slide:.35,type:'sawtooth',lp:700});tone(48,{d:.9,v:.3,type:'sine'});noise(.8,{v:.24,f:2200,f2:180,q:.6});tone(700,{d:.25,v:.08,slide:.4,type:'sine'});}
   function ping(){tone(880,{d:.12,v:.12,type:'sine'});tone(1320,{t:.06,d:.12,v:.08,type:'sine'});}
   function setTension(x){
     if(!ctx||!master){if(x<=.02)return;if(!on())return;}
@@ -455,7 +556,7 @@ const Snd=(()=>{
   const unlock=()=>{if(settings.sound){init();if(ctx&&ctx.state==='suspended')ctx.resume();}};
   addEventListener('pointerdown',unlock,{passive:true});addEventListener('keydown',unlock);
   document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(settings.sound)ctx.resume();});
-  return{place,wave,win,lose,bad,ping,setVol,setTension};
+  return{place,wave,win,lose,bad,ping,tick,boom,setVol,setTension};
 })();
 function buzz(w){if(settings.haptics&&navigator.vibrate)try{navigator.vibrate(Math.min(40,8+w*4));}catch(e){}}
 
@@ -1092,6 +1193,7 @@ function menuSync(){
   $('custom').hidden=cfg.grid!=='x';$('vC').textContent=cfg.cols;$('vR').textContent=cfg.rows;
   $('rec').textContent=recText();
   syncs.forEach(f=>f());
+  atomSync();
 }
 seg('sMode',()=>cfg.mode,v=>{cfg.mode=v;});
 seg('sWhere',()=>cfg.where,v=>{cfg.where=v;});
@@ -1182,6 +1284,231 @@ addEventListener('keydown',e=>{
   ['ask','set','log'].forEach(id=>{if(!$(id).classList.contains('hide'))close(id);});
 });
 
+/* ================= atomic menu ================= */
+// Default face of #menu. It drives the same cfg and the same start/host/join actions as the classic card,
+// so the two faces always agree; "Classic menu" (bottom-left) swaps between them and is remembered.
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=n=>Math.floor(Math.random()*n);
+const MODE_PC={ai:1,local:3,online:2};
+const atomMode=()=>cfg.mode==='ai'?'ai':cfg.mode==='friends'&&cfg.where==='local'?'local':cfg.mode==='friends'&&cfg.where==='online'?'online':null;
+function orbsHtml(ps,hot){
+  const n=Math.min(ps.length,4);if(!n)return '';
+  return `<div class="orbs${n===1?' one':''}${hot?' hot':''}">`+LAYOUT[n].map(([x,y],k)=>
+    `<span class="o p${ps[k]}" style="--pc:var(--p${ps[k]});left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
+}
+const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r;};
+function dialDefs(){
+  const m=atomMode(),d=[];
+  const level={k:'level',label:'CPU level',vals:['easy','medium','hard'],get:()=>cfg.level,set:v=>{cfg.level=v;cfg.lvl=true;},
+    orbs:v=>Array(['easy','medium','hard'].indexOf(v)+1).fill(1),hot:v=>v==='hard'};
+  const grid={k:'grid',label:'Grid',vals:['s','m','l','x'],get:()=>cfg.grid,set:v=>{cfg.grid=v;},show:v=>v==='x'?`${cfg.cols}×${cfg.rows}`:PRESETS[v][1]+'×'+PRESETS[v][0]};
+  if(m==='ai'||m==='local')d.push({k:'n',label:'Players',vals:[2,3,4],get:()=>cfg.n,set:v=>{cfg.n=v;},orbs:v=>range(0,v-1),hot:v=>v===4});
+  if(m==='ai')d.push(level);
+  if(m==='online'&&cfg.role==='host'){
+    d.push({k:'fr',label:'Friends',vals:range(1,3-cfg.ai),get:()=>cfg.fr,set:v=>{cfg.fr=v;cfg.ai=Math.min(cfg.ai,3-cfg.fr);},orbs:v=>range(1,v)});
+    d.push({k:'ai',label:'CPU',vals:range(0,3-cfg.fr),get:()=>cfg.ai,set:v=>{cfg.ai=v;cfg.fr=Math.max(1,Math.min(cfg.fr,3-cfg.ai));},orbs:v=>range(cfg.fr+1,cfg.fr+v)});
+    if(cfg.ai>0)d.push(level);
+  }
+  if(m==='ai'||m==='local'||(m==='online'&&cfg.role==='host'))d.push(grid);
+  return d;
+}
+function dialInner(df,v){
+  if(df.k==='grid'){
+    const [R2,C2]=v==='x'?[cfg.rows,cfg.cols]:PRESETS[v],z=Math.max(R2,C2);let l='';
+    for(let c=0;c<=C2;c++)l+=`M${c} 0V${R2}`;for(let r=0;r<=R2;r++)l+=`M0 ${r}H${C2}`;
+    return `<svg viewBox="${-(z-C2)/2} ${-(z-R2)/2} ${z} ${z}" aria-hidden="true"><path d="${l}"/></svg>`;
+  }
+  return orbsHtml(df.orbs(v),df.hot&&df.hot(v));
+}
+const shown=(df,v)=>df.show?df.show(v):String(v);
+function coreState(){
+  const m=atomMode();
+  if(!m)return{ready:false,label:'Play',need:'mode',hint:'Pick a reaction'};
+  if(m==='online'&&!cfg.role)return{ready:false,label:'Online',need:'role',hint:'Host a room or join one'};
+  if(m==='online'&&cfg.role==='join'){const ok=sane($('code').value).length>=3;return{ready:ok,label:'Join',need:'code',hint:ok?'Tap the core to join':'Enter the room code'};}
+  if(m==='online')return{ready:true,label:'Host',hint:'Tap the core to open a room'};
+  return{ready:true,label:'Play',hint:'Tap the core to start the reaction'};
+}
+function atomSync(){
+  const m=atomMode(),root=$('atomm'),st=coreState();
+  root.style.setProperty('--ac',m?`var(--p${MODE_PC[m]})`:'var(--mut)');
+  root.classList.toggle('picked',!!m);
+  document.querySelectorAll('.atom.mode').forEach(b=>{
+    const on=b.dataset.m===m;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));
+    const ps={ai:[0,1],local:[0,3,1],online:[0,2]}[b.dataset.m];
+    const want=orbsHtml(ps,on);if(b.dataset.h!==want){b.dataset.h=want;b.querySelector('.orbs')?.remove();b.insertAdjacentHTML('afterbegin',want);}
+  });
+  const core=$('core'),corbs=st.ready?[0,1,2].map(k=>m==='ai'?k%2:k):[];
+  core.classList.toggle('go',st.ready);$('coreT').textContent=st.label;
+  core.setAttribute('aria-label',st.ready?`${st.label}: start`:`${st.label}: ${st.hint}`);
+  const ch=(st.ready?corbs:['m']).map((p,k,a)=>{const t=k/a.length*2*Math.PI-Math.PI/2;
+    return `<span class="o" style="--pc:${p==='m'?'var(--mut)':`var(--p${p})`};left:${50+38*Math.cos(t)}%;top:${50+38*Math.sin(t)}%"></span>`;}).join('');
+  if(core.dataset.h!==ch){core.dataset.h=ch;core.querySelector('.corbs').innerHTML=ch;}
+  $('atHint').textContent=st.hint;
+  // host / join pair
+  const role=$('atRole'),rk=m==='online'?'r'+cfg.role:'';
+  if(role.dataset.k!==rk){
+    const fr=role.contains(document.activeElement)?document.activeElement.dataset.role:null;
+    role.dataset.k=rk;
+    role.innerHTML=m!=='online'?'':['host','join'].map(r=>`<div class="rod"><button type="button" class="dial${cfg.role===r?' sel':''}" data-role="${r}" aria-pressed="${cfg.role===r}" aria-label="${r==='host'?'Host a room':'Join a room'}">${orbsHtml(r==='host'?[2,0]:[0],cfg.role===r)}</button><span class="cap">${r==='host'?'Host':'Join'}</span></div>`).join('');
+    if(fr)role.querySelector(`[data-role="${fr}"]`)?.focus();
+  }
+  // dials
+  const rods=$('atRods'),defs=dialDefs(),focusK=document.activeElement?.closest?.('#atRods')?document.activeElement.dataset.k:null;
+  const html=defs.map(df=>{const v=df.get();
+    return `<div class="rod"><button type="button" class="dial" data-k="${df.k}" aria-label="${df.label}: ${shown(df,v)}. Activate to change, arrow keys to step.">${dialInner(df,v)}</button><span class="cap"><span>${df.label}</span><b>${shown(df,v)}</b></span></div>`;}).join('');
+  if(rods.dataset.h!==html){rods.dataset.h=html;rods.innerHTML=html;if(focusK)rods.querySelector(`[data-k="${focusK}"]`)?.focus();}
+  // which shared inputs show
+  $('fName').hidden=m!=='online';$('fCode').hidden=!(m==='online'&&cfg.role==='join');$('fCcode').hidden=!(m==='online'&&cfg.role==='host');
+  $('fCustom').hidden=!(defs.some(d=>d.k==='grid')&&cfg.grid==='x');
+}
+function sparks(el,ps,n,dist){
+  if(reduced())return;
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  for(let k=0;k<n;k++){
+    const a=k/n*2*Math.PI+Math.random()*.5,d=dist*(.6+Math.random()*.6),s=document.createElement('i');
+    s.className='spark';s.style.cssText=`left:${x}px;top:${y}px;--pc:var(--p${ps[k%ps.length]});--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--d:${.35+Math.random()*.3}s`;
+    document.body.appendChild(s);setTimeout(()=>s.remove(),800);
+  }
+  const w=document.createElement('i');w.className='shock';w.style.cssText=`left:${x}px;top:${y}px;--sz:${r.width}px;--pc:var(--p${ps[0]})`;
+  document.body.appendChild(w);setTimeout(()=>w.remove(),700);
+}
+function nudge(el){if(!el)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(()=>el.classList.remove('nudge'),500);}
+$('reactor').addEventListener('click',e=>{
+  const b=e.target.closest('.atom.mode');if(!b||going)return;
+  const m=b.dataset.m;
+  if(m==='ai'){cfg.mode='ai';cfg.lvl=true;}else{cfg.mode='friends';cfg.where=m==='local'?'local':'online';}
+  netMsg('');Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],5,46);menuSync();
+});
+$('atRole').addEventListener('click',e=>{
+  const b=e.target.closest('[data-role]');if(!b||going)return;
+  cfg.role=b.dataset.role;netMsg('');Snd.tick();buzz(1);menuSync();
+  if(cfg.role==='join'&&!sane($('code').value))$('code').focus();
+});
+function stepDial(k,dir){
+  if(going)return;
+  const df=dialDefs().find(d=>d.k===k);if(!df)return;
+  const i=df.vals.indexOf(df.get());let j=i+dir,burst=false;
+  if(j>=df.vals.length){j=0;burst=true;}if(j<0)return;
+  df.set(df.vals[j]);
+  const el=$('atRods').querySelector(`[data-k="${k}"]`);
+  if(burst){Snd.wave(2,4);buzz(4);if(el)sparks(el,df.orbs?df.orbs(df.vals[i]).concat(0):[MODE_PC[atomMode()]],6,52);}
+  else{Snd.tick();Snd.place(4-Math.min(3,j),df.orbs?(df.orbs(df.vals[j]).slice(-1)[0]??0):0);buzz(1);}
+  menuSync();
+}
+$('atRods').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)stepDial(b.dataset.k,1);});
+$('atRods').addEventListener('keydown',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;
+  const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;
+  e.preventDefault();const df=dialDefs().find(x=>x.k===b.dataset.k),i=df.vals.indexOf(df.get());
+  if(df.vals[i+d]!==undefined)stepDial(b.dataset.k,d);
+});
+let going=false;
+function coreGo(){
+  const st=coreState();
+  if(!st.ready){
+    Snd.bad();nudge($('core'));
+    if(st.need==='mode')document.querySelectorAll('.atom.mode').forEach(nudge);
+    if(st.need==='role')nudge($('atRole'));
+    if(st.need==='code'){nudge($('code'));$('code').focus();}
+    return;
+  }
+  if(going)return;going=true;
+  const m=atomMode(),joining=m==='online'&&cfg.role==='join',code=$('code').value;
+  $('atomm').inert=true;$('tClassic').disabled=true;Snd.boom();buzz(9);
+  sparks($('core'),m==='ai'?[0,1]:m==='online'?[0,2,1]:range(0,cfg.n-1),16,Math.min(innerWidth,innerHeight)*.55);
+  if(!reduced()){$('menu').classList.remove('flash');void $('menu').offsetWidth;$('menu').classList.add('flash');}
+  Bg.burst();
+  setTimeout(()=>{going=false;$('atomm').inert=false;$('tClassic').disabled=false;$('menu').classList.remove('flash');
+    if(joining)join(code);else $('bStart').onclick();
+  },reduced()?0:420);
+}
+$('core').onclick=coreGo;
+$('aSet').onclick=()=>open('set');
+['code','ccode'].forEach(id=>{
+  $(id).addEventListener('input',()=>atomSync());
+  $(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&settings.menu!=='classic'){e.preventDefault();coreGo();}});
+});
+// nodes both faces need; they live in whichever face is showing
+const shared=['pname','code','ccode','custom','netmsg','rec'].map(id=>{const n=$(id);return{n,parent:n.parentNode,next:n.nextSibling};});
+const slots={pname:'fName',code:'fCode',ccode:'fCcode',custom:'fCustom',netmsg:'atNet',rec:'atRec'};
+function applyMenuFace(anim){
+  const cl=settings.menu==='classic';
+  $('menu').classList.toggle('classic',cl);
+  $('tClassic').setAttribute('aria-checked',String(cl));
+  shared.forEach(s=>{if(cl)s.parent.insertBefore(s.n,s.next);else $(slots[s.n.id]).appendChild(s.n);});
+  if(anim&&!reduced()){const el=cl?$('mClassic'):$('atomm');el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');}
+  atomSync();Bg.check();
+}
+$('tClassic').onclick=()=>{settings.menu=settings.menu==='classic'?'atom':'classic';saveSettings();Snd.tick();applyMenuFace(true);};
+
+/* ambient background: a slow, endless chain reaction behind the atomic menu */
+const Bg=(()=>{
+  const cv=$('mBg'),cx=cv.getContext('2d');
+  let W=0,H=0,cs=48,CC=0,RR=0,cnt=null,own=null,NB=[],sumCap=0,parts=[],raf=0,last=0,acc=0,run=false,pal=[],line='#444',palAt=0;
+  function size(){
+    const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0);
+    cs=W<560?44:58;CC=Math.ceil(W/cs);RR=Math.ceil(H/cs);
+    const N=CC*RR;cnt=new Uint8Array(N);own=new Int8Array(N).fill(-1);NB=[];sumCap=0;parts=[];
+    for(let i=0;i<N;i++){const r=Math.floor(i/CC),c=i%CC,a=[];if(r>0)a.push(i-CC);if(r<RR-1)a.push(i+CC);if(c>0)a.push(i-1);if(c<CC-1)a.push(i+1);NB[i]=a;sumCap+=a.length;}
+    for(let k=0;k<N*.4;k++){const i=rnd(N);if(cnt[i]<NB[i].length-1){cnt[i]++;if(own[i]<0)own[i]=rnd(4);}}
+  }
+  function colors(){const s=getComputedStyle(document.documentElement);pal=[0,1,2,3].map(p=>s.getPropertyValue('--p'+p).trim());line=s.getPropertyValue('--line').trim();}
+  function blow(i,p){cnt[i]-=NB[i].length;if(!cnt[i])own[i]=-1;for(const j of NB[i])parts.push({a:i,b:j,t:0,p});}
+  function step(dt){
+    acc+=dt;
+    if(acc>420){
+      acc=0;const N=cnt.length;let tot=0;for(let i=0;i<N;i++)tot+=cnt[i];
+      if(tot>sumCap*.32)for(let k=0;k<8;k++){const i=rnd(N);if(cnt[i]){cnt[i]--;if(!cnt[i])own[i]=-1;break;}} // radioactive decay keeps it from saturating
+      if(parts.length<240){let i=rnd(N);for(let k=0;k<3;k++){const j=rnd(N);if(cnt[j]/NB[j].length>cnt[i]/NB[i].length)i=j;}const p=own[i]>=0?own[i]:rnd(4);cnt[i]++;own[i]=p;if(cnt[i]>=NB[i].length)blow(i,p);}
+    }
+    const sp=dt/300;
+    for(let k=parts.length-1;k>=0;k--){const q=parts[k];q.t+=sp;if(q.t>=1){parts.splice(k,1);if(cnt[q.b]<9){cnt[q.b]++;own[q.b]=q.p;if(cnt[q.b]>=NB[q.b].length)blow(q.b,q.p);}}}
+  }
+  const xy=i=>[(i%CC+.5)*cs,(Math.floor(i/CC)+.5)*cs];
+  function render(now){
+    cx.clearRect(0,0,W,H);
+    cx.globalAlpha=.22;cx.strokeStyle=line;cx.lineWidth=1;cx.beginPath();
+    for(let c=1;c<CC;c++){cx.moveTo(c*cs+.5,0);cx.lineTo(c*cs+.5,H);}for(let r=1;r<RR;r++){cx.moveTo(0,r*cs+.5);cx.lineTo(W,r*cs+.5);}cx.stroke();
+    const rot=now/1500,co=Math.cos(rot),si=Math.sin(rot),rad=cs*.1;
+    for(let i=0;i<cnt.length;i++){
+      const n=cnt[i];if(!n)continue;const[x,y]=xy(i),hot=n>=NB[i].length-1;
+      cx.fillStyle=pal[own[i]]||line;cx.globalAlpha=hot?.5:.28;
+      const jx=hot?Math.sin(now/23+i)*1.2:0;
+      for(const[px,py]of LAYOUT[Math.min(n,4)]){const ox=(n>1?px*co-py*si:px)*cs*.15,oy=(n>1?px*si+py*co:py)*cs*.15;cx.beginPath();cx.arc(x+ox+jx,y+oy,rad,0,6.283);cx.fill();}
+    }
+    for(const q of parts){
+      const[ax,ay]=xy(q.a),[bx,by]=xy(q.b),e=1-Math.pow(1-Math.min(1,q.t),2),x=ax+(bx-ax)*e,y=ay+(by-ay)*e;
+      cx.fillStyle=pal[q.p];cx.globalAlpha=.18;cx.beginPath();cx.arc(x,y,rad*2.6,0,6.283);cx.fill();
+      cx.globalAlpha=.85;cx.beginPath();cx.arc(x,y,rad*1.1,0,6.283);cx.fill();
+    }
+    cx.globalAlpha=1;
+  }
+  function loop(now){
+    if(!run)return;
+    if(now-palAt>800){palAt=now;colors();}
+    const dt=Math.min(50,now-(last||now));last=now;step(dt);render(now);raf=requestAnimationFrame(loop);
+  }
+  function check(){
+    const want=!$('menu').classList.contains('hide')&&settings.menu!=='classic'&&!document.hidden;
+    if(want&&!run){
+      colors();if(!cnt||W!==innerWidth||H!==innerHeight)size();
+      if(reduced()){render(0);return;}
+      run=true;last=0;raf=requestAnimationFrame(loop);
+    }else if(!want&&run){run=false;cancelAnimationFrame(raf);}
+  }
+  function burst(){ // the centre of the board goes critical all at once
+    if(!cnt||reduced())return;
+    const c=Math.floor(RR/2)*CC+Math.floor(CC/2);
+    for(const i of[c,...NB[c]]){own[i]=rnd(4);cnt[i]=NB[i].length;blow(i,own[i]);}
+  }
+  addEventListener('resize',()=>{if(cnt&&(W!==innerWidth||H!==innerHeight)){size();if(!run&&reduced())render(0);}});
+  document.addEventListener('visibilitychange',check);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{if(run){run=false;cancelAnimationFrame(raf);}parts=[];check();});
+  new MutationObserver(check).observe($('menu'),{attributes:true,attributeFilter:['class']});
+  return{check,burst,get running(){return run;},get parts(){return parts.length;}};
+})();
+
 /* ================= boot ================= */
 { // while any overlay is open the game behind it is inert: no tabbing into the board or Restart
   const ovs=[...document.querySelectorAll('.overlay')],app=$('app');
@@ -1189,7 +1516,7 @@ addEventListener('keydown',e=>{
   const mo=new MutationObserver(sync);ovs.forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['class']}));sync();
 }
 [R,C]=dims();NP=cfg.n;S=Engine.create(R,C,NP);buildBoard();buildChips();draw();
-applySettings();menuSync();
+applySettings();applyMenuFace(false);menuSync();
 {
   const hm=/^#([A-Za-z0-9]{3,10})$/.exec(location.hash);
   if(hm){
@@ -1203,7 +1530,7 @@ applySettings();menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;}};
+window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg};
 })();
 </script>
 </body>

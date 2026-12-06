@@ -6,7 +6,7 @@ MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')
 def mk(ctx,name,away=1500):
     pg=ctx.new_page(); pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("if(!sessionStorage.getItem('__i')){sessionStorage.setItem('__i','1');localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));}window.CR_AWAY_MS=%d;"%(json.dumps(name),away))
+    pg.add_init_script("if(!sessionStorage.getItem('__i')){sessionStorage.setItem('__i','1');localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));}window.CR_AWAY_MS=%d;"%(json.dumps(name),away))
     pg.goto(B,wait_until='load'); return pg
 H=lambda pg:pg.evaluate("CR.Engine.hash(CR.S)")
 mv=lambda pg:pg.evaluate("CR.S.moves")

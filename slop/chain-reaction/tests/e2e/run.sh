@@ -3,5 +3,10 @@
 cd "$(dirname "$0")/../.." || exit 1
 python3 -m http.server 8766 >/dev/null 2>&1 & S=$!
 sleep 1
-for t in solo online3 online2 offline rooms lobby review; do echo "== $t"; python3 tests/e2e/$t.py 2>&1 | tail -25; done
+fail=""
+for t in atom solo online3 online2 offline rooms lobby review; do
+  echo "== $t"; python3 tests/e2e/$t.py > /tmp/cr-e2e-$t.log 2>&1 || fail="$fail $t"; tail -25 /tmp/cr-e2e-$t.log
+done
 kill $S
+[ -z "$fail" ] || { echo "FAILED:$fail"; exit 1; }
+echo "all e2e passed"

@@ -21,7 +21,9 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
 - A dropped player gets 15 s to reconnect. After that, if fewer than 2 humans would remain the game is abandoned (no winner, no stats); otherwise that seat forfeits.
 
 ## Online sync model
-- The host is the single source of truth. Guests send a move *intent*; the host validates it, numbers it (`q` = move counter) and broadcasts `ev` to everyone, including the sender. Guests never apply a move on their own, so boards cannot diverge.
+- The host is the sequencer. A guest whose turn it is plays its own move **immediately** (optimistic) and sends the intent; the host validates it, numbers it (`q` = move counter) and broadcasts `ev` to everyone. For the mover, `ev` is just the ack. If the host disagrees (`ev` for that `q` differs, or a `rej`), or stays silent for 6 s (one re-send after 1.5 s), the guest rolls back to a host snapshot. Other guests only ever play host events.
+- **Heartbeat:** while it is a human guest's turn the host sends `hb {q, hash}` every 1.5 s and the guest answers `pong`. The hash lets the mover notice drift; no pong for 4.5 s marks the guest away (the usual 15 s grace follows) and an answer brings them back.
+- **Animation speed is fixed online** (the Settings buttons are disabled while a game is live), so every client finishes a chain at about the same time.
 - Guests play events strictly in order. After each event the host sends `sync {q, hash}`; a mismatch, or a stall where the host is ahead and nothing is playing, makes the guest ask for a snapshot.
 - The host only sends snapshots between events (never mid-explosion); a request that arrives mid-chain waits until the chain settles.
 

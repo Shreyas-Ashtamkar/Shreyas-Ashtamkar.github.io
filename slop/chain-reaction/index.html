@@ -493,7 +493,7 @@ if(!saved&&matchMedia('(prefers-reduced-motion: reduce)').matches)settings.speed
 const saveSettings=()=>store.set('cr-settings',settings);
 const dims=()=>cfg.grid==='x'?[cfg.rows,cfg.cols]:PRESETS[cfg.grid];
 
-const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,ai:new Set(),lob:null,againReq:false,hostReady:false,exp:2,aiN:0,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
+const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,opt:null,ai:new Set(),lob:null,againReq:false,hostReady:false,exp:2,aiN:0,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
 const isCpu=p=>net.on?(net.isHost&&net.ai.has(p)):(!!cfg.cpu&&p!==0);
 const pname=p=>net.on?(net.names[p]||NAMES[p]):NAMES[p];
 
@@ -693,9 +693,9 @@ function newGame(){
   [R,C]=net.on?[net.R,net.C]:dims();
   NP=net.on?net.n:cfg.n;
   S=Engine.create(R,C,NP,net.on?[...net.gone]:[]);
-  history=[];log=[];busy=false;net.pending=[];net.hashes={};
+  history=[];log=[];busy=false;net.pending=[];net.hashes={};net.opt=null;
   buildBoard();buildChips();
-  document.body.classList.toggle('online',net.on);
+  document.body.classList.toggle('online',net.on);applySettings();
   ['menu','win','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
   if(net.on&&net.first>0){const f=net.first%NP;if(S.alive[f]&&!S.over)S.cur=f;}
   draw();announceTurn();maybeCpu();
@@ -714,7 +714,7 @@ function flights(ex,p){
   }
   return out;
 }
-const waveMs=()=>Math.round(270*settings.speed);
+const waveMs=()=>Math.round(270*(net.on?1:settings.speed)); // online games use one fixed speed so every client finishes a chain at about the same time
 async function play(i){
   if(busy||S.over||!Engine.legal(S,i))return;
   const my=session,p=S.cur;
@@ -742,10 +742,9 @@ function humanMove(i){
   if(!Engine.legal(S,i)){Snd.bad();return;}
   if(net.on){
     if(S.cur!==net.me)return;
-    if(!net.isHost){ // intent only: the host decides, then every client (including us) plays the numbered event
-      const now=Date.now();if(net.sent&&net.sent.q===S.moves&&now-net.sent.t<2500)return;
-      net.sent={q:S.moves,t:now};send({t:'move',i,q:S.moves});buzz(1);
-      const el=cells[i];el.classList.add('tap');setTimeout(()=>el.classList.remove('tap'),500);return;
+    if(!net.isHost){ // optimistic: play our own move now and tell the host. The host's numbered event is only the ack; a mismatch, a rejection or silence rolls us back to its snapshot.
+      if(net.opt)return; // one unacknowledged move at a time
+      net.opt={q:S.moves,i,t:Date.now()};send({t:'move',i,q:S.moves});buzz(1);
     }
   }
   play(i);
@@ -843,11 +842,11 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));clearTimeout(net.startTimer);netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0});
+    lob:null,againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,opt:null,seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}},200);
-  document.body.classList.remove('online');
+  document.body.classList.remove('online');applySettings();
 }
 
 /* Events are numbered by the host (q = the move counter before it is applied). Guests never apply a move on their own:
@@ -858,7 +857,8 @@ function drain(){
     while(net.pending.length&&!busy&&!S.over){
       const m=net.pending.shift();
       if(m.t==='left')applyLeft(m.p);
-      else if(m.p===S.cur&&m.q===S.moves&&Engine.legal(S,m.i)){play(m.i);return;} // a stale retry (old q) is discarded
+      else if(m.p===S.cur&&m.q===S.moves&&Engine.legal(S,m.i)){play(m.i);return;}
+      else if(m.q===S.moves){const c=net.conns.find(x=>x.pi===m.p);if(c)try{c.send({t:'rej',q:m.q});}catch(e){}} // invalid for this turn: tell the mover to roll back. A stale retry (old q) is just discarded
     }
     return;
   }
@@ -901,12 +901,27 @@ function requestResync(){
   const now=Date.now();if(now-net.lastResync<1200)return;
   net.lastResync=now;send({t:'resync'});
 }
-setInterval(()=>{ // guest watchdog: we know the host is ahead but nothing is playing
+setInterval(()=>{ // guest watchdog: an unacknowledged optimistic move is re-sent once, then rolled back; or we know the host is ahead but nothing is playing
+  if(net.on&&!net.isHost&&net.opt){
+    const a=Date.now()-net.opt.t;
+    if(a>6000){net.opt=null;net.lastResync=0;requestResync();}
+    else if(a>1500&&!net.opt.re&&net.conn&&net.conn.open){net.opt.re=1;send({t:'move',i:net.opt.i,q:net.opt.q});}
+  }
   if(!net.on||net.isHost||busy||S.over){net.stall=0;return;}
   if(S.moves<net.seen){drain();if(!busy&&++net.stall>=2){net.stall=0;requestResync();}}else net.stall=0;
 },1200);
+setInterval(()=>{ // host heartbeat: only while it is a human guest's turn. They answer with a pong; silence marks them away (the usual 15 s grace then applies)
+  if(!net.on||!net.isHost||!net.started||S.over)return;
+  const now=Date.now();
+  net.conns.forEach(c=>{
+    if(c.pi!==S.cur){c.hbT=0;return;}
+    if(!c.open)return;
+    if(!busy){try{c.send({t:'hb',q:S.moves,h:Engine.hash(S)});if(!c.hbT)c.hbT=now;}catch(e){}} // hbT = when the oldest unanswered ping went out; keep pinging so an away guest can come back
+    if(c.hbT&&now-c.hbT>(window.CR_HB_MS||4500)&&!c.stale){c.stale=true;hostClosed(c);}
+  });
+},1500);
 function loadState(m){
-  session++;aiTok++;busy=false;net.hashes={};
+  session++;aiTok++;busy=false;net.hashes={};net.opt=null;
   document.querySelectorAll('.fly').forEach(f=>f.remove());
   net.gone=new Set((m.gone||[]).filter(p=>Number.isInteger(p)));if(m.names)net.names=cleanNames(m.names);
   net.n=m.n;net.R=m.R;net.C=m.C;if(typeof m.me==='number')net.me=m.me;
@@ -967,7 +982,7 @@ function renderLobby(){
 }
 function enterLobby(){ // back to a clean waiting room: fresh empty board behind it, nothing carried over
   session++;aiTok++;clearTimeout(cpuTimer);busy=false;
-  net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.againReq=false;
+  net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.opt=null;net.againReq=false;
   net.started=false;net.on=false;net.reconn=false;
   Snd.setTension(0);document.querySelectorAll('.fly').forEach(f=>f.remove());
   R=net.R;C=net.C;NP=Math.max(2,net.lob?net.lob.h:2);
@@ -1013,8 +1028,14 @@ function sendState(cn){
   if(busy){if(!net.stateQ.includes(cn))net.stateQ.push(cn);return;} // never snapshot in the middle of a chain
   try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,me:cn.pi});}catch(e){}
 }
+function alive(cn){ // any message proves the guest is there; a guest we had marked away through missed heartbeats is back
+  cn.hbT=0;
+  if(cn.stale){cn.stale=false;if(net.away===cn.pi){clearTimeout(cn.timer);net.away=null;send({t:'back',p:cn.pi});showStatus();}}
+}
 function hostData(cn,m){
+  alive(cn);
   switch(m.t){
+    case 'pong':break;
     case 'name':
       cn.name=clean(m.name);net.names[cn.pi]=cn.name;
       if(!net.started)lobbyBroadcast();else send({t:'names',names:net.names});
@@ -1137,8 +1158,20 @@ function guestData(c,m){
     case 'sync':if(net.on&&Number.isInteger(m.q)){net.seen=Math.max(net.seen,m.q);net.hashes[m.q]=m.h;checkSync();}break;
     case 'ev':
       if(net.on&&Number.isInteger(m.q)&&m.q>=0&&validP(m.p)&&(m.k==='l'||(m.k==='m'&&validIdx(m.i)))){
+        const o=net.opt;
+        if(o&&m.q===o.q){ // the host's verdict on the move we already played
+          net.opt=null;
+          if(!(m.k==='m'&&m.i===o.i&&m.p===net.me)){net.lastResync=0;requestResync();break;}
+        }
         net.seen=Math.max(net.seen,m.q+1);net.pending.push(m);drain();
       }break;
+    case 'rej':if(net.on&&net.opt&&m.q===net.opt.q){net.opt=null;net.lastResync=0;requestResync();}break;
+    case 'hb': // host heartbeat during our turn: answer it, and let its q/hash confirm we are on the latest state
+      if(!net.on||!Number.isInteger(m.q))break;
+      try{c.send({t:'pong',q:m.q});}catch(e){}
+      net.seen=Math.max(net.seen,m.q);
+      if(!net.opt&&!busy&&m.q===S.moves&&m.h!==Engine.hash(S))requestResync();
+      break;
     case 'react':if(net.on&&REACTS.includes(m.e)&&validP(m.p)&&m.p!==net.me)showReact(m.p,m.e);break;
   }
 }
@@ -1231,6 +1264,7 @@ const syncSpeed=seg('sSpeed',()=>settings.speed,v=>{settings.speed=+v;applySetti
 const syncLook=seg('sLook',()=>settings.look,v=>{settings.look=v;applySettings();});
 function applySettings(){
   const h=document.documentElement;
+  [...$('sSpeed').children].forEach(b=>{b.disabled=net.on;b.title=net.on?'Fixed during online games':'';});
   h.dataset.look=settings.look;h.classList.toggle('shapes',settings.shapes);
   h.style.setProperty('--fly',Math.max(60,waveMs()-10)+'ms');
   const t=(id,v)=>{$(id).setAttribute('aria-pressed',String(v));$(id).textContent=v?'On':'Off';};

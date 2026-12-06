@@ -99,13 +99,13 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #tTurn{text-transform:none;letter-spacing:0;font-size:11px;text-align:left}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 /* ---- atomic menu (default face of #menu; the classic card is the other face) ---- */
-#menu{flex-direction:column;padding-bottom:4px}
+#menu{--tx:color-mix(in srgb,var(--fg) 75%,var(--bg));flex-direction:column;padding-bottom:4px}
 #mBg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 #atomm,#mClassic{position:relative;z-index:1}
 #menu:not(.classic) #mClassic,#menu.classic #atomm,#menu.classic #mBg,#menu.classic #aSet{display:none}
 #atomm{--ac:var(--mut);width:min(420px,100%);margin:auto;padding-top:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .at-title{margin:0;font-size:19px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 18px color-mix(in srgb,var(--ac) 70%,transparent),0 0 2px var(--hi);transition:text-shadow .4s}
-.at-title small{display:block;margin-top:8px;font-size:10px;letter-spacing:.24em;color:var(--mut);text-shadow:none}
+.at-title small{display:block;margin-top:8px;font-size:10px;letter-spacing:.24em;color:var(--tx);text-shadow:none}
 #reactor{--rs:min(84vw,330px,44vh);position:relative;width:var(--rs);height:var(--rs);flex:none;margin:26px 0 18px}
 #reactor .ring{position:absolute;inset:11%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--ac) 50%,transparent);animation:spin 36s linear infinite;transition:border-color .4s}
 #reactor .ring.r2{inset:27%;border-style:solid;border-color:color-mix(in srgb,var(--ac) 22%,transparent);animation-duration:9s;animation-direction:reverse}
@@ -115,7 +115,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .atom{position:absolute;width:var(--as);height:var(--as);transform:translate(-50%,-50%);border-radius:50%;padding:0;border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line));
   background:radial-gradient(circle,color-mix(in srgb,var(--pc) 12%,transparent) 0,transparent 70%);transition:border-color .3s,box-shadow .3s,opacity .3s}
 .atom:hover{border-color:var(--pc)}
-.atom em{text-transform:uppercase;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:7px;font-style:normal;font-size:10px;letter-spacing:.22em;white-space:nowrap;color:var(--mut);transition:color .3s}
+.atom em{text-transform:uppercase;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:7px;font-style:normal;font-size:10px;letter-spacing:.22em;white-space:nowrap;color:var(--tx);transition:color .3s}
 .atom.mode{--as:calc(var(--rs)*.25)}
 .atom.mode[data-m=ai]{left:50%;top:11%}
 .atom.mode[data-m=online]{left:83.8%;top:69.5%}
@@ -123,7 +123,8 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .atom.mode[data-m=ai] em{top:auto;bottom:100%;margin:0 0 7px}
 .atom.sel{border-color:var(--pc);box-shadow:0 0 22px -3px var(--pc),inset 0 0 16px -6px var(--pc)}
 .atom.sel em{color:var(--hi)}
-#atomm.picked .atom.mode:not(.sel){opacity:.55}
+#atomm.picked .atom.mode:not(.sel){border-color:var(--line)}
+#atomm.picked .atom.mode:not(.sel) .orbs{opacity:.45}
 #core{--as:calc(var(--rs)*.36);--pc:var(--ac);left:50%;top:50%;border-color:color-mix(in srgb,var(--pc) 60%,transparent)}
 #core b{position:relative;text-transform:uppercase;font-weight:400;font-size:13px;letter-spacing:.3em;margin-left:.3em;color:var(--mut);transition:color .3s}
 #core .corbs{position:absolute;inset:0;animation:spin 6s linear infinite}
@@ -132,7 +133,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #core.go{box-shadow:0 0 26px -4px var(--pc),inset 0 0 20px -8px var(--pc);animation:pulse 1.6s ease-in-out infinite}
 #core.go .corbs{animation:spin 1.1s linear infinite,jit .16s linear infinite}
 @keyframes pulse{50%{box-shadow:0 0 40px 0 var(--pc),inset 0 0 26px -6px var(--pc)}}
-#atHint{margin:0;min-height:16px;font-size:11px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+#atHint{margin:0;min-height:16px;font-size:11px;letter-spacing:.14em;color:var(--tx);text-transform:uppercase}
 .rods{display:flex;flex-wrap:wrap;justify-content:center;gap:44px 26px;padding-bottom:34px}
 .rods:empty{display:none}
 .rod{position:relative;display:flex;flex-direction:column;align-items:center}
@@ -140,19 +141,19 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .dial:hover{border-color:var(--pc)}
 .dial.sel{border-color:var(--pc);box-shadow:0 0 16px -3px var(--pc)}
 .dial svg{position:absolute;inset:22%;width:56%;height:56%;stroke:var(--pc);stroke-width:.08;fill:none;opacity:.8}
-.rod .cap{position:absolute;top:100%;margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1;font-size:9px;letter-spacing:.2em;white-space:nowrap;color:var(--mut);text-transform:uppercase}
+.rod .cap{position:absolute;top:100%;margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1;font-size:9px;letter-spacing:.2em;white-space:nowrap;color:var(--tx);text-transform:uppercase}
 .rod .cap b{color:var(--hi);font-weight:400}
 .at-fields{width:min(300px,100%);display:flex;flex-direction:column;gap:10px}
 .fld{display:flex;flex-direction:column;gap:5px}
 .fld:not(:has(input,.step:not([hidden]))){display:none}
-.fld span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.25em}
+.fld span{font-size:10px;color:var(--tx);text-transform:uppercase;letter-spacing:.25em}
 #atNet #netmsg:empty,#atRec #rec:empty{display:none}
-#atRec #rec{font-size:10px;letter-spacing:.12em;color:var(--mut)}
+#atRec #rec{font-size:10px;letter-spacing:.12em;color:var(--tx)}
 #aSet{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2;width:44px;height:44px;padding:10px;border:0;opacity:.55;transition:opacity .2s}
 #aSet svg{width:100%;height:100%;fill:none;stroke:var(--fg);stroke-width:1.4}
 #aSet:hover,#aSet:focus-visible{opacity:1}
-.mtog{order:9;position:relative;align-self:flex-start;flex:none;margin:6px 0 env(safe-area-inset-bottom) max(-8px,env(safe-area-inset-left));z-index:2;display:flex;align-items:center;gap:8px;border:0!important;padding:16px 8px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);opacity:.5;transition:opacity .2s,color .2s}
-.mtog:hover,.mtog:focus-visible{opacity:1;color:var(--hi)}
+.mtog{order:9;position:relative;align-self:flex-start;flex:none;margin:6px 0 env(safe-area-inset-bottom) max(-8px,env(safe-area-inset-left));z-index:2;display:flex;align-items:center;gap:8px;border:0!important;padding:16px 8px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx);transition:color .2s}
+.mtog:hover,.mtog:focus-visible{color:var(--hi)}
 .mtog .sw{position:relative;width:24px;height:13px;border-radius:7px;border:1px solid currentColor}
 .mtog .sw::after{content:'';position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:currentColor;transition:transform .2s}
 .mtog[aria-checked=true] .sw::after{transform:translateX(11px)}
@@ -1347,8 +1348,10 @@ function atomSync(){
   // host / join pair
   const role=$('atRole'),rk=m==='online'?'r'+cfg.role:'';
   if(role.dataset.k!==rk){
+    const fr=role.contains(document.activeElement)?document.activeElement.dataset.role:null;
     role.dataset.k=rk;
     role.innerHTML=m!=='online'?'':['host','join'].map(r=>`<div class="rod"><button type="button" class="dial${cfg.role===r?' sel':''}" data-role="${r}" aria-pressed="${cfg.role===r}" aria-label="${r==='host'?'Host a room':'Join a room'}">${orbsHtml(r==='host'?[2,0]:[0],cfg.role===r)}</button><span class="cap">${r==='host'?'Host':'Join'}</span></div>`).join('');
+    if(fr)role.querySelector(`[data-role="${fr}"]`)?.focus();
   }
   // dials
   const rods=$('atRods'),defs=dialDefs(),focusK=document.activeElement?.closest?.('#atRods')?document.activeElement.dataset.k:null;
@@ -1372,17 +1375,18 @@ function sparks(el,ps,n,dist){
 }
 function nudge(el){if(!el)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(()=>el.classList.remove('nudge'),500);}
 $('reactor').addEventListener('click',e=>{
-  const b=e.target.closest('.atom.mode');if(!b)return;
+  const b=e.target.closest('.atom.mode');if(!b||going)return;
   const m=b.dataset.m;
   if(m==='ai'){cfg.mode='ai';cfg.lvl=true;}else{cfg.mode='friends';cfg.where=m==='local'?'local':'online';}
   netMsg('');Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],5,46);menuSync();
 });
 $('atRole').addEventListener('click',e=>{
-  const b=e.target.closest('[data-role]');if(!b)return;
+  const b=e.target.closest('[data-role]');if(!b||going)return;
   cfg.role=b.dataset.role;netMsg('');Snd.tick();buzz(1);menuSync();
   if(cfg.role==='join'&&!sane($('code').value))$('code').focus();
 });
 function stepDial(k,dir){
+  if(going)return;
   const df=dialDefs().find(d=>d.k===k);if(!df)return;
   const i=df.vals.indexOf(df.get());let j=i+dir,burst=false;
   if(j>=df.vals.length){j=0;burst=true;}if(j<0)return;
@@ -1410,12 +1414,13 @@ function coreGo(){
     return;
   }
   if(going)return;going=true;
-  const m=atomMode();Snd.boom();buzz(9);
+  const m=atomMode(),joining=m==='online'&&cfg.role==='join',code=$('code').value;
+  $('atomm').inert=true;$('tClassic').disabled=true;Snd.boom();buzz(9);
   sparks($('core'),m==='ai'?[0,1]:m==='online'?[0,2,1]:range(0,cfg.n-1),16,Math.min(innerWidth,innerHeight)*.55);
   if(!reduced()){$('menu').classList.remove('flash');void $('menu').offsetWidth;$('menu').classList.add('flash');}
   Bg.burst();
-  setTimeout(()=>{going=false;$('menu').classList.remove('flash');
-    if(m==='online'&&cfg.role==='join')join($('code').value);else $('bStart').onclick();
+  setTimeout(()=>{going=false;$('atomm').inert=false;$('tClassic').disabled=false;$('menu').classList.remove('flash');
+    if(joining)join(code);else $('bStart').onclick();
   },reduced()?0:420);
 }
 $('core').onclick=coreGo;
@@ -1499,6 +1504,7 @@ const Bg=(()=>{
   }
   addEventListener('resize',()=>{if(cnt&&(W!==innerWidth||H!==innerHeight)){size();if(!run&&reduced())render(0);}});
   document.addEventListener('visibilitychange',check);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{if(run){run=false;cancelAnimationFrame(raf);}parts=[];check();});
   new MutationObserver(check).observe($('menu'),{attributes:true,attributeFilter:['class']});
   return{check,burst,get running(){return run;},get parts(){return parts.length;}};
 })();

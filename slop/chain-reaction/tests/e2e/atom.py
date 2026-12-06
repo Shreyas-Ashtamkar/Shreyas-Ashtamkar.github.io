@@ -1,6 +1,6 @@
 """Atomic menu (the default): mode atoms, dials, the core, the Classic-menu toggle, the background reaction,
 and that it drives the same game/online flows as the classic card."""
-import os,json
+import os,json,sys
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
 MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')).read()
@@ -14,6 +14,13 @@ def mk(ctx,name=None):
     if name: pg.add_init_script("if(!sessionStorage.getItem('__i')){sessionStorage.setItem('__i','1');localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));}window.CR_AWAY_MS=1500;"%json.dumps(name))
     pg.goto(B,wait_until='load');pg.wait_for_timeout(250);return pg
 vis=lambda pg,s:pg.locator(s).is_visible()
+CONTRAST='''(sel=>{const el=document.querySelector(sel),c=getComputedStyle(el);
+  const rgb=v=>{const x=document.createElement('canvas').getContext('2d');x.fillStyle=v;x.fillRect(0,0,1,1);return [...x.getImageData(0,0,1,1).data].slice(0,3);};
+  const L=a=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;};return .2126*f(a[0])+.7152*f(a[1])+.0722*f(a[2]);};
+  let o=1;for(let e=el;e;e=e.parentElement)o*=+getComputedStyle(e).opacity;
+  const bg=rgb(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()),fg=rgb(c.color).map((v,i)=>v*o+bg[i]*(1-o));
+  const a=L(fg),b=L(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);})'''
+contrast=lambda pg,s:pg.evaluate(CONTRAST+'(%s)'%json.dumps(s))
 dials=lambda pg:pg.evaluate("[...document.querySelectorAll('#atRods [data-k]')].map(b=>b.dataset.k).join()")
 with sync_playwright() as p:
     br=p.chromium.launch();ctx=br.new_context(viewport={'width':390,'height':760})
@@ -24,17 +31,21 @@ with sync_playwright() as p:
     ok('classic toggle visible, off',vis(A,'#tClassic') and A.get_attribute('#tClassic','aria-checked')=='false')
     bb=A.locator('#tClassic').bounding_box()
     ok('toggle sits in the bottom-left corner',bb['x']<40 and bb['y']+bb['height']>760-60)
-    ok('toggle is quiet (dimmed) but tappable (>=44px tall)',float(A.evaluate("getComputedStyle(document.getElementById('tClassic')).opacity"))<.7 and bb['height']>=44)
+    ok('toggle is small but tappable (>=44px tall)',bb['height']>=44 and bb['width']<160)
+    ok('toggle label contrast >= 4.5:1 (dark)',contrast(A,'#tClassic')>=4.5)
     ok('toggle overlaps nothing interactive',A.evaluate("""(()=>{const t=document.getElementById('tClassic').getBoundingClientRect();
       return [...document.querySelectorAll('#atomm button,#atomm input')].filter(e=>e.offsetParent).every(e=>{const r=e.getBoundingClientRect();return r.bottom<=t.top||r.top>=t.bottom||r.right<=t.left||r.left>=t.right;});})()"""))
     ok('background reaction running',A.evaluate("CR.Bg.running"))
-    A.wait_for_timeout(3000)
-    ok('background has live particles at some point',A.evaluate("new Promise(r=>{let m=0,k=0;const f=()=>{m=Math.max(m,CR.Bg.parts);if(++k<240)requestAnimationFrame(f);else r(m);};f();})")>0)
+    A.evaluate("CR.Bg.burst()")
+    ok('background burst spawns particles',A.evaluate("CR.Bg.parts")>0)
+    A.wait_for_timeout(6000)
+    ok('background reaction settles (no runaway)',A.evaluate("CR.Bg.parts")<120)
     # --- core does nothing until a mode is picked
     A.click('#core');A.wait_for_timeout(500)
     ok('core without a mode does not start',vis(A,'#menu') and A.inner_text('#atHint').lower().startswith('pick'))
     # --- VS CPU
     A.click('.atom.mode[data-m=ai]')
+    ok('unpicked mode label contrast >= 4.5:1',contrast(A,'.atom.mode[data-m=local] em')>=4.5)
     ok('ai atom selected + pressed',A.get_attribute('.atom.mode[data-m=ai]','aria-pressed')=='true' and A.evaluate("CR.cfg.mode")=='ai')
     ok('ai dials: players, level, grid',dials(A)=='n,level,grid')
     ok('core is live',A.evaluate("document.getElementById('core').classList.contains('go')") and A.inner_text('#coreT').lower()=='play')
@@ -69,6 +80,13 @@ with sync_playwright() as p:
     ok('CPU answers',A.evaluate("CR.S.moves")>=2)
     A.click('#bMenu');A.click('#bAskYes');A.wait_for_timeout(300)
     ok('Menu returns to atomic face, background resumes',vis(A,'#atomm') and A.evaluate("CR.Bg.running"))
+    # --- choices are frozen while the core detonates
+    A.click('.atom.mode[data-m=local]');A.evaluate("document.getElementById('core').click()")
+    A.evaluate("document.querySelector('.atom.mode[data-m=ai]').click();document.querySelector('#atRods [data-k=n]')?.click()")
+    ok('mode/dials locked during detonation',A.evaluate("CR.cfg.mode")=='friends' and A.evaluate("CR.cfg.where")=='local')
+    A.wait_for_selector('#menu',state='hidden')
+    ok('launched what was chosen at tap time',A.evaluate("CR.cfg.cpu")==0 and not A.evaluate("document.getElementById('atomm').inert"))
+    A.click('#bMenu');A.click('#bAskYes') if vis(A,'#bAskYes') else None;A.wait_for_timeout(300)
     # --- pass n play
     A.click('.atom.mode[data-m=local]')
     ok('local dials: players, grid',dials(A)=='n,grid')
@@ -80,7 +98,8 @@ with sync_playwright() as p:
     H.click('.atom.mode[data-m=online]')
     ok('online: core waits for host/join',not H.evaluate("document.getElementById('core').classList.contains('go')") and vis(H,'#atRole [data-role=host]') and vis(H,'#fName #pname'))
     H.click('#core');ok('core nudges role choice',H.locator('#atRole.nudge').count()==1)
-    H.click('#atRole [data-role=host]')
+    H.locator('#atRole [data-role=host]').focus();H.keyboard.press('Enter')
+    ok('keyboard focus stays on chosen role',H.evaluate("document.activeElement.dataset.role")=='host')
     ok('host dials: friends, cpu, grid',dials(H)=='fr,ai,grid' and vis(H,'#fCcode #ccode'))
     H.click('#atRods [data-k=ai]')
     ok('cpu seat adds level dial',dials(H)=='fr,ai,level,grid' and H.evaluate("[CR.cfg.fr,CR.cfg.ai]")==[1,1])
@@ -108,6 +127,17 @@ with sync_playwright() as p:
     L=ctx.new_page();L.errs=[];L.on('pageerror',lambda e:L.errs.append(str(e)));L.goto(B+'#ZZZ99',wait_until='load');L.wait_for_timeout(1500)
     ok('invite link: online + join preselected',L.get_attribute('.atom.mode[data-m=online]','aria-pressed')=='true' and L.locator('#atRole [data-role=join].sel').count()==1)
     ok('invite link: code filled, status shown in atomic face',L.input_value('#fCode #code')=='ZZZ99' and 'not found' in L.inner_text('#atNet').lower())
+    # --- light theme contrast and live reduced-motion change
+    Lt=br.new_page(viewport={'width':390,'height':760});Lt.route('**/peerjs*',lambda r:r.abort())
+    Lt.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({look:'light'}))");Lt.goto(B,wait_until='load');Lt.wait_for_timeout(200)
+    Lt.click('.atom.mode[data-m=ai]')
+    ok('light: toggle + labels + captions >= 4.5:1',all(contrast(Lt,s)>=4.5 for s in ['#tClassic','.atom.mode[data-m=local] em','#atRods .cap span','#atHint']))
+    ok('background running before reduce-motion change',Lt.evaluate("CR.Bg.running"))
+    Lt.emulate_media(reduced_motion='reduce');Lt.wait_for_timeout(200)
+    ok('turning on reduced motion stops the background',not Lt.evaluate("CR.Bg.running"))
+    Lt.emulate_media(reduced_motion='no-preference');Lt.wait_for_timeout(200)
+    ok('turning it off resumes it',Lt.evaluate("CR.Bg.running"))
+    Lt.close()
     # --- reduced motion: static background, core still works
     rc=br.new_context(viewport={'width':390,'height':760},reduced_motion='reduce');rc.route('**/peerjs*',lambda r:r.abort())
     Rm=mk(rc)
@@ -125,4 +155,6 @@ with sync_playwright() as p:
     ok('no page errors',not errs)
     if errs: print(errs)
     br.close()
-print('all atom checks passed' if not bad else f'{len(bad)} atom checks FAILED')
+if bad:
+    print(f'{len(bad)} atom checks FAILED:',bad);sys.exit(1)
+print('all atom checks passed')

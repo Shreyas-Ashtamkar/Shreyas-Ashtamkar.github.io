@@ -735,7 +735,8 @@ async function play(i){
   Engine.refresh(S);S.moves++;log.push({p,i,w});
   if(S.win>=0)S.over=true;else Engine.advance(S);
   busy=false;draw();eventDone();
-  if(S.over)finish();else{announceTurn();maybeCpu();drain();}
+  if(S.over){if(net.on&&!net.isHost&&net.opt&&net.opt.q===S.moves-1)net.opt.fin=1;else finish();} // our own unconfirmed winning move: wait for the host before showing a result or saving stats
+  else{announceTurn();maybeCpu();drain();}
 }
 function humanMove(i){
   if(busy||S.over||isCpu(S.cur))return;
@@ -930,7 +931,7 @@ function loadState(m){
   saveSess();
   if(rebuild){buildBoard();buildChips();}
   S=Engine.unpack(m.s);keys.length=0;net.seen=Math.max(net.seen,S.moves);
-  document.body.classList.add('online');
+  document.body.classList.add('online');applySettings();
   ['menu','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
   $('win').classList.toggle('hide',!S.over);
   draw();if(S.over)finish(true);else drain();
@@ -1030,7 +1031,7 @@ function sendState(cn){
 }
 function alive(cn){ // any message proves the guest is there; a guest we had marked away through missed heartbeats is back
   cn.hbT=0;
-  if(cn.stale){cn.stale=false;if(net.away===cn.pi){clearTimeout(cn.timer);net.away=null;send({t:'back',p:cn.pi});showStatus();}}
+  if(cn.stale){cn.stale=false;clearTimeout(cn.timer);if(net.away===cn.pi)net.away=null;send({t:'back',p:cn.pi});showStatus();}
 }
 function hostData(cn,m){
   alive(cn);
@@ -1054,6 +1055,7 @@ function giveUp(cn){
   if(!net.started){hostClosed(cn);return;}
   const j=net.conns.indexOf(cn);if(j<0)return;
   clearTimeout(cn.timer);net.conns.splice(j,1);if(net.away===cn.pi)net.away=null;
+  setTimeout(()=>{try{cn.close();}catch(e){}},300); // a silent-but-open guest learns it lost the seat instead of sitting on a stale board
   if(!S.over){ // a disconnect is not a win: if fewer than 2 humans would remain, abandon the game
     let hum=0;for(let p=0;p<NP;p++)if(p!==cn.pi&&!net.ai.has(p)&&!net.gone.has(p)&&S.alive[p])hum++;
     if(hum<2){send({t:'abort',p:cn.pi});abortGame(cn.pi);return;}
@@ -1162,6 +1164,7 @@ function guestData(c,m){
         if(o&&m.q===o.q){ // the host's verdict on the move we already played
           net.opt=null;
           if(!(m.k==='m'&&m.i===o.i&&m.p===net.me)){net.lastResync=0;requestResync();break;}
+          if(o.fin&&S.over)finish(); // the host agrees: now the win is real
         }
         net.seen=Math.max(net.seen,m.q+1);net.pending.push(m);drain();
       }break;

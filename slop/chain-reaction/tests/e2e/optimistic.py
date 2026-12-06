@@ -51,6 +51,26 @@ with sync_playwright() as p:
     ok(True,'guest answers again => away cleared')
     ok(H(A)==H(Bp),'still in sync')
     ok(A.evaluate("CR.S.over")==False,'game not abandoned')
+    # 3b. an optimistic winning move the host rejects: no win screen, no stats, board rolls back
+    if A.evaluate("CR.S.cur")!=Bp.evaluate("CR.net.me"):
+        wait_turn(A); A.locator('.cell').nth(3).click()
+    wait_turn(Bp)
+    setup='''(hostOwnsTarget)=>{const S=CR.S;S.cnt.fill(0);S.own.fill(-1);S.moved.fill(true);
+      S.cnt[0]=1;S.own[0]=0;            // red's last orb, in the corner
+      S.cnt[1]=2;S.own[1]=1;            // blue, one tap from bursting into it (edge cell, cap 3)
+      if(hostOwnsTarget){S.own[1]=0;}   // the host thinks that cell is red's: blue's tap is illegal there
+      S.cur=1;CR.Engine.refresh(S);0}'''
+    A.evaluate(setup,True); Bp.evaluate(setup,False)
+    Bp.evaluate("localStorage.removeItem('cr-stats');0")
+    Bp.evaluate("window.__winSeen=false;window.__mo=new MutationObserver(()=>{if(!document.getElementById('win').classList.contains('hide'))window.__winSeen=true;});__mo.observe(document.getElementById('win'),{attributes:true});0")
+    A.evaluate("window.__lat=400"); Bp.evaluate("window.__lat=400")  # slow enough that the local chain finishes before the verdict
+    Bp.locator('.cell').nth(1).click(); Bp.wait_for_timeout(700)
+    ok(Bp.evaluate("CR.S.over") and Bp.evaluate("!!(CR.net.opt&&CR.net.opt.fin)"),'optimistic win plays out locally, result held back')
+    Bp.wait_for_timeout(2500); A.evaluate("window.__lat=0"); Bp.evaluate("window.__lat=0")
+    ok(not Bp.evaluate("__winSeen"),'win screen never appeared')
+    ok(not Bp.evaluate("CR.S.over") and not Bp.locator('#win').is_visible(),'host rejected it: guest is back in the game')
+    ok(Bp.evaluate("localStorage.getItem('cr-stats')") in (None,'{}'),'no win recorded for a rejected move')
+    ok(H(A)==H(Bp),'guest board matches the host again')
     # 4. animation speed is locked while online
     ok(Bp.evaluate("[...document.querySelectorAll('#sSpeed button')].every(b=>b.disabled)"),'speed buttons disabled online')
     print('errors',[pg.errs for pg in (A,Bp)]); ok(not any(pg.errs for pg in (A,Bp)),'no page errors')

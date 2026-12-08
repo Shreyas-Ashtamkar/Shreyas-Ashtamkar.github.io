@@ -63,14 +63,30 @@ with sync_playwright() as p:
     A.evaluate(setup,True); Bp.evaluate(setup,False)
     Bp.evaluate("localStorage.removeItem('cr-stats');0")
     Bp.evaluate("window.__winSeen=false;window.__mo=new MutationObserver(()=>{if(!document.getElementById('win').classList.contains('hide'))window.__winSeen=true;});__mo.observe(document.getElementById('win'),{attributes:true});0")
-    A.evaluate("window.__lat=400"); Bp.evaluate("window.__lat=400")  # slow enough that the local chain finishes before the verdict
-    Bp.locator('.cell').nth(1).click(); Bp.wait_for_timeout(700)
-    ok(Bp.evaluate("CR.S.over") and Bp.evaluate("!!(CR.net.opt&&CR.net.opt.fin)"),'optimistic win plays out locally, result held back')
-    Bp.wait_for_timeout(2500); A.evaluate("window.__lat=0"); Bp.evaluate("window.__lat=0")
+    # the host holds chosen message types until we release them, so the order of events is ours to pick, not the network's
+    hold="""(types)=>{const c=CR.net.conns[0];if(!c.__o){c.__o=c.send.bind(c);}window.__held=[];window.__hold=new Set(types);
+      c.send=m=>{if(window.__hold.has(m.t)){window.__held.push(m);return;}return c.__o(m);};0}"""
+    release="""()=>{const c=CR.net.conns[0];window.__hold=new Set();const h=window.__held;window.__held=[];h.forEach(m=>c.__o(m));return h.map(m=>m.t);}"""
+    # (a) verdict held: the local chain ends in a win, but the result waits for the host
+    A.evaluate(hold,['rej','state'])
+    Bp.locator('.cell').nth(1).click(); Bp.wait_for_timeout(900)
+    ok(Bp.evaluate("CR.S.over") and Bp.evaluate("!!(CR.net.opt&&CR.net.opt.fin)") and not Bp.evaluate("__winSeen"),'optimistic win plays out locally, result held back')
+    ok(A.evaluate(release)[:1]==['rej'],'host rejected the move')
+    Bp.wait_for_timeout(1500)
     ok(not Bp.evaluate("__winSeen"),'win screen never appeared')
     ok(not Bp.evaluate("CR.S.over") and not Bp.locator('#win').is_visible(),'host rejected it: guest is back in the game')
     ok(Bp.evaluate("localStorage.getItem('cr-stats')") in (None,'{}'),'no win recorded for a rejected move')
     ok(H(A)==H(Bp),'guest board matches the host again')
+    if A.evaluate("CR.S.cur")!=Bp.evaluate("CR.net.me"):
+        wait_turn(A); A.locator('.cell').nth(3).click()
+    wait_turn(Bp)
+    A.evaluate(setup,True); Bp.evaluate(setup,False); Bp.evaluate("localStorage.removeItem('cr-stats');window.__winSeen=false;0")
+    A.evaluate(hold,['state'])      # the rejection goes straight through, the snapshot waits
+    Bp.locator('.cell').nth(1).click(); Bp.wait_for_timeout(1200)
+    ok(Bp.evaluate("CR.net.rb") and not Bp.evaluate("__winSeen"),'rejected mid-animation: chain ends, still no result while the snapshot is pending')
+    ok(Bp.evaluate("localStorage.getItem('cr-stats')") in (None,'{}'),'no win recorded before the snapshot')
+    A.evaluate(release); Bp.wait_for_timeout(1200)
+    ok(not Bp.evaluate("CR.net.rb") and not Bp.evaluate("CR.S.over") and H(A)==H(Bp) and not Bp.evaluate("__winSeen"),'snapshot lands: back in the game, boards match')
     # 4. animation speed is locked while online
     ok(Bp.evaluate("[...document.querySelectorAll('#sSpeed button')].every(b=>b.disabled)"),'speed buttons disabled online')
     print('errors',[pg.errs for pg in (A,Bp)]); ok(not any(pg.errs for pg in (A,Bp)),'no page errors')

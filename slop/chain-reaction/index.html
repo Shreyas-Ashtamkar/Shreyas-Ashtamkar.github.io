@@ -901,11 +901,19 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));clearTimeout(net.startTimer);netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,down:false,boot:false,downMsg:'',againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,opt:null,rb:false,codeDraft:'',seen:0,stall:0,lastResync:0});
+    lob:null,down:false,boot:false,downMsg:'',againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   document.body.classList.remove('online');applySettings();
-  return new Promise(res=>setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}res(!!p);},200)); // resolves once the old peer is gone
+  return new Promise(res=>setTimeout(()=>{ // a beat for 'bye' to flush, then close; resolve when the peer reports it is closed (capped)
+    cs.forEach(c=>{try{c&&c.close();}catch(e){}});
+    if(!p){res(false);return;}
+    let done=false;const fin=()=>{if(!done){done=true;res(true);}};
+    try{p.on('close',fin);}catch(e){}
+    try{p.destroy();}catch(e){}
+    if(p.destroyed&&!p.open)setTimeout(fin,0);
+    setTimeout(fin,1500);
+  },200));
 }
 
 /* Events are numbered by the host (q = the move counter before it is applied). Guests never apply a move on their own:
@@ -956,7 +964,7 @@ function checkSync(){
   if(h!==Engine.hash(S))requestResync();
 }
 function rollback(){ // drop our optimistic move; until the host's snapshot arrives nothing local may end the game
-  net.opt=null;net.rb=true;net.lastResync=0;requestResync();
+  net.opt=null;net.rb=true;net.rbT=Date.now();net.lastResync=0;requestResync();
 }
 function requestResync(){
   if(net.isHost||!net.on)return;
@@ -969,7 +977,10 @@ setInterval(()=>{ // guest watchdog: an unacknowledged optimistic move is re-sen
     if(a>6000)rollback();
     else if(a>1500&&!net.opt.re&&net.conn&&net.conn.open){net.opt.re=1;send({t:'move',i:net.opt.i,q:net.opt.q});}
   }
-  if(net.on&&!net.isHost&&net.rb)requestResync(); // keep asking until the rollback snapshot arrives
+  if(net.on&&!net.isHost&&net.rb){ // keep asking until the rollback snapshot arrives; if the host stays silent, reconnect (rejoining sends a fresh snapshot, and gives up with a message after the usual grace)
+    if(Date.now()-net.rbT>(window.CR_RB_MS||8000)&&net.conn){net.rbT=Date.now();try{net.conn.close();}catch(e){}}
+    else requestResync();
+  }
   if(!net.on||net.isHost||busy||S.over){net.stall=0;return;}
   if(S.moves<net.seen){drain();if(!busy&&++net.stall>=2){net.stall=0;requestResync();}}else net.stall=0;
 },1200);
@@ -1054,6 +1065,7 @@ function renderLobby(){
   $('bGo').hidden=!(net.isHost&&L.h>=2&&L.h<L.exp&&all&&!L.go);$('bGo').textContent='Start with '+L.h;
   $('lbMsg').textContent=L.go?'Starting…':(L.h<L.exp?`Waiting for ${L.exp-L.h} more…`:(all?'':'Everyone presses Ready to start'));
   if(down||boot){$('bReady').hidden=true;$('bGo').hidden=true;$('lbMsg').textContent=net.downMsg||(boot?'Starting the reactor…':'Reactor offline. Press ▶ to open the room.');}
+  if(net.note&&Date.now()<net.note.until)$('lbMsg').textContent=net.note.t;
 }
 const codeEdited=()=>{const v=sane($('lbCodeV').textContent);return !!v&&v!==net.code;};
 const gridSvg=(R2,C2)=>{const z=Math.max(R2,C2);let l='';for(let c=0;c<=C2;c++)l+=`M${c} 0V${R2}`;for(let r=0;r<=R2;r++)l+=`M0 ${r}H${C2}`;
@@ -1110,10 +1122,13 @@ $('lbName').addEventListener('input',e=>{
   cv.addEventListener('input',()=>{net.codeDraft=sane(cv.textContent);$('bReboot').classList.toggle('due',codeEdited());});
   cv.addEventListener('blur',()=>{const v=sane(cv.textContent);net.codeDraft=v&&v!==net.code?v:'';cv.textContent=net.codeDraft||net.code||'';$('bReboot').classList.toggle('due',codeEdited());});
 }
+function lobbyNote(t,ms=3500){ // a short message in the lobby that wins over the usual status line, live or not
+  net.note={t,until:Date.now()+ms};renderLobby();clearTimeout(lobbyNote.tm);lobbyNote.tm=setTimeout(()=>{if(lobbyVisible())renderLobby();},ms+50);
+}
 function hostReboot(){
   if(!net.isHost||net.boot)return;
   const v=sane($('lbCodeV').textContent),code=v.length>=3?v:net.code;
-  if(v&&v.length<3){net.downMsg='Room code needs 3–10 letters or numbers.';renderLobby();net.downMsg='';nudge($('lbCodeV'));return;}
+  if(v&&v.length<3){lobbyNote('Room code needs 3–10 letters or numbers.');nudge($('lbCodeV'));Snd.bad();return;}
   const go=()=>{Snd.tick();host({code,same:code===net.code});};
   if(net.conns.length&&!net.down)ask('Restart the room?','Everyone in the room is disconnected and has to join again.','Restart','Keep',go);else go();
 }
@@ -1252,8 +1267,7 @@ async function host(o={}){
   const code=custom||rcode();
   hostSeat(code);net.boot=true;net.down=false;net.downMsg='';
   showLobby();lobbyBroadcast(); // the lobby opens right away; the light turns on when the room is reachable
-  const gen=netGen,[opts,hadPeer]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return;
-  if(hadPeer){await new Promise(r=>setTimeout(r,400));if(gen!==netGen)return;} // let the broker release the old id before we claim it again
+  const gen=netGen,[opts]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return; // old peer closed first
   const p=new Peer('crx-'+code,opts);net.peer=p;
   p.on('open',()=>{if(gen!==netGen)return;net.boot=false;setRoom(code);netMsg('');lobbyBroadcast();});
   p.on('connection',c=>{
@@ -1273,7 +1287,11 @@ async function host(o={}){
   });
   p.on('error',e=>{
     if(gen!==netGen)return;
-    if(e.type==='unavailable-id'&&o.same&&(o.retry||0)<3){try{p.destroy();}catch(_){}setTimeout(()=>{if(gen===netGen)host({code,same:true,retry:(o.retry||0)+1});},900);return;} // our own old room may still hold the id
+    if(e.type==='unavailable-id'&&o.same&&(o.retry||0)<4){ // the signalling server may not have released our old room yet: there is no event for that, so retry with backoff (≈4.5 s in all)
+      try{p.destroy();}catch(_){}const k=o.retry||0;
+      setTimeout(()=>{if(gen===netGen)host({code,same:true,retry:k+1});},300*2**k);return;
+    }
+    if(e.type==='unavailable-id'&&o.same){hostDown(`Code ${code} is still held by the old room. Wait a moment and press ▶.`);return;}
     if(e.type==='unavailable-id'){if(custom){hostDown(`Code ${custom} is taken. Try another.`);return;}if(tries<4)return host({tries:tries+1});}
     if(net.boot){hostDown('Could not open the room ('+e.type+'). Press ▶ to try again.');return;}
     note('Network error: '+e.type);

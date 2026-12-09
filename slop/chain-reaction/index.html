@@ -121,6 +121,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #lobby.down .ico .g-stop{display:none}
 #lobby.down .ico .g-start{display:inline;fill:currentColor;stroke:none}
 #lobby.down #bPower{color:var(--hi);border-color:var(--hi);box-shadow:0 0 14px -2px var(--ac)}
+#set .lbHead{margin-bottom:4px}#set .lbHead h2{margin:0}
 #bReboot.due{color:var(--hi);border-color:var(--ac);box-shadow:0 0 14px -2px var(--ac);animation:pulse 1.8s ease-in-out infinite;--pc:var(--ac)}
 .ico:disabled{opacity:.3;cursor:default}
 #lbCode{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
@@ -405,7 +406,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 
 <div id="set" class="overlay hide" role="dialog" aria-label="Settings">
   <div class="card">
-    <h2>Settings</h2>
+    <div class="lbHead"><h2>Settings</h2><button type="button" class="ico" id="bSetX" aria-label="Close settings" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="row"><label for="sName">Your name · shown to other players</label><div class="nmrow"><input type="text" id="sName" placeholder="YOUR NAME" maxlength="10" autocomplete="off" spellcheck="false"><button type="button" id="bName" disabled>Save</button></div><span id="sNameMsg" aria-live="polite"></span></div>
     <div class="row"><label>Sound</label><button id="tSound" aria-pressed="true">On</button></div>
     <div class="row"><label>Volume</label><input type="range" id="rVol" min="0" max="100" aria-label="Volume"></div>
@@ -1709,12 +1710,21 @@ const open=id=>{$(id).classList.remove('hide');};
 const close=id=>{$(id).classList.add('hide');};
 $('bSet').onclick=openSettings;$('bSet2').onclick=openSettings;$('bLbSet').onclick=openSettings;
 $('bSetDone').onclick=()=>{if(!$('bName').disabled)saveName();close('set');}; // Done also saves a typed name
+function closeSettings(then){ // X / Escape: a typed-but-unsaved name gets a Save / Discard prompt; Escape on the prompt goes back to editing
+  const done=()=>{close('set');if(then)then();};
+  if($('bName').disabled){done();return;}
+  const v=clean($('sName').value);
+  ask('Save your name?',v?`You changed your name to “${v}” but didn’t save it.`:'You cleared your name but didn’t save it.','Discard','Save',
+    ()=>{$('sName').value=settings.name||'';$('bName').disabled=true;done();},
+    ()=>{saveName();done();});
+}
+$('bSetX').onclick=()=>closeSettings();
 $('bLog').onclick=()=>{
   const ol=$('logList');ol.innerHTML='';
   log.forEach(e=>{const li=document.createElement('li');
     li.textContent=e.left?`${pname(e.p)} left the game`:`${pname(e.p)} → ${cellName(e.i)}${e.w?` · chain ×${e.w}`:''}`;ol.appendChild(li);});
   if(!log.length){const li=document.createElement('li');li.textContent='No moves yet';ol.appendChild(li);}
-  close('set');open('log');
+  closeSettings(()=>open('log'));
 };
 $('bLogDone').onclick=()=>close('log');
 $('bStart').onclick=()=>{
@@ -1724,10 +1734,10 @@ $('bStart').onclick=()=>{
 $('room').onclick=()=>{try{navigator.clipboard.writeText(location.href);$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
 $('ccode').oninput=e=>{e.target.value=sane(e.target.value);};
 $('code').oninput=e=>{e.target.value=sane(e.target.value);};
-let askCb=null;
-function ask(t,b,yes,no,go){$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;open('ask');$('bAskNo').focus();}
-$('bAskNo').onclick=()=>close('ask');
-$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;if(f)f();};
+let askCb=null,askNoCb=null;
+function ask(t,b,yes,no,go,noGo){$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;askNoCb=noGo||null;open('ask');$('bAskNo').focus();}
+$('bAskNo').onclick=()=>{close('ask');const f=askNoCb;askNoCb=null;if(f)f();};
+$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;askNoCb=null;if(f)f();};
 const inGame=()=>!S.over&&(net.on||S.moves>0);
 $('bRestart').onclick=()=>{
   if(net.on){if(net.isHost)ask('Back to lobby?','Everyone returns to the lobby and this game ends.','Back to lobby','Keep playing',backToLobby);return;}
@@ -1753,7 +1763,8 @@ $('bMenu2').onclick=toMenu;$('bLeave').onclick=toMenu;
 $('bJoin').onclick=()=>join($('code').value);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  ['ask','set','log'].forEach(id=>{if(!$(id).classList.contains('hide'))close(id);});
+  const top=['ask','set','log'].find(id=>!$(id).classList.contains('hide')); // only the topmost layer closes
+  if(top==='ask'){askCb=null;askNoCb=null;close('ask');}else if(top==='set')closeSettings();else if(top)close(top);
 });
 
 /* ================= atomic menu ================= */
@@ -2035,7 +2046,7 @@ applySettings();applyMenuFace(false);menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={botDelay,openSetup,humanMove,get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
+window.CR={botDelay,openSetup,humanMove,openSettings,get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
 })();
 </script>
 </body>

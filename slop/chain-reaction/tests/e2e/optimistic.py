@@ -87,6 +87,18 @@ with sync_playwright() as p:
     ok(Bp.evaluate("localStorage.getItem('cr-stats')") in (None,'{}'),'no win recorded before the snapshot')
     A.evaluate(release); Bp.wait_for_timeout(1200)
     ok(not Bp.evaluate("CR.net.rb") and not Bp.evaluate("CR.S.over") and H(A)==H(Bp) and not Bp.evaluate("__winSeen"),'snapshot lands: back in the game, boards match')
+    # (c) the snapshot never comes: after CR_RB_MS the guest reconnects, and rejoining brings a fresh snapshot
+    if A.evaluate("CR.S.cur")!=Bp.evaluate("CR.net.me"):
+        wait_turn(A); A.locator('.cell').nth(3).click()
+    wait_turn(Bp)
+    A.evaluate(setup,True); Bp.evaluate(setup,False); Bp.evaluate("window.CR_RB_MS=1500;window.__winSeen=false;0")
+    A.evaluate(hold,['state'])      # this connection never delivers a snapshot again
+    Bp.locator('.cell').nth(1).click(); Bp.wait_for_timeout(600)
+    ok(Bp.evaluate("CR.net.rb"),'rejected, snapshot withheld: rollback pending')
+    Bp.wait_for_function("!CR.net.rb",timeout=12000)
+    ok(H(A)==H(Bp) and not Bp.evaluate("CR.S.over") and not Bp.evaluate("__winSeen"),'no snapshot -> guest reconnects and recovers the host board')
+    ok(A.evaluate("CR.net.conns.length")==1 and A.evaluate("CR.net.away") is None,'still one guest, not marked away')
+    Bp.evaluate("delete window.CR_RB_MS;0")
     # 4. animation speed is locked while online
     ok(Bp.evaluate("[...document.querySelectorAll('#sSpeed button')].every(b=>b.disabled)"),'speed buttons disabled online')
     print('errors',[pg.errs for pg in (A,Bp)]); ok(not any(pg.errs for pg in (A,Bp)),'no page errors')

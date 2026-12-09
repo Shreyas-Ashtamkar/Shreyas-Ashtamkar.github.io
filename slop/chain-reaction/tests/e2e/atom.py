@@ -91,6 +91,8 @@ with sync_playwright() as p:
     H.click('#lbSeats li.cpu [data-a=rm]')
     ok('CPU can be removed',H.locator('#lbSeats li.cpu').count()==0)
     # edit the code, restart with it
+    H.click('#lbCodeV');H.keyboard.press('Control+A');H.keyboard.type('ab');H.keyboard.press('Enter');H.wait_for_timeout(150)
+    ok('a too-short code is reported even while the room is live','3–10' in H.inner_text('#lbMsg') and H.evaluate("!CR.net.down&&!CR.net.boot"))
     H.click('#lbCodeV');H.keyboard.press('Control+A');H.keyboard.type('atom-7!')
     ok('code field keeps letters/digits only, restart lights up',H.inner_text('#lbCodeV')=='ATOM7' and H.evaluate("document.getElementById('bReboot').classList.contains('due')"))
     H.keyboard.press('Enter');H.wait_for_function("CR.net.code==='ATOM7'&&!CR.net.boot&&!!CR.net.peer",timeout=4000)

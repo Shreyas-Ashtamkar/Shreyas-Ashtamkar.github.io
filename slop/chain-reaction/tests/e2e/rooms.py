@@ -25,7 +25,7 @@ def joinui(pg,code):
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="join"]');pg.fill('#code',code);pg.click('#bJoin')
 def ok(l,c): print(('OK  ' if c else 'BAD ')+l)
 with sync_playwright() as p:
-    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     # ---- custom code + AI seat online ----
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob')

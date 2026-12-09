@@ -21,7 +21,7 @@ def check(label,pgs):
     print(('OK  ' if ok else 'BAD ')+label,hs,[moves(p) for p in pgs]); return ok
 
 with sync_playwright() as p:
-    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob'); Cp=mk(ctx,'Cy')
     # ---- 3-player room ----

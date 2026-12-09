@@ -71,7 +71,7 @@ with sync_playwright() as p:
     Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin');Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000)
     Bp.click('#bReady');A.click('#bGo');A.wait_for_function('CR.net.on',timeout=6000);Bp.wait_for_function('CR.net.on',timeout=6000)
     pgs=[A,Bp];import random;random.seed(5)
-    for step in range(300):
+    for step in range(900):  # a 3-player game on the medium grid can need ~300 rounds of this loop; it exits as soon as the game ends
         if A.evaluate("CR.S.over"):break
         for pg in pgs:
             st=pg.evaluate("[CR.S.cur===CR.net.me&&!CR.S.over,[...Array(CR.S.R*CR.S.C).keys()].filter(i=>CR.Engine.legal(CR.S,i))]")
@@ -89,6 +89,16 @@ with sync_playwright() as p:
     ok('second round starts, player order rotated',A.evaluate("CR.S.cur")==1 and Bp.evaluate("CR.S.cur")==1)
     ok('second round same state on both',A.evaluate("CR.Engine.hash(CR.S)")==Bp.evaluate("CR.Engine.hash(CR.S)"))
     print('errors',[pg.errs for pg in pgs]);ok('no page errors',not any(pg.errs for pg in pgs))
+    # a saved online setup where the host and a bot share a colour is corrected, and the fix is saved
+    Cx=ctx.new_page();Cx.add_init_script("localStorage.setItem('cr-setup',JSON.stringify({online:{col:2,cpus:[{k:'c',col:2,lvl:'easy'}]}}));localStorage.setItem('cr-settings',JSON.stringify({sound:false,menu:'classic',name:'Cy'}))")
+    Cx.goto(B,wait_until='load');Cx.wait_for_timeout(300)
+    cs=Cx.evaluate("[CR.setups.online.col,CR.setups.online.cpus[0].col]")
+    ok('host/bot colour clash fixed on load',cs[0]!=cs[1])
+    Cx.click('#sMode button[data-v="friends"]');Cx.click('#sWhere button[data-v="online"]');Cx.click('#sRole button[data-v="host"]');Cx.click('#bStart')
+    Cx.wait_for_function("CR.net.isHost&&!CR.net.boot",timeout=5000)
+    seat=Cx.evaluate("CR.net.lob.seats.map(s=>s.c)");saved=Cx.evaluate("(o=>[o.col,o.cpus[0].col])(JSON.parse(localStorage.getItem('cr-setup')).online)")
+    ok('lobby shows the corrected colours and they are saved',len(set(seat))==2 and saved==seat)
+    Cx.close()
     A.close();Bp.close()
     # --- caps: 4 people + 3 CPUs = 7; a 5th person is turned away; each CPU keeps its own level
     ps=[mk(ctx,n) for n in ['Hal','Ida','Jo','Kai','Lu']];A=ps[0]

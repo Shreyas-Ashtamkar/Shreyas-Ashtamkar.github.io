@@ -45,7 +45,7 @@
       setTimeout(()=>{if(!got&&!this.destroyed)this.emit('error',{type:'peer-unavailable'});},900);
       return c;
     }
-    destroy(){this.destroyed=true;this.sig.close();}
+    destroy(){if(this.destroyed)return;this.destroyed=true;this.open=false;this.sig.close();try{this.reg&&this.reg.close();}catch(e){}setTimeout(()=>this.emit('close'),10);}
   }
   window.Peer=Peer;
 })();

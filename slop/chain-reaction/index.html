@@ -596,6 +596,8 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 };
 const NAMES=['Red','Green','Blue','Yellow','Purple','Orange','Cyan','White']; // palette colour names
+const LIM={seats:8,pal:8, // local games (You vs Bots, Pass n Play): 8 seats, 7 colours + white
+  on:{people:4,bots:3,seats:7,pal:7}}; // online: 4 people + 3 bots, 7 colours (no white)
 const LEVELS=['easy','medium','hard'];
 const PRESETS={s:[8,5],m:[9,6],l:[11,7]}; // [rows, cols]
 const REACTS=['👍','😂','😮','🔥','GG'];
@@ -620,7 +622,7 @@ const pname=p=>{
 };
 function applyCols(cols){ // point each seat's --pN at its chosen palette colour
   const st=document.documentElement.style;
-  for(let p=0;p<8;p++){if(cols&&cols[p]!=null)st.setProperty('--p'+p,`var(--c${cols[p]})`);else st.removeProperty('--p'+p);}
+  for(let p=0;p<LIM.seats;p++){if(cols&&cols[p]!=null)st.setProperty('--p'+p,`var(--c${cols[p]})`);else st.removeProperty('--p'+p);}
 }
 
 let S,R,C,NP,cells=[],keys=[],busy=false,session=0,history=[],log=[],cursor=0,cpuTimer=null,aiTok=0;
@@ -721,7 +723,7 @@ function aiPick(level){
   if(!w)return Promise.resolve().then(local);
   return new Promise(res=>{const id=++aiId;aiPend.set(id,m=>res(m==null?local():m));w.postMessage({id,level,budget,state:st});});
 }
-const botDelay=()=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:(Math.random()<.7?500+Math.random()*1500:2000+Math.random()*1000); // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
+const botDelay=(r=Math.random)=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:(r()<.7?500+r()*1500:2000+r()*1000); // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
 function maybeCpu(){
   if(S.over||!isCpu(S.cur)||busy)return;
   const my=session,tok=++aiTok;
@@ -912,8 +914,9 @@ function finish(quiet){
   if(watching){ // nobody to cheer for: show the winner, file the result, go back to the lobby
     if(!quiet){const st=bvb(),c=seatCol(w);st.w[c]=(st.w[c]||0)+1;st.games++;store.set('cr-bvb',st);Snd.win();}
     $('wTxt').textContent=`${pname(w)} wins`;$('wTxt').style.color=`var(--p${w})`;$('wSub').textContent='Back to the lobby in a moment…';announce($('wTxt').textContent);
-    const my=session;setTimeout(()=>{if(S.over)$('win').classList.remove('hide');},600);
-    setTimeout(()=>{const inGameNow=$('menu').classList.contains('hide')&&!lobbyVisible();if(my===session&&S.over&&G.mode==='watch'&&inGameNow)openSetup('watch');},3600);
+    const my=session,still=()=>my===session&&S.over&&G.mode==='watch'&&$('menu').classList.contains('hide')&&!lobbyVisible(); // nothing fires after you have left
+    setTimeout(()=>{if(still())$('win').classList.remove('hide');},600);
+    setTimeout(()=>{if(still())openSetup('watch');},3600);
     return;
   }
   const mine=net.on?w===net.me:!isCpu(w);
@@ -988,8 +991,8 @@ async function iceOpts(){
 const netMsg=h=>{$('netmsg').innerHTML=h;};
 const lobbyVisible=()=>!$('lobby').classList.contains('hide');
 const note=t=>{if(lobbyVisible())$('lbMsg').textContent=t;else netMsg(t);};
-const cleanNames=a=>(Array.isArray(a)?a:[]).slice(0,8).map(clean);
-const cleanCols=(a,n)=>{const out=[];(Array.isArray(a)?a:[]).slice(0,n||8).forEach(c=>{c=clampi(c,0,7);out.push(out.includes(c)?[0,1,2,3,4,5,6,7].find(x=>!out.includes(x)):c);});return out;};
+const cleanNames=a=>(Array.isArray(a)?a:[]).slice(0,LIM.seats).map(clean);
+const cleanCols=(a,n)=>{const out=[];(Array.isArray(a)?a:[]).slice(0,n||LIM.seats).forEach(c=>{c=clampi(c,0,LIM.pal-1);out.push(out.includes(c)?[...Array(LIM.pal).keys()].find(x=>!out.includes(x)):c);});return out;};
 const clean=s=>String(s==null?'':s).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,10);
 const myName=()=>clean(settings.name);
 const sane=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
@@ -1008,11 +1011,19 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,codeDraft:'',seen:0,stall:0,lastResync:0});
+    lob:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   document.body.classList.remove('online');applySettings();
-  return new Promise(res=>setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}res(!!p);},200)); // resolves once the old peer is gone
+  return new Promise(res=>setTimeout(()=>{ // a beat for 'bye' to flush, then close; resolve when the peer reports it is closed (capped)
+    cs.forEach(c=>{try{c&&c.close();}catch(e){}});
+    if(!p){res(false);return;}
+    let done=false;const fin=()=>{if(!done){done=true;res(true);}};
+    try{p.on('close',fin);}catch(e){}
+    try{p.destroy();}catch(e){}
+    if(p.destroyed&&!p.open)setTimeout(fin,0);
+    setTimeout(fin,1500);
+  },200));
 }
 
 /* Events are numbered by the host (q = the move counter before it is applied). Guests never apply a move on their own:
@@ -1063,7 +1074,7 @@ function checkSync(){
   if(h!==Engine.hash(S))requestResync();
 }
 function rollback(){ // drop our optimistic move; until the host's snapshot arrives nothing local may end the game
-  net.opt=null;net.rb=true;net.lastResync=0;requestResync();
+  net.opt=null;net.rb=true;net.rbT=Date.now();net.lastResync=0;requestResync();
 }
 function requestResync(){
   if(net.isHost||!net.on)return;
@@ -1076,7 +1087,10 @@ setInterval(()=>{ // guest watchdog: an unacknowledged optimistic move is re-sen
     if(a>6000)rollback();
     else if(a>1500&&!net.opt.re&&net.conn&&net.conn.open){net.opt.re=1;send({t:'move',i:net.opt.i,q:net.opt.q});}
   }
-  if(net.on&&!net.isHost&&net.rb)requestResync(); // keep asking until the rollback snapshot arrives
+  if(net.on&&!net.isHost&&net.rb){ // keep asking until the rollback snapshot arrives; if the host stays silent, reconnect (rejoining sends a fresh snapshot, and gives up with a message after the usual grace)
+    if(Date.now()-net.rbT>(window.CR_RB_MS||8000)&&net.conn){net.rbT=Date.now();try{net.conn.close();}catch(e){}}
+    else requestResync();
+  }
   if(!net.on||net.isHost||busy||S.over){net.stall=0;return;}
   if(S.moves<net.seen){drain();if(!busy&&++net.stall>=2){net.stall=0;requestResync();}}else net.stall=0;
 },1200);
@@ -1095,6 +1109,7 @@ function loadState(m){
   document.querySelectorAll('.fly').forEach(f=>f.remove());
   net.gone=new Set((m.gone||[]).filter(p=>Number.isInteger(p)));if(m.names)net.names=cleanNames(m.names);
   net.n=m.n;net.R=m.R;net.C=m.C;if(typeof m.me==='number')net.me=m.me;
+  nameEcho(net.names[net.me]); // a rejoin snapshot can carry the name we just sent
   const rebuild=R!==m.R||C!==m.C||NP!==m.n||!cells.length;
   R=m.R;C=m.C;NP=m.n;
   saveSess();
@@ -1131,6 +1146,9 @@ const gridDims=st=>st.grid==='x'?[st.rows,st.cols]:PRESETS[st.grid];
 const freeCol=(used,n)=>{for(let c=0;c<n;c++)if(!used.includes(c))return c;return 0;};
 const nextCol=(cur,used,n)=>{for(let k=1;k<=n;k++){const c=(cur+k)%n;if(!used.includes(c))return c;}return cur;};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fixOnlineCols(st){ // the host's colour is a plain number on the setup, so correct it through a holder and write it back
+  const h={col:st.col};uniqCols([h,...st.cpus],LIM.on.pal);st.col=h.col;
+}
 function uniqCols(list,pal){const used=[];list.forEach(x=>{if(!(x.col>=0&&x.col<pal)||used.includes(x.col))x.col=freeCol(used,pal);used.push(x.col);});}
 const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
   local:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'h',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
@@ -1138,22 +1156,22 @@ const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:''
   online:{col:0,cpus:[],grid:'s',cols:6,rows:9}};
 const setups=(()=>{ // remembered between visits, checked on load
   const raw=store.get('cr-setup',{})||{},out=JSON.parse(JSON.stringify(SETUP0));
-  const seat=x=>({k:x&&x.k==='c'?'c':'h',col:clampi(x&&x.col,0,7),name:clean(x&&x.name),lvl:LEVELS.includes(x&&x.lvl)?x.lvl:'medium'});
+  const seat=x=>({k:x&&x.k==='c'?'c':'h',col:clampi(x&&x.col,0,LIM.pal-1),name:clean(x&&x.name),lvl:LEVELS.includes(x&&x.lvl)?x.lvl:'medium'});
   for(const m of ['ai','local','watch','online']){
     const r=raw[m],o=out[m];if(!r||typeof r!=='object')continue;
     if(['s','m','l','x'].includes(r.grid))o.grid=r.grid;
     o.cols=clampi(r.cols??6,4,10);o.rows=clampi(r.rows??9,5,14);
-    if(m==='online'){o.col=clampi(r.col,0,6);o.cpus=(Array.isArray(r.cpus)?r.cpus:[]).slice(0,3).map(x=>({...seat(x),k:'c'}));}
+    if(m==='online'){o.col=clampi(r.col,0,LIM.on.pal-1);o.cpus=(Array.isArray(r.cpus)?r.cpus:[]).slice(0,LIM.on.bots).map(x=>({...seat(x),k:'c'}));}
     else if(Array.isArray(r.seats)&&r.seats.length){
-      let ss=r.seats.slice(0,8).map(seat);
+      let ss=r.seats.slice(0,LIM.seats).map(seat);
       if(m==='ai')ss=[{...ss[0],k:'h'},...ss.slice(1).filter(x=>x.k==='c')];
       if(m==='watch'){ss=ss.map(x=>({...x,k:'c'}));if(ss.length<2)continue;}
       if(ss.length>=2&&ss.some(x=>x.k==='h'))o.seats=ss;
     }
   }
   out.roster={}; // Pass n Play: each colour remembers the friend who plays it
-  if(raw.roster&&typeof raw.roster==='object')for(let c=0;c<8;c++){const v=clean(raw.roster[c]);if(v)out.roster[c]=v;}
-  uniqCols(out.ai.seats,8);uniqCols(out.local.seats,8);uniqCols(out.watch.seats,8);uniqCols([{col:out.online.col},...out.online.cpus],7);
+  if(raw.roster&&typeof raw.roster==='object')for(let c=0;c<LIM.pal;c++){const v=clean(raw.roster[c]);if(v)out.roster[c]=v;}
+  uniqCols(out.ai.seats,LIM.pal);uniqCols(out.local.seats,LIM.pal);uniqCols(out.watch.seats,LIM.pal);fixOnlineCols(out.online);
   return out;
 })();
 const saveSetups=()=>store.set('cr-setup',setups);
@@ -1176,7 +1194,7 @@ function usedCols(except){ // online seat colours, seat order: host, guests, CPU
 }
 function openSetup(m){
   netReset();lob.mode=m;lob.manual=false;
-  uniqCols(setups[m].seats,8);autoGridNow();applyCols(null);
+  uniqCols(setups[m].seats,LIM.pal);autoGridNow();applyCols(null);
   if(m==='local'){setups.local.seats.forEach(x=>{if(x.k==='h')rosterName(x.col);});saveSetups();}
   showLobby();renderLobby();
 }
@@ -1218,7 +1236,7 @@ function renderLobby(){
       ph:watch?NAMES[x.col]+' Bot':x.k==='c'?'Bot '+cpuNo(ss,i):(pnp?NAMES[x.col]:'You'),
       edName:pnp&&x.k==='h',edCol:true,edLvl:true,
       rm:lob.mode==='local'?(n>2&&!(x.k==='h'&&hum===1)):(x.k==='c'&&n>2)}));
-    showH=lob.mode==='local';canH=n<8;showC=true;canC=n<8;
+    showH=lob.mode==='local';canH=n<LIM.seats;showC=true;canC=n<LIM.seats;
   }else if(L){
     const me=host?0:net.me;
     grid={g:L.g,R:L.R,C:L.C,ed:host&&!net.started,cols:setups.online.cols,rows:setups.online.rows};
@@ -1226,7 +1244,7 @@ function renderLobby(){
       ph:x.k==='c'?x.n:(x.n||'Player '+(i+1)),
       edName:false,edCol:(x.k==='h'&&i===me)||(host&&x.k==='c'),edLvl:host&&x.k==='c',rm:host&&x.k==='c',
       st:x.k==='c'?'':(i===0?'Host':(x.r?'Ready':'Not ready')),rd:x.k==='h'&&i>0&&x.r}));
-    showC=host;canC=host&&!down&&L.seats.filter(x=>x.k==='c').length<3&&L.seats.length<7;
+    showC=host;canC=host&&!down&&L.seats.filter(x=>x.k==='c').length<LIM.on.bots&&L.seats.length<LIM.on.seats;
   }
   drawGrid(grid);drawSeats(rows,local);drawBoard();
   $('bAddH').hidden=!showH;$('bAddH').disabled=!canH;$('bAddC').hidden=!showC;$('bAddC').disabled=!canC;$('lbAdd').hidden=!showH&&!showC;
@@ -1247,6 +1265,7 @@ function renderLobby(){
     go.hidden=true;rd.hidden=false;rd.textContent=mine?'Not ready':'I’m ready';rd.setAttribute('aria-pressed',String(mine));
     msg.textContent=mine?'Waiting for the host to start…':'Press Ready when you’re set.';
   }
+  if(!local&&net.note&&Date.now()<net.note.until)msg.textContent=net.note.t; // a short lobby note wins over the status line
 }
 function drawGrid(gd){
   const el=$('lbRods');
@@ -1257,7 +1276,7 @@ function drawGrid(gd){
 }
 function drawSeats(rows,local){
   const ul=$('lbSeats'),f=document.activeElement,keep=ul.contains(f)&&f.closest('li')?{i:f.closest('li').dataset.i,a:f.dataset.a,v:f.value,s:f.selectionStart,e:f.selectionEnd}:null;
-  const html=rows.map((r,i)=>{
+  const items=rows.map((r,i)=>{
     const cn=NAMES[r.col]||'';
     const name=r.edName
       ?`<input type="text" class="nm" data-a="name"${!local&&r.me?' id="lbName"':''} maxlength="10" autocomplete="off" spellcheck="false" placeholder="${esc(r.ph)}" aria-label="Name of player ${i+1}" value="${esc(r.name||'')}">`
@@ -1267,13 +1286,23 @@ function drawSeats(rows,local){
       (r.k==='c'?`<button type="button" class="lvl" data-a="lvl"${r.edLvl?'':' disabled'} aria-label="Bot level ${r.lvl}${r.edLvl?'. Activate to change.':''}">${r.lvl}</button>`:'')+
       (r.st?`<span class="st">${r.st}</span>`:'')+
       (r.rm?`<button type="button" class="rm" data-a="rm" aria-label="Remove ${esc(r.name||r.ph)}">×</button>`:'')+'</li>';
-  }).join('');
-  if(ul.dataset.h===html)return;
-  ul.dataset.h=html;ul.innerHTML=html;
-  if(keep){ // keep the caret where it was while someone types; after a removal, land on a neighbouring row
+  });
+  // update in place, row by row: untouched rows (and a name being typed in one) are never rebuilt
+  const kids=[...ul.children];
+  rows.forEach((_,i)=>{
+    const h=items[i];let li=kids[i];
+    if(li&&li.dataset.h===h)return;
+    const t=document.createElement('template');t.innerHTML=h;const nu=t.content.firstElementChild;nu.dataset.h=h;
+    if(li&&keep&&+keep.i===i&&keep.a==='name'&&li.querySelector('[data-a=name]')&&nu.querySelector('[data-a=name]')){ // the row being typed in: patch around the input, keep it
+      const inp=li.querySelector('[data-a=name]');nu.querySelector('[data-a=name]').replaceWith(inp);
+    }
+    if(li)ul.replaceChild(nu,li);else ul.appendChild(nu);
+  });
+  kids.slice(rows.length).forEach(li=>li.remove());
+  if(keep&&!ul.contains(document.activeElement)){ // the focused control was rebuilt or removed: land on its replacement or a neighbour
     const li=ul.querySelector(`li[data-i="${Math.min(+keep.i,rows.length-1)}"]`);
     const el=li&&(li.querySelector(`[data-a="${keep.a}"]`)||li.querySelector('[data-a=rm]')||li.querySelector('button,input'));
-    if(el){if(keep.a==='name'&&el.dataset.a==='name'){el.value=keep.v;try{el.setSelectionRange(keep.s,keep.e);}catch(e){}}el.focus();}
+    if(el){el.focus();if(keep.a==='name'&&el.dataset.a==='name'){try{el.setSelectionRange(keep.s,keep.e);}catch(e){}}}
     else $('bLeave').focus();
   }
 }
@@ -1283,7 +1312,7 @@ const gridSvg=(R2,C2)=>{const z=Math.max(R2,C2);let l='';for(let c=0;c<=C2;c++)l
 function seatAct(i,a){
   if(isLocalLobby()){
     const st=setups[lob.mode],x=st.seats[i];if(!x)return;
-    if(a==='col'){x.col=nextCol(x.col,st.seats.filter(y=>y!==x).map(y=>y.col),8);if(lob.mode==='local'&&x.k==='h')rosterName(x.col);} // the colour brings its friend's name
+    if(a==='col'){x.col=nextCol(x.col,st.seats.filter(y=>y!==x).map(y=>y.col),LIM.pal);if(lob.mode==='local'&&x.k==='h')rosterName(x.col);} // the colour brings its friend's name
     else if(a==='lvl')x.lvl=LEVELS[(LEVELS.indexOf(x.lvl)+1)%3];
     else if(a==='rm')st.seats.splice(i,1);
     Snd.tick();buzz(1);saveSetups();autoGridNow();renderLobby();return;
@@ -1291,10 +1320,10 @@ function seatAct(i,a){
   const L=net.lob;if(!L||net.started)return;
   if(!net.isHost){if(a==='col'&&i===net.me){Snd.tick();buzz(1);send({t:'col'});}return;}
   const st=setups.online;
-  if(i===0&&a==='col'){st.col=nextCol(st.col,usedCols(0),7);saveSetups();lobbyBroadcast();}
+  if(i===0&&a==='col'){st.col=nextCol(st.col,usedCols(0),LIM.on.pal);saveSetups();lobbyBroadcast();}
   else if(i>=L.h){
     const cp=st.cpus[i-L.h];if(!cp)return;
-    if(a==='col'){cp.col=nextCol(cp.col,usedCols(i),7);saveSetups();lobbyBroadcast();}
+    if(a==='col'){cp.col=nextCol(cp.col,usedCols(i),LIM.on.pal);saveSetups();lobbyBroadcast();}
     else if(a==='lvl'){cp.lvl=LEVELS[(LEVELS.indexOf(cp.lvl)+1)%3];roomChanged();}
     else if(a==='rm'){st.cpus.splice(i-L.h,1);roomChanged();}
   }else return;
@@ -1317,17 +1346,17 @@ function gridStep(dir){
 }
 function addSeat(k){
   if(isLocalLobby()){
-    const st=setups[lob.mode];if(st.seats.length>=8||(k==='h'&&lob.mode!=='local'))return;
+    const st=setups[lob.mode];if(st.seats.length>=LIM.seats||(k==='h'&&lob.mode!=='local'))return;
     const last=[...st.seats].reverse().find(x=>x.k==='c');
-    const col=freeCol(st.seats.map(x=>x.col),8);
+    const col=freeCol(st.seats.map(x=>x.col),LIM.pal);
     if(k==='h'&&lob.mode==='local')rosterName(col); // a friend's saved name, or a random one
     st.seats.push({k,col,name:'',lvl:last?last.lvl:'medium'});
     Snd.tick();Snd.place(3,st.seats.length-1);buzz(1);saveSetups();autoGridNow();renderLobby();return;
   }
   if(!net.isHost||net.started||k!=='c'||net.down)return;
-  const st=setups.online;if(st.cpus.length>=3||lobCount()>=7)return;
+  const st=setups.online;if(st.cpus.length>=LIM.on.bots||lobCount()>=LIM.on.seats)return;
   const last=st.cpus[st.cpus.length-1];
-  st.cpus.push({k:'c',col:freeCol(usedCols(-1),7),name:'',lvl:last?last.lvl:'medium'});
+  st.cpus.push({k:'c',col:freeCol(usedCols(-1),LIM.on.pal),name:'',lvl:last?last.lvl:'medium'});
   Snd.tick();buzz(1);roomChanged();
 }
 $('lbSeats').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)seatAct(+b.closest('li').dataset.i,b.dataset.a);});
@@ -1355,10 +1384,13 @@ $('lbCustom').addEventListener('click',e=>{
   cv.addEventListener('input',()=>{net.codeDraft=sane(cv.textContent);$('bReboot').classList.toggle('due',codeEdited());});
   cv.addEventListener('blur',()=>{const v=sane(cv.textContent);net.codeDraft=v&&v!==net.code?v:'';cv.textContent=net.codeDraft||net.code||'';$('bReboot').classList.toggle('due',codeEdited());});
 }
+function lobbyNote(t,ms=3500){ // a short message in the lobby that wins over the usual status line, live or not
+  net.note={t,until:Date.now()+ms};renderLobby();clearTimeout(lobbyNote.tm);lobbyNote.tm=setTimeout(()=>{if(lobbyVisible())renderLobby();},ms+50);
+}
 function hostReboot(){
   if(!net.isHost||net.boot)return;
   const v=sane($('lbCodeV').textContent),code=v.length>=3?v:net.code;
-  if(v&&v.length<3){net.downMsg='Room code needs 3–10 letters or numbers.';renderLobby();net.downMsg='';nudge($('lbCodeV'));return;}
+  if(v&&v.length<3){lobbyNote('Room code needs 3–10 letters or numbers.');nudge($('lbCodeV'));Snd.bad();return;}
   const go=()=>{Snd.tick();host({code,same:code===net.code});};
   if(net.conns.length&&!net.down)ask('Restart the room?','Everyone in the room is disconnected and has to join again.','Restart','Keep',go);else go();
 }
@@ -1394,7 +1426,7 @@ function renumber(){
 }
 function startOnline(){ // only the host's Start button gets here, once every guest is ready
   if(net.started||!net.conns.length||!net.conns.every(c=>c.ready)||net.down||net.boot)return;
-  const st=setups.online,h=net.conns.length+1,ai=Math.min(st.cpus.length,7-h);
+  const st=setups.online,h=net.conns.length+1,ai=Math.min(st.cpus.length,LIM.on.seats-h);
   net.started=true;net.on=true;net.me=0;net.n=h+ai;net.first=(net.round++)%net.n;
   renumber();
   net.ai=new Set();net.lvls={};net.cols=[st.col,...net.conns.map(c=>c.col)];
@@ -1426,7 +1458,7 @@ function hostData(cn,m){
       if(!net.started)lobbyBroadcast();else send({t:'names',names:net.names});
       break;
     case 'ready':if(!net.started){cn.ready=!!m.v;lobbyBroadcast();}break;
-    case 'col':if(!net.started){cn.col=nextCol(cn.col,usedCols(cn.pi),7);lobbyBroadcast();}break; // colours are unique: step to the next free one
+    case 'col':if(!net.started){cn.col=nextCol(cn.col,usedCols(cn.pi),LIM.on.pal);lobbyBroadcast();}break; // colours are unique: step to the next free one
     case 'move':
       if(net.on&&validIdx(m.i)&&Number.isInteger(m.q)){net.pending.push({t:'move',i:m.i,p:cn.pi,q:m.q});drain();}
       break;
@@ -1477,7 +1509,7 @@ function hostRejoin(c,m){
 }
 function hostSeat(code){ // the host's side of the lobby, with or without a running room
   lob.mode='online';
-  const st=setups.online;uniqCols([{col:st.col},...st.cpus],7);[net.R,net.C]=gridDims(st);
+  const st=setups.online;fixOnlineCols(st);saveSetups();[net.R,net.C]=gridDims(st);
   Object.assign(net,{isHost:true,me:0,code,names:[myName()]});
 }
 function hostDown(msg){ // stop the room but stay in the lobby, ready to start it again
@@ -1495,15 +1527,14 @@ async function host(o={}){
   const code=custom||rcode();
   hostSeat(code);net.boot=true;net.down=false;net.downMsg='';
   showLobby();lobbyBroadcast(); // the lobby opens right away; the light turns on when the room is reachable
-  const gen=netGen,[opts,hadPeer]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return;
-  if(hadPeer){await new Promise(r=>setTimeout(r,400));if(gen!==netGen)return;} // let the broker release the old id before we claim it again
+  const gen=netGen,[opts]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return; // old peer closed first
   const p=new Peer('crx-'+code,opts);net.peer=p;
   p.on('open',()=>{if(gen!==netGen)return;net.boot=false;setRoom(code);netMsg('');lobbyBroadcast();});
   p.on('connection',c=>{
     c.on('open',()=>{
       if(net.started){setTimeout(()=>{if(!net.conns.includes(c)){try{c.close();}catch(e){}}},5000);return;}
-      if(net.conns.length>=3||lobCount()>=7){try{c.send({t:'full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},300);return;} // 4 people at most
-      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';c.ready=false;c.col=freeCol(usedCols(-1),7);
+      if(net.conns.length>=LIM.on.people-1||lobCount()>=LIM.on.seats){try{c.send({t:'full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},300);return;}
+      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';c.ready=false;c.col=freeCol(usedCols(-1),LIM.on.pal);
       net.conns.push(c);renumber();lobbyBroadcast();
     });
     c.on('data',m=>{
@@ -1516,7 +1547,11 @@ async function host(o={}){
   });
   p.on('error',e=>{
     if(gen!==netGen)return;
-    if(e.type==='unavailable-id'&&o.same&&(o.retry||0)<3){try{p.destroy();}catch(_){}setTimeout(()=>{if(gen===netGen)host({code,same:true,retry:(o.retry||0)+1});},900);return;} // our own old room may still hold the id
+    if(e.type==='unavailable-id'&&o.same&&(o.retry||0)<4){ // the signalling server may not have released our old room yet: there is no event for that, so retry with backoff (≈4.5 s in all)
+      try{p.destroy();}catch(_){}const k=o.retry||0;
+      setTimeout(()=>{if(gen===netGen)host({code,same:true,retry:k+1});},300*2**k);return;
+    }
+    if(e.type==='unavailable-id'&&o.same){hostDown(`Code ${code} is still held by the old room. Wait a moment and press ▶.`);return;}
     if(e.type==='unavailable-id'){if(custom){hostDown(`Code ${custom} is taken. Try another.`);return;}if(tries<4)return host({tries:tries+1});}
     if(net.boot){hostDown('Could not open the room ('+e.type+'). Press ▶ to try again.');return;}
     note('Network error: '+e.type);
@@ -1538,20 +1573,21 @@ function guestData(c,m){
   switch(m.t){
     case 'hello':
       net.me=m.me;net.token=m.token;net.started=false;net.reconn=false;rtries=0;rsince=0;saveSess();
-      if(m.names)net.names=cleanNames(m.names);
+      if(m.names)net.names=cleanNames(m.names);nameEcho(net.names[net.me]);
       if(net.names[net.me]!==myName()&&c.open)try{c.send({t:'name',name:myName()});}catch(e){}
       showLobby();renderLobby();break;
     case 'lobby':{
       const R2=clampi(m.R,5,14),C2=clampi(m.C,4,10);
       if(net.started||net.on){net.R=R2;net.C=C2;net.lob=net.lob||{seats:[],h:2};enterLobby();}
       net.R=R2;net.C=C2;lob.mode='online';
-      const seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,7).map(x=>({n:clean(x&&x.n),c:clampi(x&&x.c,0,6),k:x&&x.k==='c'?'c':'h',l:LEVELS.includes(x&&x.l)?x.l:'medium',r:!!(x&&x.r)}));
-      net.lob={seats,h:clampi(m.h,1,4),R:R2,C:C2,g:['s','m','l','x'].includes(m.g)?m.g:'m'};
+      const seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,LIM.on.seats).map(x=>({n:clean(x&&x.n),c:clampi(x&&x.c,0,LIM.on.pal-1),k:x&&x.k==='c'?'c':'h',l:LEVELS.includes(x&&x.l)?x.l:'medium',r:!!(x&&x.r)}));
+      if(seats[net.me])nameEcho(seats[net.me].n);
+      net.lob={seats,h:clampi(m.h,1,LIM.on.people),R:R2,C:C2,g:['s','m','l','x'].includes(m.g)?m.g:'m'};
       showLobby();renderLobby();break;}
     case 'full':hostLeft('Room is full');break;
-    case 'names':net.names=cleanNames(m.names);if(net.on)draw();break;
+    case 'names':net.names=cleanNames(m.names);if(net.on)draw();nameEcho(net.names[net.me]);break;
     case 'start':
-      net.n=clampi(m.n,2,7);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,6);
+      net.n=clampi(m.n,2,LIM.on.seats);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,LIM.on.seats-1);
       net.cols=Array.isArray(m.cols)?cleanCols(m.cols,net.n):[...Array(net.n).keys()];
       net.names=cleanNames(m.names);net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
     case 'state':rtries=0;rsince=0;net.reconn=false;net.started=true;net.on=true;$('bAgain').style.display='';loadState(m);break;
@@ -1583,7 +1619,7 @@ function guestData(c,m){
 }
 function wireGuest(c){
   c.on('open',()=>{
-    if(net.started)c.send({t:'rejoin',pi:net.me,token:net.token});
+    if(net.started){c.send({t:'rejoin',pi:net.me,token:net.token});if(net.nameDirty)c.send({t:'name',name:myName()});} // a name saved while we were away goes out now
     else{netMsg('Connected. Waiting for host…');c.send({t:'name',name:myName()});}
   });
   c.on('data',m=>guestData(c,m));
@@ -1689,21 +1725,33 @@ $('rVol').onchange=()=>Snd.ping();
 $('tTurn').value=settings.turn||'';
 $('tTurn').oninput=e=>{settings.turn=e.target.value.trim();iceCache=null;saveSettings();};
 $('pname').value=settings.name;
-function shareName(){ // tell the room: on save, and (via hello/name) on joining
-  if(net.isHost){net.names[0]=myName();if(net.started){send({t:'names',names:net.names});draw();}else if(net.peer||net.down)lobbyBroadcast();}
-  else if(net.conn&&net.conn.open)try{net.conn.send({t:'name',name:myName()});}catch(_){}
+function shareName(){ // tell the room: on save, and (via hello/name) on joining. Returns what happened, for an honest message.
+  if(net.isHost){net.names[0]=myName();if(net.started){send({t:'names',names:net.names});draw();}else if(net.peer||net.down)lobbyBroadcast();return net.peer?'host':'none';}
+  if(!net.conn&&!net.started&&!net.lob)return 'none'; // not in a room
+  net.nameWant=myName(); // cleared when the host echoes it back
+  if(net.conn&&net.conn.open){try{net.conn.send({t:'name',name:net.nameWant});net.nameDirty=false;return 'sent';}catch(_){}}
+  net.nameDirty=true;return 'queued'; // resent as soon as we reconnect
+}
+function nameMsg(t,ms=2400){$('sNameMsg').textContent=t;clearTimeout(nameMsg.tm);if(ms)nameMsg.tm=setTimeout(()=>{$('sNameMsg').textContent='';},ms);}
+function nameEcho(n){ // the host's lobby/names list now shows our new name: that is the acknowledgement
+  if(net.nameWant==null||n!==net.nameWant)return;
+  net.nameWant=null;net.nameDirty=false;clearTimeout(nameEcho.tm);nameMsg('Saved · the room has your new name');
 }
 function saveName(){
   const v=clean($('sName').value);$('sName').value=v;
   if(v===(settings.name||'')){$('bName').disabled=true;return;}
   settings.name=v;saveSettings();$('pname').value=v;$('bName').disabled=true;
-  $('sNameMsg').textContent=(net.conn||(net.isHost&&net.peer))?'Saved · sent to the room':'Saved';setTimeout(()=>{$('sNameMsg').textContent='';},1800);
-  shareName();if(lobbyVisible())renderLobby();if(S&&!net.on)draw();
+  const r=shareName();
+  if(r==='sent'){nameMsg('Saved · sending to the room…',0);clearTimeout(nameEcho.tm);nameEcho.tm=setTimeout(()=>{if(net.nameWant!=null)nameMsg('Saved · the room hasn’t confirmed it yet',4000);},5000);}
+  else if(r==='queued')nameMsg('Saved · it will reach the room when you reconnect',4000);
+  else if(r==='host')nameMsg('Saved · the room list is updated');
+  else nameMsg('Saved');
+  if(lobbyVisible())renderLobby();if(S&&!net.on)draw();
 }
 $('sName').oninput=()=>{$('bName').disabled=clean($('sName').value)===(settings.name||'');$('sNameMsg').textContent='';};
 $('sName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveName();}};
 $('bName').onclick=saveName;
-const openSettings=()=>{$('sName').value=settings.name||'';$('bName').disabled=true;$('sNameMsg').textContent='';open('set');};
+const openSettings=()=>{cancelNav();$('sName').value=settings.name||'';$('bName').disabled=true;$('sNameMsg').textContent='';open('set');};
 $('pname').oninput=e=>{settings.name=clean(e.target.value);saveSettings();};
 
 const open=id=>{$(id).classList.remove('hide');};
@@ -1752,7 +1800,7 @@ $('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal()
 $('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+net.code);$('bCopy').textContent='Copied';setTimeout(()=>{$('bCopy').textContent='Copy invite link';},1500);}catch(e){}};
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
-  netReset();lob.mode=null;applyCols(null);document.body.classList.remove('watch');session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
+  cancelNav();netReset();lob.mode=null;applyCols(null);document.body.classList.remove('watch');session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
   ['win','set','log','lobby','ask'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
 };
 $('bMenu').onclick=()=>{
@@ -1881,7 +1929,7 @@ $('reactor').addEventListener('click',e=>{
   const m=b.dataset.m;
   if(m==='local'){ // Pass n Play needs no choice: straight into its lobby
     cfg.branch=null;cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');menuSync();
-    Snd.boom();buzz(4);sparks(b,[0,3,1],10,70);Bg.burst();going=true;setTimeout(()=>{going=false;openSetup('local');},reduced()?0:300);return;
+    Snd.boom();buzz(4);sparks(b,[0,3,1],10,70);Bg.burst();going=true;navLater(()=>{going=false;openSetup('local');},reduced()?0:300);return;
   }
   if(atomMode()===m){cfg.branch=null;cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();menuSync();return;} // fold back
   if(m==='bots'){cfg.branch='bots';cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],5,46);menuSync();return;}
@@ -1895,7 +1943,7 @@ $('atRole').addEventListener('click',e=>{
   const b=e.target.closest('[data-role]');if(!b||going)return;
   if(atomMode()==='bots'){ // You vs Bots / Bots vs Bots: straight into that game's lobby
     const m=b.dataset.role;Snd.boom();buzz(4);sparks(b,m==='ai'?[0,1]:[1,3],10,70);Bg.burst();
-    going=true;setTimeout(()=>{going=false;openSetup(m);},reduced()?0:300);return;
+    going=true;navLater(()=>{going=false;openSetup(m);},reduced()?0:300);return;
   }
   cfg.role=b.dataset.role;netMsg('');Snd.tick();buzz(1);menuSync();
   if(cfg.role==='host'){coreGo();return;} // straight into the room: code, name and options live in the lobby
@@ -1919,7 +1967,12 @@ $('atRods').addEventListener('keydown',e=>{
   e.preventDefault();const df=dialDefs().find(x=>x.k===b.dataset.k),i=df.vals.indexOf(df.get());
   if(df.vals[i+d]!==undefined)stepDial(b.dataset.k,d);
 });
-let going=false;
+let going=false,navT=0;
+function navLater(fn,ms){clearTimeout(navT);navT=setTimeout(()=>{navT=0;fn();},ms);} // the one pending menu transition
+function cancelNav(){ // any navigation drops a transition still in flight
+  if(!navT&&!going)return;clearTimeout(navT);navT=0;going=false;
+  $('atomm').inert=false;$('tClassic').disabled=false;$('menu').classList.remove('flash');
+}
 function coreGo(){
   const st=coreState();
   if(!st.ready){
@@ -1935,7 +1988,7 @@ function coreGo(){
   sparks($('core'),m==='online'?[0,2,1]:[0,1,3],16,Math.min(innerWidth,innerHeight)*.55);
   if(!reduced()){$('menu').classList.remove('flash');void $('menu').offsetWidth;$('menu').classList.add('flash');}
   Bg.burst();
-  setTimeout(()=>{going=false;$('atomm').inert=false;$('tClassic').disabled=false;$('menu').classList.remove('flash');
+  navLater(()=>{going=false;$('atomm').inert=false;$('tClassic').disabled=false;$('menu').classList.remove('flash');
     if(joining)join(code);else $('bStart').onclick();
   },reduced()?0:420);
 }

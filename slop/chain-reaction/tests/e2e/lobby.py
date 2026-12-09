@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('Tab never escapes the lobby',A.evaluate("!!document.activeElement.closest('#lobby')"))
     Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin')
     Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000);A.wait_for_timeout(500)
-    ok('guest sees lobby with names',('Ann' in Bp.inner_text('#lbSeats').title()) and Bp.input_value('#lbName')=='Bob')
+    ok('guest sees lobby with names',('Ann' in Bp.inner_text('#lbSeats').title()) and 'Bob' in Bp.inner_text('#lbSeats').title())
     ok('guest: Ready button, never Start',Bp.locator('#bReady').is_visible() and not Bp.locator('#bGo').is_visible())
     ok('guest not ready -> host Start disabled',A.is_disabled('#bGo') and 'ready' in A.inner_text('#lbMsg').lower())
     Bp.click('#bReady');A.wait_for_timeout(300)

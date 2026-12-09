@@ -12,11 +12,15 @@ H=lambda pg:pg.evaluate("CR.Engine.hash(CR.S)")
 mv=lambda pg:pg.evaluate("CR.S.moves")
 def hostui(pg,n,ai,code='',lvl='easy',grid='s'):
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="host"]')
-    pg.click(f'#sF button[data-v="{n}"]');pg.click(f'#sA button[data-v="{ai}"]')
-    if ai: pg.click(f'#sL2 button[data-v="{lvl}"]')
-    pg.click(f'#sS button[data-v="{grid}"]')
     if code: pg.fill('#ccode',code)
     pg.click('#bStart')
+    if ai:  # CPUs, their level and the grid are set in the lobby now
+        pg.wait_for_function("CR.net.isHost&&!CR.net.boot&&!CR.net.down",timeout=5000)
+        for k in range(ai):
+            pg.click('#bAddC')
+            while pg.inner_text('#lbSeats li:last-child .lvl').lower()!=lvl: pg.click('#lbSeats li:last-child .lvl')
+        pg.click('#lbRods [data-k=grid]')
+        while pg.evaluate("CR.setups.online.grid")!=grid: pg.click('#lbRods [data-k=grid]')
 def joinui(pg,code):
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="join"]');pg.fill('#code',code);pg.click('#bJoin')
 def ok(l,c): print(('OK  ' if c else 'BAD ')+l)
@@ -31,7 +35,7 @@ with sync_playwright() as p:
     X=mk(ctx,'Xed'); hostui(X,1,0,code='SHREY'); X.wait_for_timeout(600); print('dup host msg:',X.inner_text('#netmsg'))
     ok('taken code rejected','taken' in X.inner_text('#netmsg')); X.close()
     Y=mk(ctx,'Y'); hostui(Y,1,0,code='ab'); print('short msg:',Y.inner_text('#netmsg')); ok('short code rejected','3–10' in Y.inner_text('#netmsg')); Y.close()
-    joinui(Bp,'shrey'); Bp.wait_for_selector('#lbSeats li',timeout=5000); A.wait_for_timeout(500); A.click('#bReady'); Bp.click('#bReady'); Bp.wait_for_function("CR.net.on",timeout=8000); A.wait_for_function("CR.net.on")
+    joinui(Bp,'shrey'); Bp.wait_for_selector('#lbSeats li',timeout=5000); A.wait_for_timeout(500); Bp.click('#bReady');A.click('#bGo'); Bp.wait_for_function("CR.net.on",timeout=8000); A.wait_for_function("CR.net.on")
     print('names',A.evaluate("CR.net.names"),'ai',A.evaluate("[...CR.net.ai]"),'guest me',Bp.evaluate("CR.net.me"))
     ok('guest url has code',Bp.evaluate('location.hash')=='#SHREY'); print('room pill:',Bp.inner_text('#room'))
     ok('room pill shown',Bp.locator('#room').is_visible() and 'SHREY' in Bp.inner_text('#room'))

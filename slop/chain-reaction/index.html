@@ -140,7 +140,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #toast.on{opacity:1;translate:-50% 0}
 .lvlHint{display:block;font-size:9px;letter-spacing:.15em;color:var(--mut);text-transform:uppercase;margin-top:3px;text-align:center}
 .seat .lvlw{flex:none;display:flex;flex-direction:column;align-items:center}
-#bCodeSave{padding:8px 14px;letter-spacing:.2em}
+#bCodeSave{order:1;padding:8px 14px;letter-spacing:.2em}
 #lbCodeHint{font-size:9px;letter-spacing:.25em;color:var(--mut);text-transform:uppercase}
 #lbRods{gap:40px 18px;padding-bottom:30px}
 #lbRods .dial{width:52px;height:52px}
@@ -197,7 +197,8 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 .seat.rd{border-color:var(--pc,var(--hi))}.seat.rd .st{color:var(--hi)}
 .seat.empty{opacity:.45;border-style:dashed}
 #lbMsg{min-height:16px}
-#tTurn,#tRelayUrl,#tRelayUser,#tRelayPass,#raPw{text-transform:none;letter-spacing:0;font-size:12px;text-align:left}
+#askB .copyBox{display:block;width:100%;margin-top:10px;user-select:all}
+#tTurn,#tRelayUrl,#tRelayUser,#tRelayPass,#raPw,#askB .copyBox{text-transform:none;letter-spacing:0;font-size:12px;text-align:left}
 .row.relay{display:flex;flex-direction:column;gap:6px}.row.relay p{margin:0;font-size:10px;color:var(--mut);letter-spacing:.05em;line-height:1.5}
 .row.relay details summary{font-size:10px;color:var(--mut);letter-spacing:.1em;cursor:pointer;padding:4px 0}
 #bForgetRelay{font-size:10px;letter-spacing:.15em;padding:6px;color:var(--mut)}
@@ -396,7 +397,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
       <span class="lbIcons"><button type="button" class="ico" id="bLbSet" aria-label="Settings" title="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.2"/></svg></button></span>
     </div>
     <div id="lbCode">
-      <div class="codeRow"><span class="codeLab">Room code</span><span class="codeBox" id="codeBox"><b id="lbCodeV" spellcheck="false"></b><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><button type="button" class="ico" id="bCopy" aria-label="Copy invite link" title="Copy invite link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></button><button type="button" id="bCodeSave" class="pri" hidden>Save</button></div>
+      <div class="codeRow"><span class="codeLab">Room code</span><span class="codeBox" id="codeBox"><b id="lbCodeV" spellcheck="false"></b><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><button type="button" id="bCodeSave" class="pri" hidden>Save</button><button type="button" class="ico" id="bCopy" aria-label="Copy invite link" title="Copy invite link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></button></div>
       <small id="lbCodeHint">Tap to edit</small>
     </div>
     <div class="lbGrid">
@@ -442,6 +443,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
     <input type="password" id="raPw" placeholder="Relay password" autocomplete="off" aria-label="Relay password">
     <button class="pri" id="bRaGo">Connect</button>
     <button id="bRaSkip">Skip the relay</button>
+    <button id="bRaCancel">Cancel</button>
   </div>
 </div>
 <div id="set" class="overlay hide" role="dialog" aria-label="Settings">
@@ -888,6 +890,7 @@ function announceTurn(){announce(net.on?(S.cur===net.me?'Your turn':`${pname(S.c
 
 /* ================= game flow ================= */
 function newGame(){
+  clearTimeout(tipHold);tipHold=0;
   session++;aiTok++;clearTimeout(cpuTimer);
   [R,C]=net.on?[net.R,net.C]:dims();
   NP=net.on?net.n:G.seats.length;
@@ -1042,42 +1045,63 @@ let iceCache=null,netGen=0;
 /* relay: the host's own TURN fields, an invite's relay (server + user from the link, password typed by the guest), and the advanced box */
 const turnUrl=u=>{u=String(u||'').trim();return !u?'':/^turns?:/i.test(u)?u:'turn:'+u;};
 const myRelay=()=>settings.relayUrl?{url:turnUrl(settings.relayUrl),user:settings.relayUser||''}:null;
-const inv=(()=>{try{const q=new URLSearchParams(location.search),u=turnUrl(q.get('relay'));return u?{url:u,user:q.get('user')||''}:null;}catch(e){return null;}})();
+const frozenRelay=()=>{const r=myRelay();return r?Object.assign(r,{pass:settings.relayPass||''}):false;}; // a session's copy: Forget / edits don't pull it out from under a live room
+const invSearch=location.search; // the invite's own query, kept: the address bar drops it in other rooms and gets it back for the invite's room
+const invLink=(()=>{try{const q=new URLSearchParams(invSearch),u=turnUrl(q.get('relay')),h=/^#([A-Za-z0-9]{3,10})$/.exec(location.hash);return u?{url:u,user:q.get('user')||'',code:h?h[1].toUpperCase():''}:null;}catch(e){return null;}})();
+let inv=invLink; // the relay in use: the link's, but only for the room that link names (set per join; none while hosting)
 const relayKey=r=>r.url+'|'+r.user;
 const savedPw=r=>(store.get('cr-relaypw',{})||{})[relayKey(r)];
 let invPw=inv?savedPw(inv)??null:null,invAsked=invPw!=null; // the guest's answer for this invite: a password, or '' for Skip
 function inviteUrl(){ // the room link; with a relay, the server and username ride along (never the password)
-  const r=net.isHost?myRelay():(inv&&invPw?inv:null);
+  const r=net.isHost?net.relay:(inv&&invPw?inv:null);
   const q=r?`?relay=${encodeURIComponent(r.url)}${r.user?'&user='+encodeURIComponent(r.user):''}`:'';
   return location.origin+location.pathname+q+'#'+net.code;
 }
 function askRelayPw(){ // shown once per relay invite, before the guest connects
   return new Promise(res=>{
     $('raSrv').textContent=inv.url+(inv.user?' · '+inv.user:'');$('raPw').value='';open('relayAsk');setTimeout(()=>$('raPw').focus(),0);
-    const done=v=>{close('relayAsk');$('bRaGo').onclick=$('bRaSkip').onclick=$('raPw').onkeydown=null;res(v);};
+    const done=v=>{close('relayAsk');$('bRaGo').onclick=$('bRaSkip').onclick=$('bRaCancel').onclick=$('raPw').onkeydown=null;askRelayPw.cancel=null;res(v);};
+    $('bRaCancel').onclick=askRelayPw.cancel=()=>done(null); // null = don't join
     $('bRaGo').onclick=()=>{const v=$('raPw').value;if(!v){nudge($('raPw'));return;}const st=store.get('cr-relaypw',{})||{};st[relayKey(inv)]=v;store.set('cr-relaypw',st);done(v);};
     $('bRaSkip').onclick=()=>done('');
     $('raPw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('bRaGo').onclick();}};
   });
 }
-async function iceOpts(){
-  const list=[...STUN,...store.get('cr-ice',[])],raw=String(settings.turn||'').trim();
-  const mine=myRelay();if(mine)list.push({urls:mine.url,username:mine.user,credential:settings.relayPass||''});
-  if(inv&&invPw)list.push({urls:inv.url,username:inv.user,credential:invPw});
-  if(raw){
-    try{
-      if(!iceCache||iceCache.raw!==raw){
-        let arr=null;
-        if(raw[0]==='['||raw[0]==='{'){const j=JSON.parse(raw);arr=Array.isArray(j)?j:(j.iceServers||[j]);}
-        else if(/^https:\/\//.test(raw)){
-          const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
-          try{const r=await fetch(raw,{signal:ctl.signal}),j=await r.json();arr=Array.isArray(j)?j:(j.iceServers||null);}finally{clearTimeout(t);}
-        }
-        if(arr)iceCache={raw,list:arr};
+async function advIce(){ // the advanced box, resolved once per session (like net.relay): Forget / edits don't pull it out from under a live room
+  if(net.adv)return net.adv;
+  const gen=netGen,raw=String(settings.turn||'').trim();
+  if(!raw)return net.adv=[];
+  try{
+    let arr=iceCache&&iceCache.raw===raw?iceCache.list:null;
+    if(!arr){
+      if(raw[0]==='['||raw[0]==='{'){const j=JSON.parse(raw);arr=Array.isArray(j)?j:(j.iceServers||[j]);}
+      else if(/^https:\/\//.test(raw)){
+        const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
+        try{const r=await fetch(raw,{signal:ctl.signal}),j=await r.json();arr=Array.isArray(j)?j:(j.iceServers||null);}finally{clearTimeout(t);}
       }
-      if(iceCache&&iceCache.raw===raw)list.push(...iceCache.list);
-    }catch(e){}
-  }
+      if(arr)iceCache={raw,list:arr};
+    }
+    if(arr&&gen===netGen)return net.adv=arr; // a failed lookup isn't frozen: the next attempt tries again
+    if(arr)return arr;
+  }catch(e){}
+  return [];
+}
+const isTurn=u=>/^turns?:/i.test(String(u||'').trim());
+function stripIce(raw){ // Forget: drop every entry that needs a TURN login (a TURN url without credentials makes RTCPeerConnection throw); STUN entries stay
+  const j=JSON.parse(raw),list=Array.isArray(j)?j:Array.isArray(j&&j.iceServers)?j.iceServers:[j];
+  const keep=list.map(x=>{
+    if(!x||typeof x!=='object')return null;
+    const u=[].concat(x.urls||[]).filter(v=>!isTurn(v));
+    if(!u.length)return null;
+    const o=Object.assign({},x,{urls:Array.isArray(x.urls)?u:u[0]});delete o.username;delete o.credential;return o;
+  }).filter(Boolean);
+  return JSON.stringify(Array.isArray(j)?keep:Array.isArray(j&&j.iceServers)?Object.assign({},j,{iceServers:keep}):keep[0]||[]);
+}
+async function iceOpts(){
+  const list=[...STUN,...store.get('cr-ice',[])];
+  const mine=net.relay??(net.relay=frozenRelay());if(mine)list.push({urls:mine.url,username:mine.user,credential:mine.pass});
+  if(inv&&invPw)list.push({urls:inv.url,username:inv.user,credential:invPw});
+  list.push(...await advIce());
   return {config:{iceServers:list,iceCandidatePoolSize:2}};
 }
 const netMsg=h=>{$('netmsg').innerHTML=h;};
@@ -1088,7 +1112,7 @@ const cleanCols=(a,n)=>{const out=[];(Array.isArray(a)?a:[]).slice(0,n||LIM.seat
 const clean=s=>String(s==null?'':s).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,10);
 const myName=()=>clean(settings.name);
 const sane=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
-const setRoom=c=>{net.code=c;try{window.history.replaceState(null,'','#'+c);}catch(e){}};
+const setRoom=c=>{net.code=c;try{const keep=!net.isHost&&inv&&invLink&&(!invLink.code||invLink.code===c);window.history.replaceState(null,'',location.pathname+(keep?invSearch:'')+'#'+c);}catch(e){}};
 const saveSess=()=>{if(net.isHost||!net.code||!net.token)return;try{sessionStorage.setItem('cr-sess',JSON.stringify({code:net.code,pi:net.me,token:net.token}));}catch(e){}};
 const rcode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const validIdx=i=>Number.isInteger(i)&&i>=0&&i<R*C;
@@ -1103,7 +1127,7 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
+    lob:null,relay:null,adv:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   document.body.classList.remove('online');applySettings();
@@ -1312,7 +1336,7 @@ function renderLobby(){
   if(!local){
     const cv=$('lbCodeV');
     if(host)cv.setAttribute('contenteditable','plaintext-only');else cv.removeAttribute('contenteditable');
-    const editing=document.activeElement===cv;
+    const editing=document.activeElement===cv||document.activeElement===$('bCodeSave')||saveCode.busy;
     if(!editing)cv.textContent=net.code||''; // an edit lives only while the field is focused: save it, or it reverts
     cv.setAttribute('aria-label',host?'Room code, editable. Save to reopen the room under a new code.':'Room code');
     codeUi();
@@ -1401,7 +1425,7 @@ function drawSeats(rows,local){
 const codeEdited=()=>{const v=sane($('lbCodeV').textContent);return !!v&&v!==net.code;};
 function codeUi(){ // Save shows once the code is changed (or, if the room is offline, as 'Open room'); the hint says what to do
   const host=net.isHost&&!isLocalLobby(),editing=document.activeElement===$('lbCodeV'),ch=codeEdited(),b=$('bCodeSave');
-  b.hidden=!host||net.boot||!(ch||net.down);b.textContent=ch||!net.down?'Save':'Open room';
+  b.hidden=!host||net.boot||!(ch||net.down)&&document.activeElement!==b;b.textContent=ch||!net.down?'Save':'Open room';
   $('lbCodeHint').hidden=!host;$('lbCodeHint').textContent=editing?'Enter or Save to apply · Esc to cancel':net.down?'Tap to edit · Open room to try again':'Tap to edit';
 }
 const gridSvg=(R2,C2)=>{const z=Math.max(R2,C2);let l='';for(let c=0;c<=C2;c++)l+=`M${c} 0V${R2}`;for(let r=0;r<=R2;r++)l+=`M0 ${r}H${C2}`;
@@ -1484,7 +1508,8 @@ $('lbCustom').addEventListener('click',e=>{
   });
   cv.addEventListener('focus',codeUi);
   cv.addEventListener('input',codeUi);
-  cv.addEventListener('blur',()=>{if(!saveCode.busy)revert();});
+  cv.addEventListener('blur',e=>{if(!saveCode.busy&&e.relatedTarget!==sv)revert();}); // Tab onto Save keeps the draft
+  sv.addEventListener('blur',e=>{if(!saveCode.busy&&e.relatedTarget!==cv&&document.activeElement!==cv)revert();});
   sv.addEventListener('pointerdown',e=>e.preventDefault()); // tapping Save must not blur (and so revert) the field first
   $('codeBox').addEventListener('click',e=>{if(net.isHost&&e.target!==cv){cv.focus();const r=document.createRange();r.selectNodeContents(cv);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);}});
   sv.onclick=saveCode;
@@ -1497,13 +1522,15 @@ function saveCode(){
   const go=()=>{saveCode.busy=false;Snd.tick();cv.blur();host({code:v,same:v===net.code});}; // reopening under the code puts it in the address bar and the invite link
   if(net.conns.length&&!net.down){
     saveCode.busy=true; // the prompt takes focus: keep the typed code until they choose
-    ask('Change the room code?','Everyone in the room is disconnected and has to join again with the new code.','Change','Keep',go,()=>{saveCode.busy=false;cv.textContent=net.code||'';codeUi();});
+    const keep=()=>{saveCode.busy=false;cv.textContent=net.code||'';codeUi();};
+    ask('Change the room code?','Everyone in the room is disconnected and has to join again with the new code.','Change','Keep',go,keep,keep); // Escape = Keep
   }else go();
 }
 function lobbyNote(t,ms=3500){ // a short message in the lobby that wins over the usual status line, live or not
   net.note={t,until:Date.now()+ms};renderLobby();clearTimeout(lobbyNote.tm);lobbyNote.tm=setTimeout(()=>{if(lobbyVisible())renderLobby();},ms+50);
 }
 function enterLobby(){ // back to a clean waiting room: fresh empty board behind it, nothing carried over
+  clearTimeout(tipHold);tipHold=0;
   session++;aiTok++;clearTimeout(cpuTimer);busy=false;
   net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.opt=null;net.againReq=false;
   net.started=false;net.on=false;net.reconn=false;
@@ -1521,6 +1548,9 @@ function lobbyBroadcast(){ // the host's room, as everyone sees it
     ...st.cpus.map((x,k)=>({n:'Bot '+(k+1),c:x.col,k:'c',l:x.lvl}))];
   net.lob={seats,h,R:net.R,C:net.C,g:st.grid};
   send(Object.assign({t:'lobby'},net.lob));renderLobby();
+}
+function roomRefresh(){ // signalling status changed: re-send the lobby only while it's the lobby; a running game is left alone (the peers are still connected)
+  if(net.started)showStatus();else lobbyBroadcast();
 }
 function renumber(){
   net.names=[myName(),...net.conns.map(c=>c.name||'')];
@@ -1614,6 +1644,7 @@ function hostSeat(code){ // the host's side of the lobby, with or without a runn
   lob.mode='online';
   const st=setups.online;fixOnlineCols(st);saveSetups();[net.R,net.C]=gridDims(st);
   Object.assign(net,{isHost:true,me:0,code,names:[myName()]});
+  net.relay=frozenRelay();inv=null;relayNote.shown=0; // frozen for this room: later edits apply when it reopens
 }
 function hostDown(msg){ // stop the room but stay in the lobby, ready to start it again
   const code=net.code;
@@ -1632,12 +1663,12 @@ async function host(o={}){
   showLobby();lobbyBroadcast(); // the lobby opens right away; the light turns on when the room is reachable
   const gen=netGen,[opts]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return; // old peer closed first
   const p=new Peer('crx-'+code,opts);net.peer=p;
-  p.on('open',()=>{if(gen!==netGen)return;net.boot=false;net.sigLost=0;setRoom(code);netMsg('');lobbyBroadcast();});
+  p.on('open',()=>{if(gen!==netGen)return;net.boot=false;net.sigLost=0;setRoom(code);netMsg('');roomRefresh();}); // also fires after a reconnect
   p.on('disconnected',()=>{ // lost the signalling server: players already here stay connected, but nobody new can join. Reconnect quietly, with backoff.
     if(gen!==netGen||p.destroyed)return;
-    const k=net.sigLost=(net.sigLost||0)+1;lobbyBroadcast();
-    if(k>6){hostDown('Lost the connection to the room server. Press Open room to try again.');return;}
-    setTimeout(()=>{if(gen===netGen&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},Math.min(8000,500*2**(k-1)));
+    const k=net.sigLost=(net.sigLost||0)+1;roomRefresh();
+    if(k>6&&!net.started){hostDown('Lost the connection to the room server. Press Open room to try again.');return;} // mid-game: players are still linked, keep playing and keep retrying
+    const b=window.CR_SIG_MS||500;setTimeout(()=>{if(gen===netGen&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},Math.min(16*b,b*2**(k-1)));
   });
   p.on('connection',c=>{
     c.on('open',()=>{
@@ -1745,8 +1776,9 @@ function guestClosed(c){
   if(!net.started){if(lobbyVisible())hostLeft('Host closed the room');else netMsg('Host closed the room.');return;}
   if(!net.reconn){net.reconn=true;rsince=Date.now();}
   showStatus();
-  setTimeout(attempt,rtries?2000:0);
+  later(attempt,rtries?2000:0);
 }
+function later(f,ms){const gen=netGen;setTimeout(()=>{if(gen===netGen)f();},ms);} // dropped if the session changed meanwhile
 async function attempt(){
   if(!net.started||net.conn||!net.reconn)return;
   if(Date.now()-rsince>(window.CR_AWAY_MS||15000)){hostLeft('Host disconnected');return;}
@@ -1757,10 +1789,11 @@ async function attempt(){
   if(gen!==netGen||!net.started||net.conn||!net.reconn)return;
   const p=new Peer(opts);net.peer=p;
   p.on('open',()=>{
+    if(gen!==netGen||net.peer!==p||net.conn)return;
     const c=p.connect('crx-'+net.code,{reliable:true});net.conn=c;wireGuest(c);
-    setTimeout(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close();}catch(e){}attempt();}},7000);
+    later(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close();}catch(e){}attempt();}},7000);
   });
-  p.on('error',()=>{try{p.destroy();}catch(e){}setTimeout(attempt,2000);});
+  p.on('error',()=>{if(gen!==netGen||net.peer!==p)return;try{p.destroy();}catch(e){}later(attempt,2000);});
 }
 let lastJoin='';
 const SIGNAL_ERR=['network','server-error','socket-error','socket-closed','disconnected','browser-incompatible'];
@@ -1776,17 +1809,24 @@ document.addEventListener('click',e=>{
   if(e.target.id==='bRetry'&&lastJoin){Snd.tick();join(lastJoin);}
   if(e.target.id==='bRePw'&&lastJoin){const st=store.get('cr-relaypw',{})||{};delete st[relayKey(inv)];store.set('cr-relaypw',st);invPw=null;invAsked=false;join(lastJoin);}
 });
+join.tok=0;
 async function join(code){
   code=sane(code);
   if(code.length<3){netMsg('Enter the room code.');return;}
   lastJoin=code;
-  if(inv&&!invAsked){invAsked=true;invPw=await askRelayPw();} // the invite names a relay: ask for its password once (Skip = try without)
+  inv=invLink&&(!invLink.code||invLink.code===code)?invLink:null;
+  const tok=++join.tok;
+  if(inv&&!invAsked){
+    const v=await askRelayPw();
+    if(v===null||tok!==join.tok){if(tok===join.tok)netMsg('');return;} // cancelled, or the player went elsewhere meanwhile
+    invAsked=true;invPw=v;
+  } // the invite names a relay: ask for its password once (Skip = try without)
   netReset();lob.mode='online';
   if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
   netMsg('Connecting…');
   const gen=netGen,opts=await iceOpts();if(gen!==netGen)return;
   const p=new Peer(opts);net.peer=p;setRoom(code);
-  p.on('open',()=>{const c=p.connect('crx-'+code,{reliable:true});net.conn=c;wireGuest(c);watchConn(c);});
+  p.on('open',()=>{if(gen!==netGen||net.peer!==p)return;const c=p.connect('crx-'+code,{reliable:true});net.conn=c;wireGuest(c);watchConn(c);});
   p.on('error',e=>{if(net.started||gen!==netGen)return;joinFail(e.type==='peer-unavailable'?'notfound':SIGNAL_ERR.includes(e.type)?'server':e.type,code);});
 }
 
@@ -1828,7 +1868,8 @@ $('custom').addEventListener('click',e=>{
   cfg[k]=Math.min(lim[1],Math.max(lim[0],cfg[k]+ +b.dataset.d));menuSync();
 });
 const syncSpeed=seg('sSpeed',()=>settings.speed,v=>{settings.speed=+v;applySettings();});
-seg('sRings',()=>settings.rings,v=>{settings.rings=v;applySettings();if(S)draw();});
+seg('sRings',()=>settings.rings,v=>{settings.rings=v;applySettings();if(S)draw();
+  if(net.on||net.lob)toast(net.isHost?'Online: applies from the next game':'Online, the host decides heat glow',2400);});
 const syncLook=seg('sLook',()=>settings.look,v=>{settings.look=v;applySettings();});
 function applySettings(){
   const h=document.documentElement;
@@ -1850,8 +1891,18 @@ $('tThink').onclick=()=>{settings.think=!settings.think;applySettings();};
 $('rVol').oninput=e=>{settings.vol=e.target.value/100;applySettings();};
 $('rVol').onchange=()=>Snd.ping();
 $('tTurn').value=settings.turn||'';
-['RelayUrl','RelayUser','RelayPass'].forEach(k=>{const el=$('t'+k),key='relay'+k.slice(5);el.value=settings[key]||'';el.oninput=()=>{settings[key]=el.value.trim();saveSettings();};});
-$('bForgetRelay').onclick=()=>{store.set('cr-relaypw',{});invPw=null;invAsked=false;toast('Saved relay passwords forgotten');};
+['RelayUrl','RelayUser','RelayPass'].forEach(k=>{const el=$('t'+k),key='relay'+k.slice(5);el.value=settings[key]||'';el.oninput=()=>{settings[key]=el.value.trim();saveSettings();relayNote();};});
+function relayNote(){ // hosting: the open room keeps the relay it opened with
+  if(net.isHost&&net.code&&!relayNote.shown){relayNote.shown=1;toast('Relay changes apply when the room reopens',2600);}
+}
+$('bForgetRelay').onclick=()=>{ // wipes saved passwords (guest invites + your own relay); a room you're in keeps working until you leave
+  store.set('cr-relaypw',{});settings.relayPass='';$('tRelayPass').value='';
+  iceCache=null;
+  try{const raw=String(settings.turn||'').trim();if(raw[0]==='['||raw[0]==='{'){const out=stripIce(raw);settings.turn=out==='[]'?'':out;$('tTurn').value=settings.turn;}}catch(e){}
+  saveSettings();
+  if(!(net.conn||net.started||net.peer)){invPw=null;invAsked=false;}else invAsked=false; // asked again on the next join
+  toast('Saved relay passwords forgotten');
+};
 $('tTurn').oninput=e=>{settings.turn=e.target.value.trim();iceCache=null;saveSettings();};
 $('pname').value=settings.name;
 function shareName(){ // tell the room: on save, and (via hello/name) on joining. Returns what happened, for an honest message.
@@ -1908,13 +1959,13 @@ $('bStart').onclick=()=>{
   if(cfg.mode==='friends'&&cfg.where==='online'&&cfg.role==='host'){host();return;}
   netMsg('');openSetup(cfg.mode==='ai'?'ai':'local');
 };
-$('room').onclick=()=>{try{navigator.clipboard.writeText(inviteUrl());$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
+$('room').onclick=()=>copyInvite(okd=>{if(okd){$('room').textContent='Link copied';setTimeout(draw,1200);}});
 $('ccode').oninput=e=>{e.target.value=sane(e.target.value);};
 $('code').oninput=e=>{e.target.value=sane(e.target.value);};
-let askCb=null,askNoCb=null;
-function ask(t,b,yes,no,go,noGo){$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;askNoCb=noGo||null;open('ask');$('bAskNo').focus();}
-$('bAskNo').onclick=()=>{close('ask');const f=askNoCb;askNoCb=null;if(f)f();};
-$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;askNoCb=null;if(f)f();};
+let askCb=null,askNoCb=null,askEscCb=null;
+function ask(t,b,yes,no,go,noGo,esc){askEscCb=esc||null;$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;askNoCb=noGo||null;open('ask');$('bAskNo').focus();}
+$('bAskNo').onclick=()=>{close('ask');const f=askNoCb;askNoCb=null;askEscCb=null;if(f)f();};
+$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;askNoCb=null;askEscCb=null;if(f)f();};
 const inGame=()=>!S.over&&(net.on||S.moves>0);
 $('bRestart').onclick=()=>{
   if(net.on){if(net.isHost)ask('Back to lobby?','Everyone returns to the lobby and this game ends.','Back to lobby','Keep playing',backToLobby);return;}
@@ -1927,17 +1978,25 @@ $('bReady').onclick=()=>{
 };
 $('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal();else startOnline();};
 function toast(t,ms=1800){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>el.classList.remove('on'),ms);}
-$('bCopy').onclick=()=>{
+function copyByHand(url){ // clipboard blocked: show the link selected, ready for a long-press / Ctrl+C
+  if(!$('ask').classList.contains('hide')){toast('Couldn’t copy the link. Close this prompt and try again',3200);return;} // a late failure must not replace a prompt that is waiting for an answer (its buttons and the room-code draft depend on it)
+  ask('Copy this link','Clipboard access was blocked. The link below is selected: copy it by hand.','Done','Close',null,null);
+  const b=$('askB');b.innerHTML='';const i=document.createElement('input');i.type='text';i.readOnly=true;i.value=url;i.className='copyBox';i.setAttribute('aria-label','Invite link');
+  b.append('Clipboard access was blocked. Copy the link by hand:',i);setTimeout(()=>{i.focus();i.select();},0);
+}
+function copyInvite(cb){ // cb(true) once the link is really on the clipboard, cb(false) if not (the link is then shown to copy by hand)
   const url=inviteUrl();
   let done=false;
-  const ok=()=>{if(done)return;done=true;toast('Invite link copied');buzz(1);Snd.tick();};
+  const ok=()=>{if(done)return;done=true;toast('Invite link copied');buzz(1);Snd.tick();cb&&cb(true);};
   const legacy=()=>{try{const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const r=document.execCommand('copy');t.remove();return r;}catch(e){return false;}};
-  const bad=()=>{if(done)return;done=true;if(legacy()){toast('Invite link copied');return;}toast('Copy this link: '+url,5000);};
+  const bad=()=>{if(done)return;if(legacy()){ok();return;}done=true;copyByHand(url);cb&&cb(false);};
   try{navigator.clipboard.writeText(url).then(ok,bad);}catch(e){bad();}
   setTimeout(bad,1500); // a clipboard call that never settles still gets an answer
-};
+}
+$('bCopy').onclick=()=>copyInvite();
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
+  join.tok++;askRelayPw.cancel&&askRelayPw.cancel();
   cancelNav();netReset();lob.mode=null;applyCols(null);document.body.classList.remove('watch');session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
   ['win','set','log','lobby','ask'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
 };
@@ -1949,8 +2008,9 @@ $('bMenu2').onclick=toMenu;$('bLeave').onclick=toMenu;
 $('bJoin').onclick=()=>join($('code').value);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
+  if(!$('relayAsk').classList.contains('hide')){askRelayPw.cancel&&askRelayPw.cancel();return;}
   const top=['ask','set','log'].find(id=>!$(id).classList.contains('hide')); // only the topmost layer closes
-  if(top==='ask'){askCb=null;askNoCb=null;close('ask');}else if(top==='set')closeSettings();else if(top)close(top);
+  if(top==='ask'){const f=askEscCb;askCb=null;askNoCb=null;askEscCb=null;close('ask');if(f)f();} /* dismiss; a prompt can name its own cleanup */ else if(top==='set')closeSettings();else if(top)close(top);
 });
 
 /* ================= atomic menu ================= */
@@ -2237,7 +2297,7 @@ applySettings();applyMenuFace(false);menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={botDelay,openSetup,humanMove,openSettings,forceDraw:()=>{keys.fill(-1);draw();},get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
+window.CR={iceOpts,botDelay,openSetup,humanMove,openSettings,forceDraw:()=>{keys.fill(-1);draw();},get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
 })();
 </script>
 </body>

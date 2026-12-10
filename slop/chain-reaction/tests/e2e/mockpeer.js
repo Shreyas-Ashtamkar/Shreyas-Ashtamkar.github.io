@@ -26,10 +26,11 @@
     constructor(id,opts){
       if(typeof id==='object'){opts=id;id=null;}
       window.__ice=opts;
+      if(window.__sigFail){this.h={};this.destroyed=false;setTimeout(()=>this.emit('error',{type:'server-error'}),60);this.sig={close(){}};return;}
       this.id=id||'g'+Math.random().toString(36).slice(2,8);this.h={};this.destroyed=false;this.disconnected=false;
       this.sig=bc('peer:'+this.id);
       this.sig.onmessage=e=>{const d=e.data;
-        if(d.k==='conn'){const c=new Conn(this,d.cid,'host');bc('ack:'+d.cid).postMessage({ok:1});this.emit('connection',c);}};
+        if(d.k==='conn'){if(this.disconnected)return;const c=new Conn(this,d.cid,'host');bc('ack:'+d.cid).postMessage({ok:1});this.emit('connection',c);}};
       this.taken=false;
       if(id){const q=bc('who:'+id);q.onmessage=e=>{if(e.data==='here'){this.taken=true;}};q.postMessage('who');
         this.reg=bc('who:'+id);this.reg.onmessage=e=>{if(e.data==='who'&&!this.taken&&!this.destroyed)this.reg.postMessage('here');};}
@@ -45,6 +46,8 @@
       setTimeout(()=>{if(!got&&!this.destroyed)this.emit('error',{type:'peer-unavailable'});},900);
       return c;
     }
+    disconnect(){if(this.destroyed||this.disconnected)return;this.disconnected=true;setTimeout(()=>this.emit('disconnected',this.id),10);} // signalling lost; data channels stay up
+    reconnect(){if(this.destroyed||!this.disconnected)return;if(window.__sigDown){setTimeout(()=>this.emit('disconnected',this.id),60);return;}this.disconnected=false;setTimeout(()=>this.emit('open',this.id),60);}
     destroy(){if(this.destroyed)return;this.destroyed=true;this.open=false;this.sig.close();try{this.reg&&this.reg.close();}catch(e){}setTimeout(()=>this.emit('close'),10);}
   }
   window.Peer=Peer;

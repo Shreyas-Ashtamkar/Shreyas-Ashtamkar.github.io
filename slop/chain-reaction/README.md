@@ -22,6 +22,7 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
   - **Bots think like people**: every bot turn (any mode, online too) waits a random 0.5–2 s about 7 times in 10 and 2–3 s otherwise, never tied to how busy the board is.
   - Setups are remembered between visits (`cr-setup` in localStorage).
 - Room code goes in the URL (`#CODE`); refreshing a guest tab rejoins its seat. Hosts may pick a custom 3–10 char code (A–Z, 0–9); it fails if the code is already taken on the PeerJS broker.
+- **Room code**: shown in a box with a pencil (host) and a copy-link icon ("Invite link copied" toast). Edit it, then **Save** to reopen the room under the new code (address bar and invite follow); leaving the field or Esc reverts. If the host loses the signalling server, it reconnects by itself ("Reconnecting to the room server…"); players already in stay connected.
 - **Lobby ("Reactor")**: a status light shows the room starting (amber), live or offline. Next to the title the host has two icons: **stop/start** (■ while the room is open, ▶ when it is stopped) and **restart**. The room code is shown big; the host can retype it (letters/digits, 3–10) and restart, or press Enter, to reopen under that code (restart lights up when the code was edited). The host's room options live here as dials (Friends, CPU, CPU level, Grid); changing one resets everyone's Ready. Guests see the same dials read-only. Everyone can edit their name in the lobby.
 - **Starting online**: guests get a Ready toggle and never see Start. The host's **Start** stays disabled until at least one guest has joined and every guest is Ready; nothing auto-starts. A new joiner, a CPU/grid change or an un-ready disables Start again. A 5th person is told the room is full.
 - When a game ends, **Back to lobby** (any player) returns everyone to a clean lobby: empty board, ready flags reset, first move rotates to the next seat.
@@ -38,9 +39,16 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
 
 ## Connectivity (Wi-Fi vs mobile data)
 - Direct peer-to-peer fails on many Wi-Fi networks (client isolation, strict NAT); mobile data usually works. The fix is a TURN relay.
-- Settings → **Online relay**: paste a TURN credentials URL (e.g. a free Metered/Open Relay `…/api/v1/turn/credentials?apiKey=…`) or an ICE-servers JSON array. Do it on both devices. Without it the game uses public STUN only and says so when a connection stalls.
+- Settings → **Online relay**: a TURN server, username and password (e.g. `turn:relay.example.com:3478`). When the host has one, **Copy invite link** adds `?relay=…&user=…` before `#CODE` (never the password). A guest opening that link is asked for the relay password before connecting (or can **Skip** to try without); it is remembered on that device, and *Forget saved relay passwords* clears it. A TURN API URL or ICE-servers JSON still works under *Advanced*, but is not shared in invites. The relay stays optional.
 - Console alternative: `localStorage.setItem('cr-ice', JSON.stringify([{urls:'turn:HOST:PORT', username:'USER', credential:'PASS'}]))`
 
 ## Tests
 - Engine/AI: `node slop/chain-reaction/tests/engine.test.js`
 - End-to-end (Playwright, mock PeerJS, offline): `slop/chain-reaction/tests/e2e/run.sh` — covers the atomic menu (`atom.py`), classic menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.
+
+## Play aids
+- **Turn line**: "Your turn" when it's yours; anyone else (person or bot) "… is thinking"; Pass n Play shows whose turn it is. Until a player's first move, a tip says *Tap an empty cell or one you own*; a tap that does nothing explains why.
+- **Near-explosion rings** (Settings): Auto (on against bots, off online and in Pass n Play) / On / Off. Online, the host's *On* applies to everyone.
+- **Bot thinking** (Settings): on = human pace (0.5–3 s), off = bots move almost at once. Online, the host's switch decides.
+- Bot difficulty badges cycle Easy → Medium → Hard with *Tap to change difficulty* underneath.
+- **Join failures** say which problem it is (room not found / room server unreachable / host unreachable) and offer **Retry** with the same code.

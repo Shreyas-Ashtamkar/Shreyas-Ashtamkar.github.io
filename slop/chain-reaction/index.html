@@ -44,6 +44,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 [hidden]{display:none!important}
 #room{background:none;border:0;padding:2px 8px;font-size:11px;letter-spacing:.3em;color:var(--mut);cursor:pointer;text-transform:uppercase}
 #room b{color:var(--hi);font-weight:600}
+#tip{font-size:10px;letter-spacing:.12em;color:var(--mut);min-height:14px;margin-top:2px;text-align:center;transition:opacity .3s}
+#tip.warn{color:var(--hi)}
 #status{font-size:11px;letter-spacing:.2em;color:var(--cur);min-height:16px;margin-top:4px;text-transform:uppercase;text-align:center}
 #wrap{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #board{position:relative;display:grid;border-right:1px solid var(--cur);border-bottom:1px solid var(--cur);box-shadow:0 0 14px -3px var(--cur);transition:border-color .3s,box-shadow .3s}
@@ -81,8 +83,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--hi);outline-off
 #foot #bMenu{flex:0 0 100%;text-align:center;margin-top:2px}
 .cell.tap{background:color-mix(in srgb,var(--cur) 28%,transparent)}
 #foot button:hover:not(:disabled),button:hover{color:var(--hi);border-color:var(--hi)}
-input[type=text]{font:inherit;background:none;border:1px solid var(--line);color:var(--hi);padding:9px;text-align:center;letter-spacing:.3em;text-transform:uppercase;outline:none;width:100%}
-input[type=text]:focus{border-color:var(--hi)}
+input[type=text],input[type=password]{font:inherit;background:none;border:1px solid var(--line);color:var(--hi);padding:9px;text-align:center;letter-spacing:.3em;text-transform:uppercase;outline:none;width:100%}
+input[type=text]:focus,input[type=password]:focus{border-color:var(--hi)}
 input[type=range]{width:100%;accent-color:var(--cur)}
 .overlay{position:fixed;inset:0;background:var(--bg);display:flex;z-index:10;padding:16px;overflow:auto}
 #win,#set,#log,#ask{background:color-mix(in srgb,var(--bg) 90%,transparent)}
@@ -126,10 +128,18 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #lbCode{display:flex;flex-direction:column;align-items:center;gap:6px}
 #lbCode .codeRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 #lbCode .codeLab{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
-#lbCode b{display:inline-block;min-width:6ch;padding:8px 14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;text-transform:uppercase;text-align:center;outline:none;transition:border-color .2s,box-shadow .2s}
-#lbCode b[contenteditable]{cursor:text}
-#lbCode b[contenteditable]:hover{border-color:color-mix(in srgb,var(--ac) 60%,var(--line))}
-#lbCode b[contenteditable]:focus{border-color:var(--ac);box-shadow:0 0 14px -4px var(--ac)}
+#lbCode .codeBox{display:inline-flex;align-items:center;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);transition:border-color .2s,box-shadow .2s}
+#lbCode b{display:inline-block;min-width:6ch;padding:8px 6px 8px 14px;color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;text-transform:uppercase;text-align:center;outline:none}
+#lbCode .pen{width:16px;height:16px;margin-right:10px;fill:none;stroke:var(--mut);stroke-width:1.6;stroke-linejoin:round;cursor:text;display:none}
+#lbCode .codeBox.ed .pen{display:block}#lbCode .codeBox.ed{cursor:text}
+#lbCode .codeBox.ed:hover{border-color:color-mix(in srgb,var(--ac) 60%,var(--line))}#lbCode .codeBox.ed:hover .pen{stroke:var(--hi)}
+#lbCode .codeBox:focus-within{border-color:var(--ac);box-shadow:0 0 14px -4px var(--ac)}#lbCode .codeBox:focus-within .pen{display:none}
+#lbCode .codeBox:not(.ed) b{padding-right:14px}
+#bCopy{width:42px;height:42px}
+#toast{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));translate:-50% 20px;z-index:20;padding:10px 16px;border:1px solid var(--ac,var(--line));background:var(--bg);color:var(--hi);font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .25s,translate .25s}
+#toast.on{opacity:1;translate:-50% 0}
+.lvlHint{display:block;font-size:9px;letter-spacing:.15em;color:var(--mut);text-transform:uppercase;margin-top:3px;text-align:center}
+.seat .lvlw{flex:none;display:flex;flex-direction:column;align-items:center}
 #bCodeSave{padding:8px 14px;letter-spacing:.2em}
 #lbCodeHint{font-size:9px;letter-spacing:.25em;color:var(--mut);text-transform:uppercase}
 #lbRods{gap:40px 18px;padding-bottom:30px}
@@ -159,6 +169,8 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .lbAdd{display:flex;gap:8px}.lbAdd button{flex:1;letter-spacing:.2em;font-size:11px;text-transform:uppercase}
 .lbAdd button:disabled{opacity:.35;cursor:default}
 #win.auto button{display:none}
+.cell .near{position:absolute;inset:9%;border-radius:50%;border:1.5px solid var(--rc);opacity:.55;box-shadow:0 0 10px -3px var(--rc);pointer-events:none;animation:nearp 2.2s ease-in-out infinite}
+@keyframes nearp{50%{opacity:.25}}
 body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 #lbStats{display:flex;flex-direction:column;gap:10px;text-align:left;font-size:12px;letter-spacing:.08em}
 #lbStats h3{margin:4px 0 0;font-size:10px;font-weight:400;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
@@ -179,7 +191,11 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 .seat.rd{border-color:var(--pc,var(--hi))}.seat.rd .st{color:var(--hi)}
 .seat.empty{opacity:.45;border-style:dashed}
 #lbMsg{min-height:16px}
-#tTurn{text-transform:none;letter-spacing:0;font-size:11px;text-align:left}
+#tTurn,#tRelayUrl,#tRelayUser,#tRelayPass,#raPw{text-transform:none;letter-spacing:0;font-size:12px;text-align:left}
+.row.relay{display:flex;flex-direction:column;gap:6px}.row.relay p{margin:0;font-size:10px;color:var(--mut);letter-spacing:.05em;line-height:1.5}
+.row.relay details summary{font-size:10px;color:var(--mut);letter-spacing:.1em;cursor:pointer;padding:4px 0}
+#bForgetRelay{font-size:10px;letter-spacing:.15em;padding:6px;color:var(--mut)}
+#netmsg .retry{margin:8px 4px 0;padding:6px 12px;font-size:10px;letter-spacing:.2em}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 /* ---- atomic menu (default face of #menu; the classic card is the other face) ---- */
 #menu{--tx:color-mix(in srgb,var(--fg) 75%,var(--bg));flex-direction:column;padding-bottom:4px}
@@ -219,6 +235,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 .atom.mode.sel .mi{animation-duration:1.6s;stroke-width:1.8}
 @keyframes hum{0%,100%{translate:0 0;rotate:0deg}20%{translate:.6px -.5px;rotate:-1.2deg}45%{translate:-.5px .6px;rotate:1deg}70%{translate:.5px .4px;rotate:-.6deg}} /* a slow vibrate, never a spin */
 #core{pointer-events:none}
+.rules{max-width:34em;margin:0 auto;padding:0 18px;font-size:11px;line-height:1.6;letter-spacing:.06em;color:var(--mut);text-align:center}
 @media (max-width:560px){#atomm{padding-top:72px}} /* keep the title clear of the corner gear */
 #atRole .cap{font-size:10px}
 #atRole[data-k=bots] .cap{top:auto;bottom:100%;margin:0 0 8px} /* the Bots branch grows upward: labels go on top, clear of the Bots label */
@@ -285,6 +302,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 @keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
 @keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
 @media (prefers-reduced-motion:reduce){#reactor{transition:none}}
+@media (prefers-reduced-motion:reduce){.cell .near{animation:none}}
 @media (prefers-reduced-motion:reduce){#lbLed,#atomm .atom.mode .mi,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -293,6 +311,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 <div id="app">
   <div id="bar"></div>
   <div id="status"></div>
+  <div id="tip" aria-live="polite"></div>
   <button id="room" type="button" hidden aria-label="Copy invite link"></button>
   <div id="wrap"><div id="board" role="group" aria-label="Game board. Arrow keys move, Enter places an orb."></div></div>
   <div id="reacts" role="group" aria-label="Reactions"></div>
@@ -325,6 +344,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
       <div class="fld" id="fCode"><span>Room code</span><div class="jrow"><div id="fCodeIn"></div><button type="button" id="bJoinAt" class="pri" disabled>Join</button></div></div>
     </div></div>
     <p id="atHint" aria-live="polite"></p>
+    <p class="rules">Add orbs to empty cells or your own; a full cell bursts into its neighbours and takes them over; the last colour left wins.</p>
     <div class="at-fields">
       <div class="fld" id="fName"><span>Your name</span></div>
       <div class="fld" id="fCcode"><span>Custom room code · optional</span></div>
@@ -337,7 +357,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
   <button type="button" id="tClassic" class="mtog" role="switch" aria-checked="false"><span class="sw"></span>Classic menu</button>
   <div class="card" id="mClassic">
     <h2>Chain Reaction</h2>
-    <p>Place orbs in empty or your own cells. A cell explodes at critical mass and captures its neighbours. Eliminate every other player.</p>
+    <p class="rules">Add orbs to empty cells or your own; a full cell bursts into its neighbours and takes them over; the last colour left wins.</p>
     <div class="row"><label>Play with</label><div class="seg" id="sMode"><button data-v="friends">Friends</button><button data-v="ai">Bots</button></div></div>
     <div class="row" id="rowLvl" hidden><label>AI level</label><div class="seg" id="sL"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
     <div class="row" id="rowWhere" hidden><label>How</label><div class="seg" id="sWhere"><button data-v="online">Online</button><button data-v="local">Pass n Play</button></div></div>
@@ -370,7 +390,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
       <span class="lbIcons"><button type="button" class="ico" id="bLbSet" aria-label="Settings" title="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.2"/></svg></button></span>
     </div>
     <div id="lbCode">
-      <div class="codeRow"><span class="codeLab">Room code</span><b id="lbCodeV" spellcheck="false"></b><button type="button" id="bCodeSave" class="pri" hidden>Save</button></div>
+      <div class="codeRow"><span class="codeLab">Room code</span><span class="codeBox" id="codeBox"><b id="lbCodeV" spellcheck="false"></b><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><button type="button" class="ico" id="bCopy" aria-label="Copy invite link" title="Copy invite link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg></button><button type="button" id="bCodeSave" class="pri" hidden>Save</button></div>
       <small id="lbCodeHint">Tap to edit</small>
     </div>
     <div class="lbGrid">
@@ -385,7 +405,6 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
     <p id="lbMsg" aria-live="polite"></p>
     <button class="pri" id="bGo" hidden>Start</button>
     <button class="pri" id="bReady" aria-pressed="false" hidden>I’m ready</button>
-    <button id="bCopy">Copy invite link</button>
     <div id="lbStats" hidden></div>
     <button id="bLeave">Leave</button>
   </div>
@@ -409,6 +428,16 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
   </div>
 </div>
 
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="relayAsk" class="overlay hide" role="dialog" aria-label="Relay password">
+  <div class="card">
+    <h2>Relay password</h2>
+    <p>This invite connects through the host’s relay <b id="raSrv"></b>. Enter the password the host gave you. It is saved on this device.</p>
+    <input type="password" id="raPw" placeholder="Relay password" autocomplete="off" aria-label="Relay password">
+    <button class="pri" id="bRaGo">Connect</button>
+    <button id="bRaSkip">Skip the relay</button>
+  </div>
+</div>
 <div id="set" class="overlay hide" role="dialog" aria-label="Settings">
   <div class="card">
     <div class="lbHead"><h2>Settings</h2><button type="button" class="ico" id="bSetX" aria-label="Close settings" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
@@ -418,8 +447,16 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
     <div class="row"><label>Vibration</label><button id="tHaptics" aria-pressed="true">On</button></div>
     <div class="row"><label>Animation speed</label><div class="seg" id="sSpeed"><button data-v="1.6">Slow</button><button data-v="1">Normal</button><button data-v="0.6">Fast</button></div></div>
     <div class="row"><label>Look</label><div class="seg" id="sLook"><button data-v="neon">Neon</button><button data-v="light">Light</button></div></div>
+    <div class="row"><label>Bot thinking · bots pause like a person (0.5–3 s)</label><button id="tThink" aria-pressed="true">On</button></div>
+    <div class="row"><label>Near-explosion rings · Auto: on against bots</label><div class="seg" id="sRings"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="row"><label>Colour-blind shapes</label><button id="tShapes" aria-pressed="false">Off</button></div>
-    <div class="row"><label>Online relay (optional)</label><input type="text" id="tTurn" placeholder="TURN API URL or ICE servers JSON" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Online relay"><p>Friends can’t connect on Wi-Fi? A relay (TURN server) fixes strict networks. Paste its credentials URL or JSON here, on both devices.</p></div>
+    <div class="row relay"><label>Online relay (optional) · TURN server</label>
+      <input type="text" id="tRelayUrl" placeholder="turn:relay.example.com:3478" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Relay server">
+      <div class="nmrow"><input type="text" id="tRelayUser" placeholder="Username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Relay username"><input type="password" id="tRelayPass" placeholder="Password" autocomplete="off" aria-label="Relay password"></div>
+      <p>Invite links you copy carry the server and username. Give friends the password yourself; they type it once.</p>
+      <details><summary>Advanced · TURN API URL or ICE JSON (not shared in invites)</summary><input type="text" id="tTurn" placeholder="TURN API URL or ICE servers JSON" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Advanced relay"></details>
+      <button type="button" id="bForgetRelay">Forget saved relay passwords</button>
+    </div>
     <button id="bLog">Move log</button>
     <button class="pri" id="bSetDone">Done</button>
   </div>
@@ -608,7 +645,7 @@ const PRESETS={s:[8,5],m:[9,6],l:[11,7]}; // [rows, cols]
 const REACTS=['👍','😂','😮','🔥','GG'];
 const cfg={branch:null,n:2,cpu:1,level:'medium',grid:'m',cols:6,rows:9,mode:null,where:null,role:null,lvl:false,ai:0,fr:1};
 const saved=store.get('cr-settings',null);
-const settings=Object.assign({sound:true,vol:.7,haptics:true,speed:1,look:'neon',shapes:false,name:'',turn:'',menu:'atom'},saved||{});
+const settings=Object.assign({sound:true,vol:.7,haptics:true,speed:1,look:'neon',shapes:false,name:'',turn:'',menu:'atom',think:true,rings:'auto',relayUrl:'',relayUser:'',relayPass:''},saved||{});
 if(!saved&&matchMedia('(prefers-reduced-motion: reduce)').matches)settings.speed=.6;
 const saveSettings=()=>store.set('cr-settings',settings);
 const dims=()=>cfg.grid==='x'?[cfg.rows,cfg.cols]:PRESETS[cfg.grid];
@@ -728,7 +765,7 @@ function aiPick(level){
   if(!w)return Promise.resolve().then(local);
   return new Promise(res=>{const id=++aiId;aiPend.set(id,m=>res(m==null?local():m));w.postMessage({id,level,budget,state:st});});
 }
-const botDelay=(r=Math.random)=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:(r()<.7?500+r()*1500:2000+r()*1000); // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
+const botDelay=(r=Math.random)=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:!settings.think?250:(r()<.7?500+r()*1500:2000+r()*1000); // Bot thinking off: they move almost at once. Online the host runs the bots, so the host's switch decides. // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
 function maybeCpu(){
   if(S.over||!isCpu(S.cur)||busy)return;
   const my=session,tok=++aiTok;
@@ -777,7 +814,7 @@ function draw(){
   for(let i=0;i<g.N;i++){
     const n=S.cnt[i],o=S.own[i];
     if(n&&n===g.cap[i]-1)loaded++;
-    const key=o*16+n;
+    const key=o*16+n+(ringsOn()?1000:0);
     if(key===keys[i])continue;
     keys[i]=key;
     const el=cells[i];
@@ -786,7 +823,7 @@ function draw(){
     const hot=n>=g.cap[i]-1,rn=Math.random;
     // per-atom randomness: spin direction/speed/phase and vibration speed/phase; only hot (one step from bursting) atoms vibrate and spin faster
     const mv=`--pc:var(--p${o});--sd:${(hot?1.3+rn()*.7:6+rn()*3).toFixed(2)}s;--sr:${rn()<.5?'reverse':'normal'};--sp:-${(rn()*8).toFixed(2)}s;--vd:${(.15+rn()*.12).toFixed(2)}s;--vp:-${(rn()*.3).toFixed(2)}s;--va:3.5`;
-    el.innerHTML=`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
+    el.innerHTML=(hot&&ringsOn()?`<i class="near" style="--rc:var(--p${o})" aria-hidden="true"></i>`:'')+`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
       pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
     el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}`);
   }
@@ -811,12 +848,28 @@ function showStatus(){
   let t='';
   if(!S.over){
     if(net.on&&net.away!=null)t=`Waiting for ${pname(net.away)} to reconnect…`;
-    else if(net.on)t=S.cur===net.me?'Your turn':`${pname(S.cur)}'s turn`;
-    else if(isCpu(S.cur))t=`${pname(S.cur)} is thinking…`;
-    else t=`${pname(S.cur)}'s turn · move ${S.moves+1}`;
+    else if(myTurn())t='Your turn';
+    else if(net.on||isCpu(S.cur))t=`${pname(S.cur)} is thinking…`; // anyone else, person or bot, is 'thinking'
+    else t=`${pname(S.cur)}’s turn`; // Pass n Play: everyone is on this device
   }
   if(net.reconn)t='Reconnecting…';
   $('status').textContent=t;
+  if(!tipHold){ // first-move guidance until this player has placed an orb
+    const show=!S.over&&localHuman()&&!S.moved[S.cur];
+    $('tip').textContent=show?'Tap an empty cell or one you own':'';$('tip').classList.remove('warn');
+  }
+}
+function ringsOn(){ // Auto: on against bots, off online and in Pass n Play. Online, the host's choice holds for everyone.
+  if(net.on)return !!net.rings;
+  return settings.rings==='on'||(settings.rings==='auto'&&(G.mode==='ai'||G.mode==='watch'));
+}
+const myTurn=()=>net.on?S.cur===net.me:(G.mode==='ai'&&S.cur===0);
+const localHuman=()=>net.on?S.cur===net.me:!isCpu(S.cur);
+let tipHold=0;
+function badTap(i){ // say why a tap did nothing
+  const o=S.own[i],t=o>=0&&o!==S.cur?`That cell is ${pname(o)}’s. Tap an empty cell or one of yours.`:'Tap an empty cell or one of yours.';
+  $('tip').textContent=t;$('tip').classList.add('warn');announce(t);
+  clearTimeout(tipHold);tipHold=setTimeout(()=>{tipHold=0;showStatus();},2400);
 }
 const announce=m=>{$('live').textContent=m;};
 function announceTurn(){announce(net.on?(S.cur===net.me?'Your turn':`${pname(S.cur)}'s turn`):`${pname(S.cur)}'s turn`);}
@@ -880,7 +933,7 @@ async function play(i){
 }
 function humanMove(i){
   if(busy||S.over||isCpu(S.cur))return;
-  if(!Engine.legal(S,i)){Snd.bad();return;}
+  if(!Engine.legal(S,i)){Snd.bad();if(localHuman())badTap(i);return;}
   if(net.on){
     if(S.cur!==net.me)return;
     if(!net.isHost){ // optimistic: play our own move now and tell the host. The host's numbered event is only the ack; a mismatch, a rejection or silence rolls us back to its snapshot.
@@ -973,10 +1026,32 @@ $('board').addEventListener('keydown',e=>{
 
 /* ================= online (WebRTC via PeerJS; the host is the single source of truth) ================= */
 const STUN=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'stun:stun.cloudflare.com:3478'}];
-const HELP='Can’t reach the host directly. Strict Wi-Fi often blocks this. Try mobile data, or add a relay in Settings → Online relay.';
 let iceCache=null,netGen=0;
+/* relay: the host's own TURN fields, an invite's relay (server + user from the link, password typed by the guest), and the advanced box */
+const turnUrl=u=>{u=String(u||'').trim();return !u?'':/^turns?:/i.test(u)?u:'turn:'+u;};
+const myRelay=()=>settings.relayUrl?{url:turnUrl(settings.relayUrl),user:settings.relayUser||''}:null;
+const inv=(()=>{try{const q=new URLSearchParams(location.search),u=turnUrl(q.get('relay'));return u?{url:u,user:q.get('user')||''}:null;}catch(e){return null;}})();
+const relayKey=r=>r.url+'|'+r.user;
+const savedPw=r=>(store.get('cr-relaypw',{})||{})[relayKey(r)];
+let invPw=inv?savedPw(inv)??null:null,invAsked=invPw!=null; // the guest's answer for this invite: a password, or '' for Skip
+function inviteUrl(){ // the room link; with a relay, the server and username ride along (never the password)
+  const r=net.isHost?myRelay():(inv&&invPw?inv:null);
+  const q=r?`?relay=${encodeURIComponent(r.url)}${r.user?'&user='+encodeURIComponent(r.user):''}`:'';
+  return location.origin+location.pathname+q+'#'+net.code;
+}
+function askRelayPw(){ // shown once per relay invite, before the guest connects
+  return new Promise(res=>{
+    $('raSrv').textContent=inv.url+(inv.user?' · '+inv.user:'');$('raPw').value='';open('relayAsk');setTimeout(()=>$('raPw').focus(),0);
+    const done=v=>{close('relayAsk');$('bRaGo').onclick=$('bRaSkip').onclick=$('raPw').onkeydown=null;res(v);};
+    $('bRaGo').onclick=()=>{const v=$('raPw').value;if(!v){nudge($('raPw'));return;}const st=store.get('cr-relaypw',{})||{};st[relayKey(inv)]=v;store.set('cr-relaypw',st);done(v);};
+    $('bRaSkip').onclick=()=>done('');
+    $('raPw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('bRaGo').onclick();}};
+  });
+}
 async function iceOpts(){
   const list=[...STUN,...store.get('cr-ice',[])],raw=String(settings.turn||'').trim();
+  const mine=myRelay();if(mine)list.push({urls:mine.url,username:mine.user,credential:settings.relayPass||''});
+  if(inv&&invPw)list.push({urls:inv.url,username:inv.user,credential:invPw});
   if(raw){
     try{
       if(!iceCache||iceCache.raw!==raw){
@@ -1119,7 +1194,7 @@ function loadState(m){
   R=m.R;C=m.C;NP=m.n;
   saveSess();
   if(rebuild){buildBoard();buildChips();}
-  if(Array.isArray(m.cols))net.cols=cleanCols(m.cols,m.n);applyCols(net.cols);
+  if(Array.isArray(m.cols))net.cols=cleanCols(m.cols,m.n);applyCols(net.cols);net.rings=!!m.rings;
   S=Engine.unpack(m.s);keys.length=0;net.seen=Math.max(net.seen,S.moves);
   document.body.classList.add('online');applySettings();
   ['menu','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
@@ -1220,7 +1295,7 @@ function renderLobby(){
   const lb=$('lobby');lb.classList.toggle('local',local);lb.classList.toggle('down',down);lb.classList.toggle('boot',boot);lb.classList.toggle('live',!local&&!down&&!boot);
   $('lbTitle').textContent=local?LTITLE[lob.mode]:'Reactor';
   $('lobby').setAttribute('aria-label',local?$('lbTitle').textContent+' setup':'Lobby');
-  $('lbLed').hidden=local;$('lbCode').hidden=local;$('bCopy').hidden=local;
+  $('lbLed').hidden=local;$('lbCode').hidden=local;
   $('bLeave').textContent=local?'Back':'Leave';
   if(!local){
     const cv=$('lbCodeV');
@@ -1229,7 +1304,7 @@ function renderLobby(){
     if(!editing)cv.textContent=net.code||''; // an edit lives only while the field is focused: save it, or it reverts
     cv.setAttribute('aria-label',host?'Room code, editable. Save to reopen the room under a new code.':'Room code');
     codeUi();
-    $('bCopy').disabled=down||boot;
+    $('bCopy').disabled=down||boot;$('codeBox').classList.toggle('ed',host);
   }
   let rows=[],grid=null,canH=false,canC=false,showH=false,showC=false;
   if(local){
@@ -1263,7 +1338,7 @@ function renderLobby(){
     const gs=L.seats.slice(1,L.h),wait=gs.filter(x=>!x.r).length,ok=gs.length>0&&!wait&&!down&&!boot&&!net.started;
     go.hidden=false;go.disabled=!ok;rd.hidden=true;
     go.setAttribute('aria-label',ok?'Start the game':'Start: waiting for every player to be ready');
-    msg.textContent=down||boot?(net.downMsg||(boot?'Starting the reactor…':'Room closed. Press Open room to try again.'))
+    msg.textContent=down||boot?(net.downMsg||(boot?'Starting the reactor…':'Room closed. Press Open room to try again.')):net.sigLost?'Reconnecting to the room server… players here stay connected'
       :!gs.length?'Share the code. Waiting for players to join…':wait?`Waiting for ${wait} player${wait>1?'s':''} to get ready`:'Everyone’s ready. Start when you are.';
   }else{
     const mine=!!(L.seats[net.me]&&L.seats[net.me].r);
@@ -1288,7 +1363,7 @@ function drawSeats(rows,local){
       :`<span class="nm">${esc(r.name||r.ph)}${r.me?' (you)':''}</span>`;
     return `<li class="seat${r.k==='c'?' cpu':''}${r.me?' me':''}${r.rd?' rd':''}" data-i="${i}" style="--pc:var(--c${r.col})">`+
       `<button type="button" class="dot p${i}" data-a="col"${r.edCol?'':' disabled'} aria-label="Colour ${cn}${r.edCol?'. Activate to change.':''}"></button>${name}`+
-      (r.k==='c'?`<button type="button" class="lvl" data-a="lvl"${r.edLvl?'':' disabled'} aria-label="Bot level ${r.lvl}${r.edLvl?'. Activate to change.':''}">${r.lvl}</button>`:'')+
+      (r.k==='c'?`<span class="lvlw"><button type="button" class="lvl" data-a="lvl"${r.edLvl?'':' disabled'} aria-label="Bot difficulty ${r.lvl}${r.edLvl?'. Activate to change.':''}">${r.lvl}</button>${r.edLvl?'<small class="lvlHint" aria-hidden="true">Tap to change difficulty</small>':''}</span>`:'')+
       (r.st?`<span class="st">${r.st}</span>`:'')+
       (r.rm?`<button type="button" class="rm" data-a="rm" aria-label="Remove ${esc(r.name||r.ph)}">×</button>`:'')+'</li>';
   });
@@ -1399,6 +1474,7 @@ $('lbCustom').addEventListener('click',e=>{
   cv.addEventListener('input',codeUi);
   cv.addEventListener('blur',()=>{if(!saveCode.busy)revert();});
   sv.addEventListener('pointerdown',e=>e.preventDefault()); // tapping Save must not blur (and so revert) the field first
+  $('codeBox').addEventListener('click',e=>{if(net.isHost&&e.target!==cv){cv.focus();const r=document.createRange();r.selectNodeContents(cv);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);}});
   sv.onclick=saveCode;
 }
 function saveCode(){
@@ -1446,7 +1522,8 @@ function startOnline(){ // only the host's Start button gets here, once every gu
   net.ai=new Set();net.lvls={};net.cols=[st.col,...net.conns.map(c=>c.col)];
   for(let k=0;k<ai;k++){net.ai.add(h+k);net.lvls[h+k]=st.cpus[k].lvl;net.names.push('Bot '+(k+1));net.cols.push(st.cpus[k].col);}
   [net.R,net.C]=gridDims(st);
-  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first,cols:net.cols});
+  net.rings=settings.rings==='on'; // online the rings are off unless the host switches them on
+  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first,cols:net.cols,rings:net.rings});
   Snd.boom();newGame();
 }
 function backToLobby(){
@@ -1457,7 +1534,7 @@ function backToLobby(){
 }
 function sendState(cn){
   if(busy){if(!net.stateQ.includes(cn))net.stateQ.push(cn);return;} // never snapshot in the middle of a chain
-  try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,cols:net.cols,me:cn.pi});}catch(e){}
+  try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,cols:net.cols,rings:!!net.rings,me:cn.pi});}catch(e){}
 }
 function alive(cn){ // any message proves the guest is there; a guest we had marked away through missed heartbeats is back
   cn.hbT=0;
@@ -1543,7 +1620,13 @@ async function host(o={}){
   showLobby();lobbyBroadcast(); // the lobby opens right away; the light turns on when the room is reachable
   const gen=netGen,[opts]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return; // old peer closed first
   const p=new Peer('crx-'+code,opts);net.peer=p;
-  p.on('open',()=>{if(gen!==netGen)return;net.boot=false;setRoom(code);netMsg('');lobbyBroadcast();});
+  p.on('open',()=>{if(gen!==netGen)return;net.boot=false;net.sigLost=0;setRoom(code);netMsg('');lobbyBroadcast();});
+  p.on('disconnected',()=>{ // lost the signalling server: players already here stay connected, but nobody new can join. Reconnect quietly, with backoff.
+    if(gen!==netGen||p.destroyed)return;
+    const k=net.sigLost=(net.sigLost||0)+1;lobbyBroadcast();
+    if(k>6){hostDown('Lost the connection to the room server. Press Open room to try again.');return;}
+    setTimeout(()=>{if(gen===netGen&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},Math.min(8000,500*2**(k-1)));
+  });
   p.on('connection',c=>{
     c.on('open',()=>{
       if(net.started){setTimeout(()=>{if(!net.conns.includes(c)){try{c.close();}catch(e){}}},5000);return;}
@@ -1603,7 +1686,7 @@ function guestData(c,m){
     case 'start':
       net.n=clampi(m.n,2,LIM.on.seats);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,LIM.on.seats-1);
       net.cols=Array.isArray(m.cols)?cleanCols(m.cols,net.n):[...Array(net.n).keys()];
-      net.names=cleanNames(m.names);net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
+      net.names=cleanNames(m.names);net.rings=!!m.rings;net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
     case 'state':rtries=0;rsince=0;net.reconn=false;net.started=true;net.on=true;$('bAgain').style.display='';loadState(m);break;
     case 'deny':hostLeft('Could not rejoin');break;
     case 'bye':hostLeft('Host left');break;
@@ -1641,8 +1724,8 @@ function wireGuest(c){
 }
 function watchConn(c){ // say something useful when a strict network never lets the connection through
   const gen=netGen;
-  setTimeout(()=>{const pc=c.peerConnection;if(pc&&pc.addEventListener&&!pc.__cr){pc.__cr=1;pc.addEventListener('iceconnectionstatechange',()=>{if(gen===netGen&&pc.iceConnectionState==='failed'&&!c.open)note(HELP);});}},300);
-  setTimeout(()=>{if(gen===netGen&&net.conn===c&&!c.open&&!lobbyVisible()&&!net.started)note(HELP);},9000);
+  setTimeout(()=>{const pc=c.peerConnection;if(pc&&pc.addEventListener&&!pc.__cr){pc.__cr=1;pc.addEventListener('iceconnectionstatechange',()=>{if(gen===netGen&&pc.iceConnectionState==='failed'&&!c.open&&!lobbyVisible())joinFail('peer');});}},300);
+  setTimeout(()=>{if(gen===netGen&&net.conn===c&&!c.open&&!lobbyVisible()&&!net.started)joinFail('peer');},9000);
 }
 function guestClosed(c){
   if(net.conn!==c)return;
@@ -1667,16 +1750,32 @@ async function attempt(){
   });
   p.on('error',()=>{try{p.destroy();}catch(e){}setTimeout(attempt,2000);});
 }
+let lastJoin='';
+const SIGNAL_ERR=['network','server-error','socket-error','socket-closed','disconnected','browser-incompatible'];
+function joinFail(kind,code=lastJoin){ // three different problems, three different messages; Retry keeps the code
+  const rl=inv&&invPw;
+  const t=kind==='notfound'?`Room ${code} not found. Check the code, or ask the host to open the room again.`
+    :kind==='server'?'Can’t reach the room server right now. Check your internet connection.'
+    :kind==='peer'?(rl?'Found the room, but couldn’t connect to the host through the relay. Check the relay password.':'Found the room, but couldn’t connect to the host. Strict Wi-Fi often blocks this: try mobile data, or ask the host for a relay invite.')
+    :'Network error: '+kind;
+  netMsg(`<span>${esc(t)}</span><br><button type="button" class="retry" id="bRetry">Retry</button>`+(inv?'<button type="button" class="retry" id="bRePw">Re-enter relay password</button>':''));
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='bRetry'&&lastJoin){Snd.tick();join(lastJoin);}
+  if(e.target.id==='bRePw'&&lastJoin){const st=store.get('cr-relaypw',{})||{};delete st[relayKey(inv)];store.set('cr-relaypw',st);invPw=null;invAsked=false;join(lastJoin);}
+});
 async function join(code){
   code=sane(code);
   if(code.length<3){netMsg('Enter the room code.');return;}
+  lastJoin=code;
+  if(inv&&!invAsked){invAsked=true;invPw=await askRelayPw();} // the invite names a relay: ask for its password once (Skip = try without)
   netReset();lob.mode='online';
   if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
   netMsg('Connecting…');
   const gen=netGen,opts=await iceOpts();if(gen!==netGen)return;
   const p=new Peer(opts);net.peer=p;setRoom(code);
   p.on('open',()=>{const c=p.connect('crx-'+code,{reliable:true});net.conn=c;wireGuest(c);watchConn(c);});
-  p.on('error',e=>{if(!net.started)note(e.type==='peer-unavailable'?'Room not found.':'Network error: '+e.type);});
+  p.on('error',e=>{if(net.started||gen!==netGen)return;joinFail(e.type==='peer-unavailable'?'notfound':SIGNAL_ERR.includes(e.type)?'server':e.type,code);});
 }
 
 /* ================= menus & settings ================= */
@@ -1717,6 +1816,7 @@ $('custom').addEventListener('click',e=>{
   cfg[k]=Math.min(lim[1],Math.max(lim[0],cfg[k]+ +b.dataset.d));menuSync();
 });
 const syncSpeed=seg('sSpeed',()=>settings.speed,v=>{settings.speed=+v;applySettings();});
+seg('sRings',()=>settings.rings,v=>{settings.rings=v;applySettings();if(S)draw();});
 const syncLook=seg('sLook',()=>settings.look,v=>{settings.look=v;applySettings();});
 function applySettings(){
   const h=document.documentElement;
@@ -1724,7 +1824,7 @@ function applySettings(){
   h.dataset.look=settings.look;h.classList.toggle('shapes',settings.shapes);
   h.style.setProperty('--fly',Math.max(60,waveMs()-10)+'ms');
   const t=(id,v)=>{$(id).setAttribute('aria-pressed',String(v));$(id).textContent=v?'On':'Off';};
-  t('tSound',settings.sound);t('tHaptics',settings.haptics);t('tShapes',settings.shapes);
+  t('tSound',settings.sound);t('tHaptics',settings.haptics);t('tShapes',settings.shapes);t('tThink',settings.think);
   $('bSound').setAttribute('aria-pressed',String(settings.sound));$('bSound').textContent='Sound '+(settings.sound?'on':'off');
   $('rVol').value=Math.round(settings.vol*100);
   document.querySelector('meta[name=theme-color]').content=settings.look==='light'?'#f3f3ef':'#000000';
@@ -1734,9 +1834,12 @@ $('tSound').onclick=()=>{settings.sound=!settings.sound;applySettings();Snd.ping
 $('bSound').onclick=()=>{settings.sound=!settings.sound;applySettings();Snd.ping();};
 $('tHaptics').onclick=()=>{settings.haptics=!settings.haptics;applySettings();buzz(3);};
 $('tShapes').onclick=()=>{settings.shapes=!settings.shapes;applySettings();};
+$('tThink').onclick=()=>{settings.think=!settings.think;applySettings();};
 $('rVol').oninput=e=>{settings.vol=e.target.value/100;applySettings();};
 $('rVol').onchange=()=>Snd.ping();
 $('tTurn').value=settings.turn||'';
+['RelayUrl','RelayUser','RelayPass'].forEach(k=>{const el=$('t'+k),key='relay'+k.slice(5);el.value=settings[key]||'';el.oninput=()=>{settings[key]=el.value.trim();saveSettings();};});
+$('bForgetRelay').onclick=()=>{store.set('cr-relaypw',{});invPw=null;invAsked=false;toast('Saved relay passwords forgotten');};
 $('tTurn').oninput=e=>{settings.turn=e.target.value.trim();iceCache=null;saveSettings();};
 $('pname').value=settings.name;
 function shareName(){ // tell the room: on save, and (via hello/name) on joining. Returns what happened, for an honest message.
@@ -1793,7 +1896,7 @@ $('bStart').onclick=()=>{
   if(cfg.mode==='friends'&&cfg.where==='online'&&cfg.role==='host'){host();return;}
   netMsg('');openSetup(cfg.mode==='ai'?'ai':'local');
 };
-$('room').onclick=()=>{try{navigator.clipboard.writeText(location.href);$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
+$('room').onclick=()=>{try{navigator.clipboard.writeText(inviteUrl());$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
 $('ccode').oninput=e=>{e.target.value=sane(e.target.value);};
 $('code').oninput=e=>{e.target.value=sane(e.target.value);};
 let askCb=null,askNoCb=null;
@@ -1811,7 +1914,16 @@ $('bReady').onclick=()=>{
   const me=net.lob.seats[net.me];send({t:'ready',v:!(me&&me.r)});Snd.tick();buzz(1);
 };
 $('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal();else startOnline();};
-$('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+net.code);$('bCopy').textContent='Copied';setTimeout(()=>{$('bCopy').textContent='Copy invite link';},1500);}catch(e){}};
+function toast(t,ms=1800){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>el.classList.remove('on'),ms);}
+$('bCopy').onclick=()=>{
+  const url=inviteUrl();
+  let done=false;
+  const ok=()=>{if(done)return;done=true;toast('Invite link copied');buzz(1);Snd.tick();};
+  const legacy=()=>{try{const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const r=document.execCommand('copy');t.remove();return r;}catch(e){return false;}};
+  const bad=()=>{if(done)return;done=true;if(legacy()){toast('Invite link copied');return;}toast('Copy this link: '+url,5000);};
+  try{navigator.clipboard.writeText(url).then(ok,bad);}catch(e){bad();}
+  setTimeout(bad,1500); // a clipboard call that never settles still gets an answer
+};
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
   cancelNav();netReset();lob.mode=null;applyCols(null);document.body.classList.remove('watch');session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
@@ -2113,7 +2225,7 @@ applySettings();applyMenuFace(false);menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={botDelay,openSetup,humanMove,openSettings,get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
+window.CR={botDelay,openSetup,humanMove,openSettings,forceDraw:()=>{keys.fill(-1);draw();},get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
 })();
 </script>
 </body>

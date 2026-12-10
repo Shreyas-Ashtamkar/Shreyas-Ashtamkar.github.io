@@ -197,7 +197,8 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 .seat.rd{border-color:var(--pc,var(--hi))}.seat.rd .st{color:var(--hi)}
 .seat.empty{opacity:.45;border-style:dashed}
 #lbMsg{min-height:16px}
-#tTurn,#tRelayUrl,#tRelayUser,#tRelayPass,#raPw{text-transform:none;letter-spacing:0;font-size:12px;text-align:left}
+#askB .copyBox{display:block;width:100%;margin-top:10px;user-select:all}
+#tTurn,#tRelayUrl,#tRelayUser,#tRelayPass,#raPw,#askB .copyBox{text-transform:none;letter-spacing:0;font-size:12px;text-align:left}
 .row.relay{display:flex;flex-direction:column;gap:6px}.row.relay p{margin:0;font-size:10px;color:var(--mut);letter-spacing:.05em;line-height:1.5}
 .row.relay details summary{font-size:10px;color:var(--mut);letter-spacing:.1em;cursor:pointer;padding:4px 0}
 #bForgetRelay{font-size:10px;letter-spacing:.15em;padding:6px;color:var(--mut)}
@@ -442,6 +443,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
     <input type="password" id="raPw" placeholder="Relay password" autocomplete="off" aria-label="Relay password">
     <button class="pri" id="bRaGo">Connect</button>
     <button id="bRaSkip">Skip the relay</button>
+    <button id="bRaCancel">Cancel</button>
   </div>
 </div>
 <div id="set" class="overlay hide" role="dialog" aria-label="Settings">
@@ -1043,6 +1045,7 @@ let iceCache=null,netGen=0;
 /* relay: the host's own TURN fields, an invite's relay (server + user from the link, password typed by the guest), and the advanced box */
 const turnUrl=u=>{u=String(u||'').trim();return !u?'':/^turns?:/i.test(u)?u:'turn:'+u;};
 const myRelay=()=>settings.relayUrl?{url:turnUrl(settings.relayUrl),user:settings.relayUser||''}:null;
+const frozenRelay=()=>{const r=myRelay();return r?Object.assign(r,{pass:settings.relayPass||''}):false;}; // a session's copy: Forget / edits don't pull it out from under a live room
 const invLink=(()=>{try{const q=new URLSearchParams(location.search),u=turnUrl(q.get('relay')),h=/^#([A-Za-z0-9]{3,10})$/.exec(location.hash);return u?{url:u,user:q.get('user')||'',code:h?h[1].toUpperCase():''}:null;}catch(e){return null;}})();
 let inv=invLink; // the relay in use: the link's, but only for the room that link names (set per join; none while hosting)
 const relayKey=r=>r.url+'|'+r.user;
@@ -1056,7 +1059,8 @@ function inviteUrl(){ // the room link; with a relay, the server and username ri
 function askRelayPw(){ // shown once per relay invite, before the guest connects
   return new Promise(res=>{
     $('raSrv').textContent=inv.url+(inv.user?' · '+inv.user:'');$('raPw').value='';open('relayAsk');setTimeout(()=>$('raPw').focus(),0);
-    const done=v=>{close('relayAsk');$('bRaGo').onclick=$('bRaSkip').onclick=$('raPw').onkeydown=null;res(v);};
+    const done=v=>{close('relayAsk');$('bRaGo').onclick=$('bRaSkip').onclick=$('bRaCancel').onclick=$('raPw').onkeydown=null;askRelayPw.cancel=null;res(v);};
+    $('bRaCancel').onclick=askRelayPw.cancel=()=>done(null); // null = don't join
     $('bRaGo').onclick=()=>{const v=$('raPw').value;if(!v){nudge($('raPw'));return;}const st=store.get('cr-relaypw',{})||{};st[relayKey(inv)]=v;store.set('cr-relaypw',st);done(v);};
     $('bRaSkip').onclick=()=>done('');
     $('raPw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('bRaGo').onclick();}};
@@ -1064,7 +1068,7 @@ function askRelayPw(){ // shown once per relay invite, before the guest connects
 }
 async function iceOpts(){
   const list=[...STUN,...store.get('cr-ice',[])],raw=String(settings.turn||'').trim();
-  const mine=net.isHost?net.relay:myRelay();if(mine)list.push({urls:mine.url,username:mine.user,credential:net.isHost?mine.pass:settings.relayPass||''});
+  const mine=net.relay??(net.relay=frozenRelay());if(mine)list.push({urls:mine.url,username:mine.user,credential:mine.pass});
   if(inv&&invPw)list.push({urls:inv.url,username:inv.user,credential:invPw});
   if(raw){
     try{
@@ -1090,7 +1094,7 @@ const cleanCols=(a,n)=>{const out=[];(Array.isArray(a)?a:[]).slice(0,n||LIM.seat
 const clean=s=>String(s==null?'':s).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,10);
 const myName=()=>clean(settings.name);
 const sane=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
-const setRoom=c=>{net.code=c;try{window.history.replaceState(null,'','#'+c);}catch(e){}};
+const setRoom=c=>{net.code=c;try{const keep=!net.isHost&&inv&&invLink&&(!invLink.code||invLink.code===c);window.history.replaceState(null,'',location.pathname+(keep?location.search:'')+'#'+c);}catch(e){}};
 const saveSess=()=>{if(net.isHost||!net.code||!net.token)return;try{sessionStorage.setItem('cr-sess',JSON.stringify({code:net.code,pi:net.me,token:net.token}));}catch(e){}};
 const rcode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const validIdx=i=>Number.isInteger(i)&&i>=0&&i<R*C;
@@ -1105,7 +1109,7 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
+    lob:null,relay:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   document.body.classList.remove('online');applySettings();
@@ -1314,7 +1318,7 @@ function renderLobby(){
   if(!local){
     const cv=$('lbCodeV');
     if(host)cv.setAttribute('contenteditable','plaintext-only');else cv.removeAttribute('contenteditable');
-    const editing=document.activeElement===cv;
+    const editing=document.activeElement===cv||document.activeElement===$('bCodeSave')||saveCode.busy;
     if(!editing)cv.textContent=net.code||''; // an edit lives only while the field is focused: save it, or it reverts
     cv.setAttribute('aria-label',host?'Room code, editable. Save to reopen the room under a new code.':'Room code');
     codeUi();
@@ -1622,7 +1626,7 @@ function hostSeat(code){ // the host's side of the lobby, with or without a runn
   lob.mode='online';
   const st=setups.online;fixOnlineCols(st);saveSetups();[net.R,net.C]=gridDims(st);
   Object.assign(net,{isHost:true,me:0,code,names:[myName()]});
-  const r=myRelay();net.relay=r&&Object.assign(r,{pass:settings.relayPass||''});inv=null; // frozen for this room: later edits apply when it reopens
+  net.relay=frozenRelay();inv=null;relayNote.shown=0; // frozen for this room: later edits apply when it reopens
 }
 function hostDown(msg){ // stop the room but stay in the lobby, ready to start it again
   const code=net.code;
@@ -1645,8 +1649,8 @@ async function host(o={}){
   p.on('disconnected',()=>{ // lost the signalling server: players already here stay connected, but nobody new can join. Reconnect quietly, with backoff.
     if(gen!==netGen||p.destroyed)return;
     const k=net.sigLost=(net.sigLost||0)+1;roomRefresh();
-    if(k>6){hostDown('Lost the connection to the room server. Press Open room to try again.');return;}
-    setTimeout(()=>{if(gen===netGen&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},Math.min(8000,500*2**(k-1)));
+    if(k>6&&!net.started){hostDown('Lost the connection to the room server. Press Open room to try again.');return;} // mid-game: players are still linked, keep playing and keep retrying
+    const b=window.CR_SIG_MS||500;setTimeout(()=>{if(gen===netGen&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},Math.min(16*b,b*2**(k-1)));
   });
   p.on('connection',c=>{
     c.on('open',()=>{
@@ -1754,8 +1758,9 @@ function guestClosed(c){
   if(!net.started){if(lobbyVisible())hostLeft('Host closed the room');else netMsg('Host closed the room.');return;}
   if(!net.reconn){net.reconn=true;rsince=Date.now();}
   showStatus();
-  setTimeout(attempt,rtries?2000:0);
+  later(attempt,rtries?2000:0);
 }
+function later(f,ms){const gen=netGen;setTimeout(()=>{if(gen===netGen)f();},ms);} // dropped if the session changed meanwhile
 async function attempt(){
   if(!net.started||net.conn||!net.reconn)return;
   if(Date.now()-rsince>(window.CR_AWAY_MS||15000)){hostLeft('Host disconnected');return;}
@@ -1768,9 +1773,9 @@ async function attempt(){
   p.on('open',()=>{
     if(gen!==netGen||net.peer!==p||net.conn)return;
     const c=p.connect('crx-'+net.code,{reliable:true});net.conn=c;wireGuest(c);
-    setTimeout(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close();}catch(e){}attempt();}},7000);
+    later(()=>{if(net.conn===c&&!c.open){net.conn=null;try{c.close();}catch(e){}attempt();}},7000);
   });
-  p.on('error',()=>{if(gen!==netGen||net.peer!==p)return;try{p.destroy();}catch(e){}setTimeout(attempt,2000);});
+  p.on('error',()=>{if(gen!==netGen||net.peer!==p)return;try{p.destroy();}catch(e){}later(attempt,2000);});
 }
 let lastJoin='';
 const SIGNAL_ERR=['network','server-error','socket-error','socket-closed','disconnected','browser-incompatible'];
@@ -1786,12 +1791,18 @@ document.addEventListener('click',e=>{
   if(e.target.id==='bRetry'&&lastJoin){Snd.tick();join(lastJoin);}
   if(e.target.id==='bRePw'&&lastJoin){const st=store.get('cr-relaypw',{})||{};delete st[relayKey(inv)];store.set('cr-relaypw',st);invPw=null;invAsked=false;join(lastJoin);}
 });
+join.tok=0;
 async function join(code){
   code=sane(code);
   if(code.length<3){netMsg('Enter the room code.');return;}
   lastJoin=code;
   inv=invLink&&(!invLink.code||invLink.code===code)?invLink:null;
-  if(inv&&!invAsked){invAsked=true;invPw=await askRelayPw();} // the invite names a relay: ask for its password once (Skip = try without)
+  const tok=++join.tok;
+  if(inv&&!invAsked){
+    const v=await askRelayPw();
+    if(v===null||tok!==join.tok){if(tok===join.tok)netMsg('');return;} // cancelled, or the player went elsewhere meanwhile
+    invAsked=true;invPw=v;
+  } // the invite names a relay: ask for its password once (Skip = try without)
   netReset();lob.mode='online';
   if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
   netMsg('Connecting…');
@@ -1867,7 +1878,10 @@ function relayNote(){ // hosting: the open room keeps the relay it opened with
   if(net.isHost&&net.code&&!relayNote.shown){relayNote.shown=1;toast('Relay changes apply when the room reopens',2600);}
 }
 $('bForgetRelay').onclick=()=>{ // wipes saved passwords (guest invites + your own relay); a room you're in keeps working until you leave
-  store.set('cr-relaypw',{});settings.relayPass='';$('tRelayPass').value='';saveSettings();
+  store.set('cr-relaypw',{});settings.relayPass='';$('tRelayPass').value='';
+  try{const raw=String(settings.turn||'').trim();if(raw[0]==='['||raw[0]==='{'){const strip=x=>{if(x&&typeof x==='object'){delete x.credential;Object.values(x).forEach(strip);}return x;};
+    settings.turn=JSON.stringify(strip(JSON.parse(raw)));$('tTurn').value=settings.turn;iceCache=null;}}catch(e){}
+  saveSettings();
   if(!(net.conn||net.started||net.peer)){invPw=null;invAsked=false;}else invAsked=false; // asked again on the next join
   toast('Saved relay passwords forgotten');
 };
@@ -1946,18 +1960,24 @@ $('bReady').onclick=()=>{
 };
 $('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal();else startOnline();};
 function toast(t,ms=1800){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>el.classList.remove('on'),ms);}
+function copyByHand(url){ // clipboard blocked: show the link selected, ready for a long-press / Ctrl+C
+  ask('Copy this link','Clipboard access was blocked. The link below is selected: copy it by hand.','Done','Close',null,null);
+  const b=$('askB');b.innerHTML='';const i=document.createElement('input');i.type='text';i.readOnly=true;i.value=url;i.className='copyBox';i.setAttribute('aria-label','Invite link');
+  b.append('Clipboard access was blocked. Copy the link by hand:',i);setTimeout(()=>{i.focus();i.select();},0);
+}
 function copyInvite(cb){ // cb(true) once the link is really on the clipboard, cb(false) if not (the link is then shown to copy by hand)
   const url=inviteUrl();
   let done=false;
   const ok=()=>{if(done)return;done=true;toast('Invite link copied');buzz(1);Snd.tick();cb&&cb(true);};
   const legacy=()=>{try{const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const r=document.execCommand('copy');t.remove();return r;}catch(e){return false;}};
-  const bad=()=>{if(done)return;if(legacy()){ok();return;}done=true;toast('Copy this link: '+url,5000);cb&&cb(false);};
+  const bad=()=>{if(done)return;if(legacy()){ok();return;}done=true;copyByHand(url);cb&&cb(false);};
   try{navigator.clipboard.writeText(url).then(ok,bad);}catch(e){bad();}
   setTimeout(bad,1500); // a clipboard call that never settles still gets an answer
 }
 $('bCopy').onclick=()=>copyInvite();
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
+  join.tok++;askRelayPw.cancel&&askRelayPw.cancel();
   cancelNav();netReset();lob.mode=null;applyCols(null);document.body.classList.remove('watch');session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
   ['win','set','log','lobby','ask'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
 };
@@ -1969,6 +1989,7 @@ $('bMenu2').onclick=toMenu;$('bLeave').onclick=toMenu;
 $('bJoin').onclick=()=>join($('code').value);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
+  if(!$('relayAsk').classList.contains('hide')){askRelayPw.cancel&&askRelayPw.cancel();return;}
   const top=['ask','set','log'].find(id=>!$(id).classList.contains('hide')); // only the topmost layer closes
   if(top==='ask'){const f=askEscCb;askCb=null;askNoCb=null;askEscCb=null;close('ask');if(f)f();} /* dismiss; a prompt can name its own cleanup */ else if(top==='set')closeSettings();else if(top)close(top);
 });

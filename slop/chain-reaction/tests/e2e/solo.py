@@ -18,6 +18,7 @@ with sync_playwright() as p:
         print(('OK  ' if c else 'FAIL ')+m)
         if not c: bad.append(m)
     ok([vis(i) for i in ['#sMode','#rowLvl','#rowWhere','#rowN','#bStart']]==[True,False,False,False,False],'classic: only the mode row at first')
+    ok('last colour left wins' in pg.inner_text('#mClassic .rules').lower(),'classic menu: one-line rules')
     pg.click('#sMode button[data-v="ai"]')
     ok(vis('#bStart') and not vis('#rowLvl') and not vis('#rowN') and not vis('#rowGrid'),'classic ai: no level/players/grid rows, straight to setup')
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]')
@@ -51,6 +52,7 @@ with sync_playwright() as p:
     pg.click('#lbCustom button[data-k=cols][data-d="1"]');pg.click('#lbCustom button[data-k=rows][data-d="-1"]')
     ok(pg.evaluate("[CR.setups.ai.cols,CR.setups.ai.rows]")==[7,8],'custom 7x8')
     pg.click('#bAddC');ok(pg.evaluate("CR.setups.ai.grid")=='x','a hand-picked grid sticks when players change')
+    ok(pg.inner_text('#lbSeats li.cpu .lvlHint').lower()=='tap to change difficulty','"Tap to change difficulty" under each bot')
     pg.click('#lbSeats li:last-child [data-a=rm]')
     ok(pg.locator('#lbSeats li:nth-child(1) input').count()==0,'your row has no name box (Settings owns your name)')
     pg.click('#bLbSet');pg.fill('#sName','Shreyas');pg.click('#bSetDone')
@@ -58,6 +60,26 @@ with sync_playwright() as p:
     pg.click('#bGo');pg.wait_for_timeout(300)
     ok(pg.locator('.cell').count()==7*8 and pg.evaluate("CR.G.seats[1].lvl")=='medium','game starts on the custom grid with the chosen CPU level')
     ok('SHREYAS' in pg.inner_text('#bar').upper(),'your name shows on the score bar')
+    # turn guidance: 'Your turn', a first-move tip, and a reason when a tap does nothing
+    ok(pg.inner_text('#status').lower()=='your turn' and 'tap an empty cell' in pg.inner_text('#tip').lower(),'start: "Your turn" + how to make a first move')
+    pg.evaluate("window.CR_BOT_MS=1500")   # keep the bot thinking long enough to read the status
+    pg.locator('.cell').nth(10).click();pg.wait_for_timeout(250)
+    ok('thinking' in pg.inner_text('#status').lower() and 'bot' in pg.inner_text('#status').lower(),'the bot\'s turn reads "Bot 1 is thinking…"')
+    ok(pg.inner_text('#tip')=='','first-move tip gone once you have played')
+    pg.wait_for_function("CR.S.cur===0&&!CR.busy",timeout=8000);pg.evaluate("window.CR_BOT_MS=250")
+    theirs=pg.evaluate("[...CR.S.own].findIndex(o=>o===1)")
+    pg.locator('.cell').nth(theirs).click();pg.wait_for_timeout(100)
+    ok("bot 1" in pg.inner_text('#tip').lower() and pg.evaluate("document.getElementById('tip').classList.contains('warn')"),'tapping a bot\'s cell explains why nothing happened')
+    # near-explosion rings: on against bots (Auto), gone when switched off
+    pg.evaluate("(()=>{CR.S.cnt[0]=1;CR.S.own[0]=0;})()");pg.evaluate("CR.forceDraw()")
+    ok(pg.locator('.cell').nth(0).locator('.near').count()==1,'corner one orb from bursting gets a ring (Auto, vs bots)')
+    pg.evaluate("CR.settings.rings='off';CR.forceDraw()")
+    ok(pg.locator('.cell .near').count()==0,'rings off: no rings')
+    pg.evaluate("CR.settings.rings='auto';CR.forceDraw()")
+    # Bot thinking switch in Settings
+    pg.evaluate("CR.openSettings()");pg.click('#tThink');pg.click('#bSetDone')
+    ok(pg.evaluate("(()=>{const k=window.CR_BOT_MS;delete window.CR_BOT_MS;const v=CR.botDelay();window.CR_BOT_MS=k;return v;})()")==250 and pg.evaluate("CR.settings.think")==False,'Bot thinking off: bots move almost at once')
+    pg.evaluate("CR.openSettings()");pg.click('#tThink');pg.click('#bSetDone')
     # human move, then CPU should answer
     pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(2500)
     owners=pg.evaluate("[...CR.S.own].filter(o=>o>=0).length")

@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../.." || exit 1
 python3 -m http.server 8766 >/dev/null 2>&1 & S=$!
 sleep 1
 fail=""
-for t in atom solo online3 online2 optimistic offline rooms lobby review; do
+for t in atom solo online3 online2 optimistic relay offline rooms lobby review; do
   echo "== $t"; python3 tests/e2e/$t.py > /tmp/cr-e2e-$t.log 2>&1 || fail="$fail $t"; tail -25 /tmp/cr-e2e-$t.log
 done
 kill $S

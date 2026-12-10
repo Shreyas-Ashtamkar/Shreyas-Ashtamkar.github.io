@@ -100,8 +100,34 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #netmsg button{margin-top:6px;padding:6px 10px;font-size:11px}
 #rec{min-height:14px}
 #logList{text-align:left;font-size:12px;line-height:1.8;color:var(--fg);max-height:50vh;overflow:auto;padding-left:2.2em;margin:0}
+#lobby{--ac:var(--p2)}
+#lbCard{gap:16px}
+.lbHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lbHead h2{display:flex;align-items:center;gap:12px;text-shadow:0 0 16px color-mix(in srgb,var(--ac) 60%,transparent)}
+#lbLed{flex:none;width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .3s,box-shadow .3s}
+#lobby.live #lbLed{background:var(--ac);box-shadow:0 0 10px 1px var(--ac);animation:led 2.6s ease-in-out infinite}
+#lobby.boot #lbLed{background:var(--p3);box-shadow:0 0 8px var(--p3);animation:led .6s ease-in-out infinite}
+@keyframes led{50%{opacity:.35}}
+.lbCtl{display:flex;gap:8px}
+.ico{width:40px;height:40px;padding:9px;border-radius:50%;display:grid;place-items:center;border-color:color-mix(in srgb,var(--ac) 45%,var(--line));background:radial-gradient(circle,color-mix(in srgb,var(--ac) 12%,transparent),transparent 70%)}
+.ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ico .g-stop{fill:currentColor;stroke:none}
+.ico .g-start{display:none}
+#lobby.down .ico .g-stop{display:none}
+#lobby.down .ico .g-start{display:inline;fill:currentColor;stroke:none}
+#lobby.down #bPower{color:var(--hi);border-color:var(--hi);box-shadow:0 0 14px -2px var(--ac)}
+#bReboot.due{color:var(--hi);border-color:var(--ac);box-shadow:0 0 14px -2px var(--ac);animation:pulse 1.8s ease-in-out infinite;--pc:var(--ac)}
+.ico:disabled{opacity:.3;cursor:default}
 #lbCode{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
-#lbCode b{color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;margin-left:6px}
+#lbCode b{display:inline-block;min-width:4ch;color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;margin-left:6px;text-transform:uppercase;outline:none}
+#lbCode b[contenteditable]{cursor:text;border-bottom:1px dashed var(--mut);padding:0 2px 2px}
+#lbCode b[contenteditable]:focus{border-bottom-color:var(--hi)}
+#lbRods{gap:40px 18px;padding-bottom:30px}
+#lbRods .dial{width:52px;height:52px}
+#lbRods .dial:disabled{cursor:default;opacity:.75}
+#lobby .fld span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.25em}
+#lbName{padding:7px}
+#lbRods .orbs,#lbRods .orbs.hot{animation:spin 40s linear infinite}
 #lbSeats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .seat{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:9px 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
 .seat .who{display:flex;align-items:center;gap:8px;min-width:0}
@@ -117,16 +143,29 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #menu{--tx:color-mix(in srgb,var(--fg) 75%,var(--bg));flex-direction:column;padding-bottom:4px}
 #mBg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 #atomm,#mClassic{position:relative;z-index:1}
+#mBg{opacity:.6}
 #menu:not(.classic) #mClassic,#menu.classic #atomm,#menu.classic #mBg,#menu.classic #aSet{display:none}
-#atomm{--ac:var(--mut);width:min(420px,100%);margin:auto;padding-top:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#menu:not(.classic)::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 62% 55% at 50% 48%,var(--bg) 0,color-mix(in srgb,var(--bg) 80%,transparent) 45%,transparent 100%)} /* quiet the background where the menu lives */
+#atomm{--ac:var(--mut);--rs:min(58vw,300px,36vh);width:100%;max-width:560px;margin:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .at-title{margin:0;font-size:19px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 18px color-mix(in srgb,var(--ac) 70%,transparent),0 0 2px var(--hi);transition:text-shadow .4s}
 .at-title small{display:block;margin-top:8px;font-size:10px;letter-spacing:.24em;color:var(--tx);text-shadow:none}
-#reactor{--rs:min(84vw,330px,44vh);position:relative;width:var(--rs);height:var(--rs);flex:none;margin:26px 0 18px}
-#reactor .ring{position:absolute;inset:11%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--ac) 50%,transparent);animation:spin 36s linear infinite;transition:border-color .4s}
-#reactor .ring.r2{inset:27%;border-style:solid;border-color:color-mix(in srgb,var(--ac) 22%,transparent);animation-duration:9s;animation-direction:reverse}
+#stage{position:relative;width:100%;height:calc(var(--rs)*1.8);display:flex;align-items:center;justify-content:center;flex:none}
+#reactor{position:relative;width:var(--rs);height:var(--rs);flex:none;transform:translate(var(--px,0px),var(--py,0px));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+#reactor .ring{position:absolute;inset:11%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--ac) 40%,transparent);animation:spin 120s linear infinite;transition:border-color .4s}
+#reactor .ring.r2{inset:27%;border-style:solid;border-color:color-mix(in srgb,var(--ac) 18%,transparent);animation-duration:80s;animation-direction:reverse}
 #reactor .e{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px 1px var(--ac);top:-3.5px;left:calc(50% - 3px)}
 #reactor .e2{top:auto;bottom:-3.5px}
-#reactor .tref{position:absolute;inset:22%;width:56%;height:56%;fill:var(--ac);opacity:.07;animation:spin 60s linear infinite reverse;transition:fill .4s}
+#reactor .tref{position:absolute;inset:22%;width:56%;height:56%;fill:var(--ac);opacity:.06;animation:spin 200s linear infinite reverse;transition:fill .4s}
+#atomm .orbs,#atomm .orbs.hot{animation:spin 40s linear infinite} /* menu atoms drift, they do not whirl */
+#bonds{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#bonds line{stroke:var(--ac);stroke-width:1.2;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.5;animation:bondIn .5s ease-out backwards}
+@keyframes bondIn{from{opacity:0}}
+#atRole,#atRods{position:absolute;inset:0;display:block;padding:0;pointer-events:none}
+#atRole .rod,#atRods .rod{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);pointer-events:auto;z-index:2;animation:satIn .5s cubic-bezier(.2,.9,.3,1.15) backwards}
+@keyframes satIn{from{left:var(--x0);top:var(--y0);opacity:0;scale:.2}}
+#atomm .dial{width:calc(var(--rs)*.21);height:calc(var(--rs)*.21);min-width:46px;min-height:46px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+#fCode{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:3;width:10.5em;animation:satIn .5s cubic-bezier(.2,.9,.3,1.15) backwards}
+#fCode input{padding:7px;background:var(--bg)}
 .atom{position:absolute;width:var(--as);height:var(--as);transform:translate(-50%,-50%);border-radius:50%;padding:0;border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line));
   background:radial-gradient(circle,color-mix(in srgb,var(--pc) 12%,transparent) 0,transparent 70%);transition:border-color .3s,box-shadow .3s,opacity .3s}
 .atom:hover{border-color:var(--pc)}
@@ -138,15 +177,16 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .atom.mode[data-m=ai] em{top:auto;bottom:100%;margin:0 0 7px}
 .atom.sel{border-color:var(--pc);box-shadow:0 0 22px -3px var(--pc),inset 0 0 16px -6px var(--pc)}
 .atom.sel em{color:var(--hi)}
-#atomm.picked .atom.mode:not(.sel){border-color:var(--line)}
+#atomm.picked .atom.mode:not(.sel){border-color:color-mix(in srgb,var(--line) 60%,transparent);background:none}
 #atomm.picked .atom.mode:not(.sel) .orbs{opacity:.45}
 #core{--as:calc(var(--rs)*.36);--pc:var(--ac);left:50%;top:50%;border-color:color-mix(in srgb,var(--pc) 60%,transparent)}
-#core b{position:relative;text-transform:uppercase;font-weight:400;font-size:13px;letter-spacing:.3em;margin-left:.3em;color:var(--mut);transition:color .3s}
-#core .corbs{position:absolute;inset:0;animation:spin 6s linear infinite}
+#core b{position:relative;display:block;text-transform:uppercase;font-weight:400;font-size:13px;letter-spacing:.3em;margin-left:.3em;color:var(--mut);transition:color .3s}
+#core:not(.go) b{font-size:9px;letter-spacing:.18em;line-height:1.6;padding:0 14%}
+#core .corbs{position:absolute;inset:0;animation:spin 40s linear infinite}
 #core .corbs .o{width:15%;height:15%}
 #core.go b{color:var(--hi)}
-#core.go{box-shadow:0 0 26px -4px var(--pc),inset 0 0 20px -8px var(--pc);animation:pulse 1.6s ease-in-out infinite}
-#core.go .corbs{animation:spin 1.1s linear infinite,jit .16s linear infinite}
+#core.go{box-shadow:0 0 26px -4px var(--pc),inset 0 0 20px -8px var(--pc);animation:pulse 3.2s ease-in-out infinite}
+#core.go .corbs{animation:spin 18s linear infinite}
 @keyframes pulse{50%{box-shadow:0 0 40px 0 var(--pc),inset 0 0 26px -6px var(--pc)}}
 #atHint{margin:0;min-height:16px;font-size:11px;letter-spacing:.14em;color:var(--tx);text-transform:uppercase}
 .rods{display:flex;flex-wrap:wrap;justify-content:center;gap:44px 26px;padding-bottom:34px}
@@ -185,7 +225,8 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #mClassic.enter{animation:cIn .35s ease-out}
 @keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
 @keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
-@media (prefers-reduced-motion:reduce){#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
+@media (prefers-reduced-motion:reduce){#reactor{transition:none}}
+@media (prefers-reduced-motion:reduce){#lbLed,#bReboot.due,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -211,7 +252,8 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
   <canvas id="mBg" aria-hidden="true"></canvas>
   <div id="atomm" role="group" aria-label="Main menu">
     <h1 class="at-title">Chain Reaction<small>Hit critical mass. Take the board.</small></h1>
-    <div id="reactor">
+    <div id="stage"><div id="reactor">
+      <svg id="bonds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="ring"><i class="e"></i><i class="e e2"></i></div>
       <div class="ring r2"><i class="e"></i></div>
       <svg class="tref" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="9"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(120)"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(240)"/></svg>
@@ -219,13 +261,13 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
       <button type="button" class="atom mode" data-m="local" style="--pc:var(--p3)" aria-pressed="false"><em>Pass n Play</em></button>
       <button type="button" class="atom mode" data-m="online" style="--pc:var(--p2)" aria-pressed="false"><em>Online</em></button>
       <button type="button" id="core" class="atom"><span class="corbs"></span><b id="coreT">Play</b></button>
-    </div>
+      <div class="rods" id="atRole" role="group" aria-label="Host or join"></div>
+      <div class="rods" id="atRods" role="group" aria-label="Game options"></div>
+      <div class="fld" id="fCode"><span>Room code</span></div>
+    </div></div>
     <p id="atHint" aria-live="polite"></p>
-    <div class="rods" id="atRole" role="group" aria-label="Host or join"></div>
-    <div class="rods" id="atRods"></div>
     <div class="at-fields">
       <div class="fld" id="fName"><span>Your name</span></div>
-      <div class="fld" id="fCode"><span>Room code</span></div>
       <div class="fld" id="fCcode"><span>Custom room code · optional</span></div>
       <div class="fld" id="fCustom"></div>
     </div>
@@ -262,10 +304,22 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 </div>
 
 <div id="lobby" class="overlay hide" role="dialog" aria-label="Lobby">
-  <div class="card">
-    <h2>Lobby</h2>
-    <div id="lbCode"></div>
+  <div class="card" id="lbCard">
+    <div class="lbHead">
+      <h2><i id="lbLed" aria-hidden="true"></i>Reactor</h2>
+      <span class="lbCtl" id="lbCtl" hidden>
+        <button type="button" class="ico" id="bPower"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g-stop" d="M8 8h8v8H8z"/><path class="g-start" d="M9 7l8 5-8 5z"/></svg></button>
+        <button type="button" class="ico" id="bReboot" aria-label="Restart the room" title="Restart the room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 9.5A7 7 0 1 0 19 14"/><path d="M19 5v4.6h-4.6"/></svg></button>
+      </span>
+    </div>
+    <div id="lbCode">Room <b id="lbCodeV" spellcheck="false"></b></div>
     <p id="lbInfo"></p>
+    <div class="rods" id="lbRods" role="group" aria-label="Room options"></div>
+    <div class="step" id="lbCustom" hidden>
+      <span>Cols</span><button type="button" data-k="cols" data-d="-1" aria-label="Fewer columns">−</button><b id="lbC">6</b><button type="button" data-k="cols" data-d="1" aria-label="More columns">+</button>
+      <span>Rows</span><button type="button" data-k="rows" data-d="-1" aria-label="Fewer rows">−</button><b id="lbR">9</b><button type="button" data-k="rows" data-d="1" aria-label="More rows">+</button>
+    </div>
+    <div class="fld" id="lbNameF"><span>Your name</span><input type="text" id="lbName" placeholder="YOUR NAME" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Your name"></div>
     <ul id="lbSeats" aria-live="polite"></ul>
     <p id="lbMsg" aria-live="polite"></p>
     <button class="pri" id="bReady" aria-pressed="false" hidden>I’m ready</button>
@@ -735,7 +789,12 @@ async function play(i){
   Engine.refresh(S);S.moves++;log.push({p,i,w});
   if(S.win>=0)S.over=true;else Engine.advance(S);
   busy=false;draw();eventDone();
-  if(S.over)finish();else{announceTurn();maybeCpu();drain();}
+  if(S.over){
+    if(net.on&&!net.isHost&&net.rb){} // the host already said no: the snapshot decides, never a local win
+    else if(net.on&&!net.isHost&&net.opt&&net.opt.q===S.moves-1)net.opt.fin=1;
+    else finish();
+  } // our own unconfirmed winning move: wait for the host before showing a result or saving stats
+  else{announceTurn();maybeCpu();drain();}
 }
 function humanMove(i){
   if(busy||S.over||isCpu(S.cur))return;
@@ -842,11 +901,19 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));clearTimeout(net.startTimer);netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,opt:null,seen:0,stall:0,lastResync:0});
+    lob:null,down:false,boot:false,downMsg:'',againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-  setTimeout(()=>{cs.forEach(c=>{try{c&&c.close();}catch(e){}});try{p&&p.destroy();}catch(e){}},200);
   document.body.classList.remove('online');applySettings();
+  return new Promise(res=>setTimeout(()=>{ // a beat for 'bye' to flush, then close; resolve when the peer reports it is closed (capped)
+    cs.forEach(c=>{try{c&&c.close();}catch(e){}});
+    if(!p){res(false);return;}
+    let done=false;const fin=()=>{if(!done){done=true;res(true);}};
+    try{p.on('close',fin);}catch(e){}
+    try{p.destroy();}catch(e){}
+    if(p.destroyed&&!p.open)setTimeout(fin,0);
+    setTimeout(fin,1500);
+  },200));
 }
 
 /* Events are numbered by the host (q = the move counter before it is applied). Guests never apply a move on their own:
@@ -896,6 +963,9 @@ function checkSync(){
   delete net.hashes[S.moves];
   if(h!==Engine.hash(S))requestResync();
 }
+function rollback(){ // drop our optimistic move; until the host's snapshot arrives nothing local may end the game
+  net.opt=null;net.rb=true;net.rbT=Date.now();net.lastResync=0;requestResync();
+}
 function requestResync(){
   if(net.isHost||!net.on)return;
   const now=Date.now();if(now-net.lastResync<1200)return;
@@ -904,8 +974,12 @@ function requestResync(){
 setInterval(()=>{ // guest watchdog: an unacknowledged optimistic move is re-sent once, then rolled back; or we know the host is ahead but nothing is playing
   if(net.on&&!net.isHost&&net.opt){
     const a=Date.now()-net.opt.t;
-    if(a>6000){net.opt=null;net.lastResync=0;requestResync();}
+    if(a>6000)rollback();
     else if(a>1500&&!net.opt.re&&net.conn&&net.conn.open){net.opt.re=1;send({t:'move',i:net.opt.i,q:net.opt.q});}
+  }
+  if(net.on&&!net.isHost&&net.rb){ // keep asking until the rollback snapshot arrives; if the host stays silent, reconnect (rejoining sends a fresh snapshot, and gives up with a message after the usual grace)
+    if(Date.now()-net.rbT>(window.CR_RB_MS||8000)&&net.conn){net.rbT=Date.now();try{net.conn.close();}catch(e){}}
+    else requestResync();
   }
   if(!net.on||net.isHost||busy||S.over){net.stall=0;return;}
   if(S.moves<net.seen){drain();if(!busy&&++net.stall>=2){net.stall=0;requestResync();}}else net.stall=0;
@@ -921,7 +995,7 @@ setInterval(()=>{ // host heartbeat: only while it is a human guest's turn. They
   });
 },1500);
 function loadState(m){
-  session++;aiTok++;busy=false;net.hashes={};net.opt=null;
+  session++;aiTok++;busy=false;net.hashes={};net.opt=null;net.rb=false;
   document.querySelectorAll('.fly').forEach(f=>f.remove());
   net.gone=new Set((m.gone||[]).filter(p=>Number.isInteger(p)));if(m.names)net.names=cleanNames(m.names);
   net.n=m.n;net.R=m.R;net.C=m.C;if(typeof m.me==='number')net.me=m.me;
@@ -930,7 +1004,7 @@ function loadState(m){
   saveSess();
   if(rebuild){buildBoard();buildChips();}
   S=Engine.unpack(m.s);keys.length=0;net.seen=Math.max(net.seen,S.moves);
-  document.body.classList.add('online');
+  document.body.classList.add('online');applySettings();
   ['menu','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
   $('win').classList.toggle('hide',!S.over);
   draw();if(S.over)finish(true);else drain();
@@ -960,8 +1034,19 @@ function showLobby(){
   setTimeout(()=>{if(lobbyVisible()&&!$('lobby').contains(document.activeElement))(!$('bReady').hidden?$('bReady'):$('bLeave')).focus();},0);
 }
 function renderLobby(){
-  const L=net.lob;
-  $('lbCode').innerHTML=net.code?'Room <b>'+net.code+'</b>':'';
+  const L=net.lob,host=net.isHost,down=host&&!!net.down,boot=host&&!!net.boot;
+  const lb=$('lobby');lb.classList.toggle('down',down);lb.classList.toggle('boot',boot);lb.classList.toggle('live',!down&&!boot);
+  // room code: the host can retype it (then restart); everyone else just reads it
+  const cv=$('lbCodeV');
+  if(host)cv.setAttribute('contenteditable','plaintext-only');else cv.removeAttribute('contenteditable');
+  if(document.activeElement!==cv)cv.textContent=net.codeDraft||net.code||''; // a draft survives joins, renames and Ready toggles until the room is recreated
+  cv.setAttribute('aria-label',host?'Room code, editable. Restart the room to use a new code.':'Room code');
+  $('lbCtl').hidden=!host;
+  const pw=$('bPower'),pl=down?'Start the room':'Stop the room';pw.setAttribute('aria-label',pl);pw.title=pl;pw.disabled=boot;
+  $('bReboot').disabled=boot;$('bReboot').classList.toggle('due',host&&codeEdited());
+  $('bCopy').disabled=down||boot;
+  if(document.activeElement!==$('lbName'))$('lbName').value=settings.name||'';
+  lobbyRods();
   const ul=$('lbSeats');ul.innerHTML='';
   if(!L){$('lbMsg').textContent='Connected. Waiting for the host…';$('lbInfo').textContent='';$('bReady').hidden=true;$('bGo').hidden=true;return;}
   $('lbInfo').textContent=`${L.C}×${L.R} grid · ${L.exp} human${L.exp>1?'s':''}${L.ai?` + ${L.ai} AI`:''}`;
@@ -979,7 +1064,81 @@ function renderLobby(){
   $('bReady').hidden=false;$('bReady').textContent=mine?'Not ready':'I’m ready';$('bReady').setAttribute('aria-pressed',String(mine));
   $('bGo').hidden=!(net.isHost&&L.h>=2&&L.h<L.exp&&all&&!L.go);$('bGo').textContent='Start with '+L.h;
   $('lbMsg').textContent=L.go?'Starting…':(L.h<L.exp?`Waiting for ${L.exp-L.h} more…`:(all?'':'Everyone presses Ready to start'));
+  if(down||boot){$('bReady').hidden=true;$('bGo').hidden=true;$('lbMsg').textContent=net.downMsg||(boot?'Starting the reactor…':'Reactor offline. Press ▶ to open the room.');}
+  if(net.note&&Date.now()<net.note.until)$('lbMsg').textContent=net.note.t;
 }
+const codeEdited=()=>{const v=sane($('lbCodeV').textContent);return !!v&&v!==net.code;};
+const gridSvg=(R2,C2)=>{const z=Math.max(R2,C2);let l='';for(let c=0;c<=C2;c++)l+=`M${c} 0V${R2}`;for(let r=0;r<=R2;r++)l+=`M0 ${r}H${C2}`;
+  return `<svg viewBox="${-(z-C2)/2} ${-(z-R2)/2} ${z} ${z}" aria-hidden="true"><path d="${l}"/></svg>`;};
+function lobbyRods(){ // host: tap to change (resets everyone's Ready); guests see the same dials, read-only
+  const el=$('lbRods'),L=net.lob;
+  let defs;
+  if(net.isHost)defs=lobbyDefs().map(df=>({k:df.k,label:df.label,show:shown(df,df.get()),inner:df.k==='grid'?gridSvg(...dims()):orbsHtml(df.orbs(df.get()),df.hot&&df.hot(df.get()))}));
+  else if(L){
+    defs=[{k:'fr',label:'Friends',show:String(L.exp-1),inner:orbsHtml(range(1,L.exp-1))},{k:'ai',label:'CPU',show:String(L.ai),inner:orbsHtml(range(L.exp,L.exp+L.ai-1))}];
+    if(L.ai>0&&L.lvl){const lv=['easy','medium','hard'].indexOf(L.lvl);defs.push({k:'level',label:'CPU level',show:L.lvl,inner:orbsHtml(Array(lv+1).fill(1),L.lvl==='hard')});}
+    defs.push({k:'grid',label:'Grid',show:`${L.C}×${L.R}`,inner:gridSvg(L.R,L.C)});
+  }
+  else defs=[];
+  const ed=net.isHost&&!net.started;
+  $('lbCustom').hidden=!(ed&&cfg.grid==='x');$('lbC').textContent=cfg.cols;$('lbR').textContent=cfg.rows;
+  const html=defs.map(d=>`<div class="rod"><button type="button" class="dial" data-k="${d.k}"${ed?'':' disabled'} aria-label="${d.label}: ${d.show}${ed?'. Activate to change.':''}">${d.inner}</button><span class="cap"><span>${d.label}</span><b>${d.show}</b></span></div>`).join('');
+  if(el.dataset.h!==html){const f=el.contains(document.activeElement)?document.activeElement.dataset.k:null;el.dataset.h=html;el.innerHTML=html;if(f)el.querySelector(`[data-k="${f}"]`)?.focus();}
+}
+function lobbyStep(k,dir){
+  if(!net.isHost||net.started)return;
+  const df=lobbyDefs().find(d=>d.k===k);if(!df)return;
+  const i=df.vals.indexOf(df.get());let j=i+dir;
+  if(j>=df.vals.length)j=0;if(j<0||j===i){Snd.bad();nudge($('lbRods').querySelector(`[data-k="${k}"]`));return;}
+  df.set(df.vals[j]);roomChanged();
+}
+function roomChanged(){
+  net.exp=1+cfg.fr;net.aiN=cfg.ai;[net.R,net.C]=dims();
+  net.hostReady=false;net.conns.forEach(c=>{c.ready=false;}); // the room changed: everyone confirms again
+  Snd.tick();Snd.place(3,2);buzz(1);lobbyBroadcast();
+}
+$('lbCustom').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');if(!b||!net.isHost||net.started||cfg.grid!=='x')return;
+  const k=b.dataset.k,lim=k==='cols'?[4,10]:[5,14],v=Math.min(lim[1],Math.max(lim[0],cfg[k]+ +b.dataset.d));
+  if(v===cfg[k]){Snd.bad();nudge(b);return;}
+  cfg[k]=v;roomChanged();
+});
+$('lbRods').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)lobbyStep(b.dataset.k,1);});
+$('lbRods').addEventListener('keydown',e=>{const b=e.target.closest('[data-k]');const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!b||!d||b.disabled)return;e.preventDefault();
+  const df=lobbyDefs().find(x=>x.k===b.dataset.k),i=df.vals.indexOf(df.get());if(df.vals[i+d]!==undefined)lobbyStep(b.dataset.k,d);});
+$('lbName').addEventListener('input',e=>{
+  settings.name=clean(e.target.value);saveSettings();$('pname').value=settings.name;
+  if(net.isHost){net.names[0]=myName();lobbyBroadcast();}
+  else if(net.conn&&net.conn.open)try{net.conn.send({t:'name',name:myName()});}catch(_){}
+});
+{ // the editable room code: letters and digits only, at most 10; Enter restarts the room with it
+  const cv=$('lbCodeV');
+  cv.addEventListener('beforeinput',e=>{
+    if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();hostReboot();return;}
+    if(e.data&&/[^A-Za-z0-9]/.test(e.data)){e.preventDefault();return;}
+    const sel=getSelection();if(e.inputType.startsWith('insert')&&cv.textContent.length>=10&&sel&&sel.isCollapsed)e.preventDefault();
+  });
+  cv.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hostReboot();}});
+  cv.addEventListener('input',()=>{net.codeDraft=sane(cv.textContent);$('bReboot').classList.toggle('due',codeEdited());});
+  cv.addEventListener('blur',()=>{const v=sane(cv.textContent);net.codeDraft=v&&v!==net.code?v:'';cv.textContent=net.codeDraft||net.code||'';$('bReboot').classList.toggle('due',codeEdited());});
+}
+function lobbyNote(t,ms=3500){ // a short message in the lobby that wins over the usual status line, live or not
+  net.note={t,until:Date.now()+ms};renderLobby();clearTimeout(lobbyNote.tm);lobbyNote.tm=setTimeout(()=>{if(lobbyVisible())renderLobby();},ms+50);
+}
+function hostReboot(){
+  if(!net.isHost||net.boot)return;
+  const v=sane($('lbCodeV').textContent),code=v.length>=3?v:net.code;
+  if(v&&v.length<3){lobbyNote('Room code needs 3–10 letters or numbers.');nudge($('lbCodeV'));Snd.bad();return;}
+  const go=()=>{Snd.tick();host({code,same:code===net.code});};
+  if(net.conns.length&&!net.down)ask('Restart the room?','Everyone in the room is disconnected and has to join again.','Restart','Keep',go);else go();
+}
+function hostPower(){
+  if(!net.isHost||net.boot)return;
+  if(net.down){hostReboot();return;}
+  const go=()=>{Snd.tick();hostDown('');};
+  if(net.conns.length)ask('Stop the room?','Everyone in the room is disconnected.','Stop','Keep',go);else go();
+}
+$('bPower').onclick=hostPower;$('bReboot').onclick=hostReboot;
 function enterLobby(){ // back to a clean waiting room: fresh empty board behind it, nothing carried over
   session++;aiTok++;clearTimeout(cpuTimer);busy=false;
   net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.opt=null;net.againReq=false;
@@ -994,7 +1153,7 @@ function enterLobby(){ // back to a clean waiting room: fresh empty board behind
 function lobbyBroadcast(){
   checkStart();
   const h=1+net.conns.length;
-  net.lob={names:net.names.slice(0,h),ready:[!!net.hostReady,...net.conns.map(c=>!!c.ready)],h,exp:net.exp,ai:net.aiN,R:net.R,C:net.C,go:!!net.startTimer};
+  net.lob={names:net.names.slice(0,h),ready:[!!net.hostReady,...net.conns.map(c=>!!c.ready)],h,exp:net.exp,ai:net.aiN,lvl:cfg.level,R:net.R,C:net.C,go:!!net.startTimer};
   send(Object.assign({t:'lobby'},net.lob));renderLobby();
 }
 function checkStart(){
@@ -1030,7 +1189,7 @@ function sendState(cn){
 }
 function alive(cn){ // any message proves the guest is there; a guest we had marked away through missed heartbeats is back
   cn.hbT=0;
-  if(cn.stale){cn.stale=false;if(net.away===cn.pi){clearTimeout(cn.timer);net.away=null;send({t:'back',p:cn.pi});showStatus();}}
+  if(cn.stale){cn.stale=false;clearTimeout(cn.timer);if(net.away===cn.pi){net.away=null;send({t:'back',p:cn.pi});}showStatus();}
 }
 function hostData(cn,m){
   alive(cn);
@@ -1054,6 +1213,7 @@ function giveUp(cn){
   if(!net.started){hostClosed(cn);return;}
   const j=net.conns.indexOf(cn);if(j<0)return;
   clearTimeout(cn.timer);net.conns.splice(j,1);if(net.away===cn.pi)net.away=null;
+  setTimeout(()=>{try{cn.close();}catch(e){}},300); // a silent-but-open guest learns it lost the seat instead of sitting on a stale board
   if(!S.over){ // a disconnect is not a win: if fewer than 2 humans would remain, abandon the game
     let hum=0;for(let p=0;p<NP;p++)if(p!==cn.pi&&!net.ai.has(p)&&!net.gone.has(p)&&S.alive[p])hum++;
     if(hum<2){send({t:'abort',p:cn.pi});abortGame(cn.pi);return;}
@@ -1088,17 +1248,28 @@ function hostRejoin(c,m){
     sendState(c);send({t:'back',p:c.pi});
   };go();
 }
-async function host(tries=0){
-  netReset();
-  if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
-  const raw=$('ccode').value.trim(),custom=sane(raw);
-  if(raw&&custom.length<3){netMsg('Custom code needs 3–10 letters or numbers.');return;}
-  netMsg('Creating room…');
-  const gen=netGen,opts=await iceOpts();if(gen!==netGen)return;
-  const code=custom||rcode(),p=new Peer('crx-'+code,opts);
+function hostSeat(code){ // the host's side of the lobby, with or without a running room
   [net.R,net.C]=dims();
-  Object.assign(net,{peer:p,isHost:true,me:0,code,names:[myName()],exp:1+cfg.fr,aiN:cfg.ai,hostReady:false});
-  p.on('open',()=>{setRoom(code);netMsg('');showLobby();lobbyBroadcast();});
+  Object.assign(net,{isHost:true,me:0,code,names:[myName()],exp:1+cfg.fr,aiN:cfg.ai,hostReady:false});
+}
+function hostDown(msg){ // stop the room but stay in the lobby, ready to start it again
+  const code=net.code,draft=net.codeDraft;
+  netReset();hostSeat(code);net.codeDraft=draft;net.down=true;net.boot=false;net.downMsg=msg||'';
+  if(msg)netMsg(msg);
+  showLobby();lobbyBroadcast();
+}
+async function host(o={}){
+  const tries=o.tries||0;
+  const teardown=netReset();
+  if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
+  const raw=o.code!=null?o.code:$('ccode').value.trim(),custom=sane(raw);
+  if(raw&&custom.length<3){netMsg('Custom code needs 3–10 letters or numbers.');return;}
+  const code=custom||rcode();
+  hostSeat(code);net.boot=true;net.down=false;net.downMsg='';
+  showLobby();lobbyBroadcast(); // the lobby opens right away; the light turns on when the room is reachable
+  const gen=netGen,[opts]=await Promise.all([iceOpts(),teardown]);if(gen!==netGen)return; // old peer closed first
+  const p=new Peer('crx-'+code,opts);net.peer=p;
+  p.on('open',()=>{if(gen!==netGen)return;net.boot=false;setRoom(code);netMsg('');lobbyBroadcast();});
   p.on('connection',c=>{
     c.on('open',()=>{
       if(net.started){setTimeout(()=>{if(!net.conns.includes(c)){try{c.close();}catch(e){}}},5000);return;}
@@ -1115,7 +1286,14 @@ async function host(tries=0){
     c.on('close',()=>hostClosed(c));
   });
   p.on('error',e=>{
-    if(e.type==='unavailable-id'){if(custom){netMsg(`Code ${custom} is taken. Try another.`);try{p.destroy();}catch(_){}return;}if(tries<4)return host(tries+1);}
+    if(gen!==netGen)return;
+    if(e.type==='unavailable-id'&&o.same&&(o.retry||0)<4){ // the signalling server may not have released our old room yet: there is no event for that, so retry with backoff (≈4.5 s in all)
+      try{p.destroy();}catch(_){}const k=o.retry||0;
+      setTimeout(()=>{if(gen===netGen)host({code,same:true,retry:k+1});},300*2**k);return;
+    }
+    if(e.type==='unavailable-id'&&o.same){hostDown(`Code ${code} is still held by the old room. Wait a moment and press ▶.`);return;}
+    if(e.type==='unavailable-id'){if(custom){hostDown(`Code ${custom} is taken. Try another.`);return;}if(tries<4)return host({tries:tries+1});}
+    if(net.boot){hostDown('Could not open the room ('+e.type+'). Press ▶ to try again.');return;}
     note('Network error: '+e.type);
   });
 }
@@ -1142,7 +1320,7 @@ function guestData(c,m){
       const R2=clampi(m.R,5,14),C2=clampi(m.C,4,10);
       if(net.started||net.on){net.R=R2;net.C=C2;net.lob=net.lob||{h:2};enterLobby();}
       net.R=R2;net.C=C2;
-      net.lob={names:cleanNames(m.names),ready:(Array.isArray(m.ready)?m.ready:[]).slice(0,4).map(Boolean),h:clampi(m.h,0,4),exp:clampi(m.exp,2,4),ai:clampi(m.ai,0,2),R:R2,C:C2,go:!!m.go};
+      net.lob={names:cleanNames(m.names),ready:(Array.isArray(m.ready)?m.ready:[]).slice(0,4).map(Boolean),h:clampi(m.h,0,4),exp:clampi(m.exp,2,4),ai:clampi(m.ai,0,2),lvl:['easy','medium','hard'].includes(m.lvl)?m.lvl:'',R:R2,C:C2,go:!!m.go};
       showLobby();renderLobby();break;}
     case 'full':hostLeft('Room is full');break;
     case 'names':net.names=cleanNames(m.names);if(net.on)draw();break;
@@ -1154,18 +1332,19 @@ function guestData(c,m){
     case 'bye':hostLeft('Host left');break;
     case 'abort':if(validP(m.p))abortGame(m.p);break;
     case 'away':if(net.on){net.away=m.p;showStatus();}break;
-    case 'back':if(net.on){net.away=null;showStatus();}break;
+    case 'back':if(net.on&&(m.p===undefined||m.p===net.away)){net.away=null;showStatus();}break;
     case 'sync':if(net.on&&Number.isInteger(m.q)){net.seen=Math.max(net.seen,m.q);net.hashes[m.q]=m.h;checkSync();}break;
     case 'ev':
       if(net.on&&Number.isInteger(m.q)&&m.q>=0&&validP(m.p)&&(m.k==='l'||(m.k==='m'&&validIdx(m.i)))){
         const o=net.opt;
         if(o&&m.q===o.q){ // the host's verdict on the move we already played
           net.opt=null;
-          if(!(m.k==='m'&&m.i===o.i&&m.p===net.me)){net.lastResync=0;requestResync();break;}
+          if(!(m.k==='m'&&m.i===o.i&&m.p===net.me)){rollback();break;}
+          if(o.fin&&S.over)finish(); // the host agrees: now the win is real
         }
         net.seen=Math.max(net.seen,m.q+1);net.pending.push(m);drain();
       }break;
-    case 'rej':if(net.on&&net.opt&&m.q===net.opt.q){net.opt=null;net.lastResync=0;requestResync();}break;
+    case 'rej':if(net.on&&net.opt&&m.q===net.opt.q)rollback();break;
     case 'hb': // host heartbeat during our turn: answer it, and let its q/hash confirm we are on the latest state
       if(!net.on||!Number.isInteger(m.q))break;
       try{c.send({t:'pong',q:m.q});}catch(e){}
@@ -1356,12 +1535,15 @@ function dialDefs(){
   const grid={k:'grid',label:'Grid',vals:['s','m','l','x'],get:()=>cfg.grid,set:v=>{cfg.grid=v;},show:v=>v==='x'?`${cfg.cols}×${cfg.rows}`:PRESETS[v][1]+'×'+PRESETS[v][0]};
   if(m==='ai'||m==='local')d.push({k:'n',label:'Players',vals:[2,3,4],get:()=>cfg.n,set:v=>{cfg.n=v;},orbs:v=>range(0,v-1),hot:v=>v===4});
   if(m==='ai')d.push(level);
-  if(m==='online'&&cfg.role==='host'){
-    d.push({k:'fr',label:'Friends',vals:range(1,3-cfg.ai),get:()=>cfg.fr,set:v=>{cfg.fr=v;cfg.ai=Math.min(cfg.ai,3-cfg.fr);},orbs:v=>range(1,v)});
-    d.push({k:'ai',label:'CPU',vals:range(0,3-cfg.fr),get:()=>cfg.ai,set:v=>{cfg.ai=v;cfg.fr=Math.max(1,Math.min(cfg.fr,3-cfg.ai));},orbs:v=>range(cfg.fr+1,cfg.fr+v)});
-    if(cfg.ai>0)d.push(level);
-  }
-  if(m==='ai'||m==='local'||(m==='online'&&cfg.role==='host'))d.push(grid);
+  if(m==='ai'||m==='local')d.push(grid);
+  return d;
+}
+function lobbyDefs(){ // the host's room options, edited in the lobby
+  const min=Math.max(1,net.conns.length);
+  const d=[{k:'fr',label:'Friends',vals:range(min,Math.max(min,3-cfg.ai)),get:()=>cfg.fr,set:v=>{cfg.fr=v;cfg.ai=Math.min(cfg.ai,3-cfg.fr);},orbs:v=>range(1,v)},
+    {k:'ai',label:'CPU',vals:range(0,3-cfg.fr),get:()=>cfg.ai,set:v=>{cfg.ai=v;},orbs:v=>range(cfg.fr+1,cfg.fr+v)}];
+  if(cfg.ai>0)d.push({k:'level',label:'CPU level',vals:['easy','medium','hard'],get:()=>cfg.level,set:v=>{cfg.level=v;},orbs:v=>Array(['easy','medium','hard'].indexOf(v)+1).fill(1),hot:v=>v==='hard'});
+  d.push({k:'grid',label:'Grid',vals:['s','m','l','x'],get:()=>cfg.grid,set:v=>{cfg.grid=v;},show:v=>v==='x'?`${cfg.cols}×${cfg.rows}`:PRESETS[v][1]+'×'+PRESETS[v][0]});
   return d;
 }
 function dialInner(df,v){
@@ -1375,12 +1557,20 @@ function dialInner(df,v){
 const shown=(df,v)=>df.show?df.show(v):String(v);
 function coreState(){
   const m=atomMode();
-  if(!m)return{ready:false,label:'Play',need:'mode',hint:'Pick a reaction'};
-  if(m==='online'&&!cfg.role)return{ready:false,label:'Online',need:'role',hint:'Host a room or join one'};
-  if(m==='online'&&cfg.role==='join'){const ok=sane($('code').value).length>=3;return{ready:ok,label:'Join',need:'code',hint:ok?'Tap the core to join':'Enter the room code'};}
+  if(!m)return{ready:false,label:'Pick a mode',need:'mode',hint:'Pick a reaction'};
+  if(m==='online'&&!cfg.role)return{ready:false,label:'Host or join',need:'role',hint:'Host a room or join one'};
+  if(m==='online'&&cfg.role==='join'){const ok=sane($('code').value).length>=3;return{ready:ok,label:ok?'Join':'Enter code',need:'code',hint:ok?'Tap the core to join':'Enter the room code'};}
   if(m==='online')return{ready:true,label:'Host',hint:'Tap the core to open a room'};
-  return{ready:true,label:'Play',hint:'Tap the core to start the reaction'};
+  return{ready:true,label:'Start',hint:'Tap the core to start the reaction'};
 }
+/* branches: a picked mode atom grows its options outward, in its own direction, and the reactor glides the other way to make room */
+const MODE_A={ai:-90,online:30,local:150},MODE_R=39;
+const polar=(deg,r)=>[50+r*Math.cos(deg*Math.PI/180),50+r*Math.sin(deg*Math.PI/180)];
+function branch(m,k,r){
+  const sp=k>2?36:k===2?26:0;
+  return Array.from({length:k},(_,j)=>polar(MODE_A[m]+(j-(k-1)/2)*sp,r));
+}
+const satStyle=([x,y],[x0,y0])=>`--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--x0:${x0.toFixed(1)}%;--y0:${y0.toFixed(1)}%`;
 function atomSync(){
   const m=atomMode(),root=$('atomm'),st=coreState();
   root.style.setProperty('--ac',m?`var(--p${MODE_PC[m]})`:'var(--mut)');
@@ -1397,23 +1587,46 @@ function atomSync(){
     return `<span class="o" style="--pc:${p==='m'?'var(--mut)':`var(--p${p})`};left:${50+38*Math.cos(t)}%;top:${50+38*Math.sin(t)}%"></span>`;}).join('');
   if(core.dataset.h!==ch){core.dataset.h=ch;core.querySelector('.corbs').innerHTML=ch;}
   $('atHint').textContent=st.hint;
-  // host / join pair
-  const role=$('atRole'),rk=m==='online'?'r'+cfg.role:'';
+  const home=m?polar(MODE_A[m],MODE_R):[50,50],bonds=[];
+  // host / join pair branches off the Online atom
+  const role=$('atRole'),rk=m==='online'?'online':'';
+  const rpos=m==='online'?branch('online',2,82):[];
   if(role.dataset.k!==rk){
-    const fr=role.contains(document.activeElement)?document.activeElement.dataset.role:null;
     role.dataset.k=rk;
-    role.innerHTML=m!=='online'?'':['host','join'].map(r=>`<div class="rod"><button type="button" class="dial${cfg.role===r?' sel':''}" data-role="${r}" aria-pressed="${cfg.role===r}" aria-label="${r==='host'?'Host a room':'Join a room'}">${orbsHtml(r==='host'?[2,0]:[0],cfg.role===r)}</button><span class="cap">${r==='host'?'Host':'Join'}</span></div>`).join('');
-    if(fr)role.querySelector(`[data-role="${fr}"]`)?.focus();
+    role.innerHTML=m!=='online'?'':['host','join'].map((r,j)=>`<div class="rod" style="${satStyle(rpos[j],home)}"><button type="button" class="dial" data-role="${r}" aria-pressed="false" aria-label="${r==='host'?'Host a room':'Join a room'}">${orbsHtml(r==='host'?[2,0]:[0],false)}</button><span class="cap">${r==='host'?'Host':'Join'}</span></div>`).join('');
   }
-  // dials
-  const rods=$('atRods'),defs=dialDefs(),focusK=document.activeElement?.closest?.('#atRods')?document.activeElement.dataset.k:null;
-  const html=defs.map(df=>{const v=df.get();
-    return `<div class="rod"><button type="button" class="dial" data-k="${df.k}" aria-label="${df.label}: ${shown(df,v)}. Activate to change, arrow keys to step.">${dialInner(df,v)}</button><span class="cap"><span>${df.label}</span><b>${shown(df,v)}</b></span></div>`;}).join('');
-  if(rods.dataset.h!==html){rods.dataset.h=html;rods.innerHTML=html;if(focusK)rods.querySelector(`[data-k="${focusK}"]`)?.focus();}
-  // which shared inputs show
-  $('fName').hidden=m!=='online';$('fCode').hidden=!(m==='online'&&cfg.role==='join');$('fCcode').hidden=!(m==='online'&&cfg.role==='host');
+  role.querySelectorAll('[data-role]').forEach(b=>{const on=cfg.role===b.dataset.role;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));});
+  rpos.forEach(q=>bonds.push([home,q]));
+  // option dials branch off VS CPU / Pass n Play; rebuilt only when the set changes, so a tap does not replay the entrance
+  const rods=$('atRods'),defs=dialDefs(),dk=(m||'')+':'+defs.map(d=>d.k).join();
+  const dpos=m&&m!=='online'?branch(m,defs.length,m==='ai'?86:82):[];
+  if(rods.dataset.k!==dk){
+    const focusK=document.activeElement?.closest?.('#atRods')?document.activeElement.dataset.k:null;
+    rods.dataset.k=dk;
+    rods.innerHTML=defs.map((df,j)=>`<div class="rod" style="${satStyle(dpos[j],home)}"><button type="button" class="dial" data-k="${df.k}"></button><span class="cap"><span>${df.label}</span><b></b></span></div>`).join('');
+    if(focusK)rods.querySelector(`[data-k="${focusK}"]`)?.focus();
+  }
+  defs.forEach(df=>{
+    const b=rods.querySelector(`[data-k="${df.k}"]`),v=df.get(),inner=dialInner(df,v);if(!b)return;
+    if(b.dataset.h!==inner){b.dataset.h=inner;b.innerHTML=inner;}
+    b.setAttribute('aria-label',`${df.label}: ${shown(df,v)}. Activate to change, arrow keys to step.`);
+    b.parentNode.querySelector('.cap b').textContent=shown(df,v);
+  });
+  dpos.forEach(q=>bonds.push([home,q]));
+  // join: the code field hangs off the Join branch
+  const fc=$('fCode'),joinOn=m==='online'&&cfg.role==='join';
+  if(joinOn){const jp=rpos[1],cp=polar(MODE_A.online+26,112);fc.style.cssText=satStyle(cp,jp);bonds.push([jp,cp]);}
+  fc.hidden=!joinOn;
+  const bh=bonds.map(([a,b])=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`).join('');
+  if($('bonds').dataset.h!==bh){$('bonds').dataset.h=bh;$('bonds').innerHTML=bh;}
+  // glide: move the reactor away from the branch so the branch sits in view
+  const pan=m?(m==='ai'?.34:.3):0,a=m?MODE_A[m]*Math.PI/180:0,rs=$('reactor').offsetWidth||0;
+  $('reactor').style.setProperty('--px',(-Math.cos(a)*pan*rs).toFixed(1)+'px');
+  $('reactor').style.setProperty('--py',(-Math.sin(a)*pan*rs).toFixed(1)+'px');
+  $('fName').hidden=true;$('fCcode').hidden=true; // name and room code are edited in the lobby
   $('fCustom').hidden=!(defs.some(d=>d.k==='grid')&&cfg.grid==='x');
 }
+addEventListener('resize',()=>{if(settings.menu!=='classic')atomSync();});
 function sparks(el,ps,n,dist){
   if(reduced())return;
   const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
@@ -1429,13 +1642,16 @@ function nudge(el){if(!el)return;el.classList.remove('nudge');void el.offsetWidt
 $('reactor').addEventListener('click',e=>{
   const b=e.target.closest('.atom.mode');if(!b||going)return;
   const m=b.dataset.m;
+  if(atomMode()===m){cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();menuSync();return;} // fold back
   if(m==='ai'){cfg.mode='ai';cfg.lvl=true;}else{cfg.mode='friends';cfg.where=m==='local'?'local':'online';}
+  if(m!=='online')cfg.role=null;
   netMsg('');Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],5,46);menuSync();
 });
 $('atRole').addEventListener('click',e=>{
   const b=e.target.closest('[data-role]');if(!b||going)return;
   cfg.role=b.dataset.role;netMsg('');Snd.tick();buzz(1);menuSync();
-  if(cfg.role==='join'&&!sane($('code').value))$('code').focus();
+  if(cfg.role==='host'){coreGo();return;} // straight into the room: code, name and options live in the lobby
+  if(!sane($('code').value))setTimeout(()=>$('code').focus(),reduced()?0:350);
 });
 function stepDial(k,dir){
   if(going)return;
@@ -1509,30 +1725,30 @@ const Bg=(()=>{
   function blow(i,p){cnt[i]-=NB[i].length;if(!cnt[i])own[i]=-1;for(const j of NB[i])parts.push({a:i,b:j,t:0,p});}
   function step(dt){
     acc+=dt;
-    if(acc>420){
+    if(acc>1100){ // one new orb a second: a slow simmer, not a fireworks show
       acc=0;const N=cnt.length;let tot=0;for(let i=0;i<N;i++)tot+=cnt[i];
       if(tot>sumCap*.32)for(let k=0;k<8;k++){const i=rnd(N);if(cnt[i]){cnt[i]--;if(!cnt[i])own[i]=-1;break;}} // radioactive decay keeps it from saturating
-      if(parts.length<240){let i=rnd(N);for(let k=0;k<3;k++){const j=rnd(N);if(cnt[j]/NB[j].length>cnt[i]/NB[i].length)i=j;}const p=own[i]>=0?own[i]:rnd(4);cnt[i]++;own[i]=p;if(cnt[i]>=NB[i].length)blow(i,p);}
+      if(parts.length<90){let i=rnd(N);for(let k=0;k<3;k++){const j=rnd(N);if(cnt[j]/NB[j].length>cnt[i]/NB[i].length)i=j;}const p=own[i]>=0?own[i]:rnd(4);cnt[i]++;own[i]=p;if(cnt[i]>=NB[i].length)blow(i,p);}
     }
-    const sp=dt/300;
+    const sp=dt/800;
     for(let k=parts.length-1;k>=0;k--){const q=parts[k];q.t+=sp;if(q.t>=1){parts.splice(k,1);if(cnt[q.b]<9){cnt[q.b]++;own[q.b]=q.p;if(cnt[q.b]>=NB[q.b].length)blow(q.b,q.p);}}}
   }
   const xy=i=>[(i%CC+.5)*cs,(Math.floor(i/CC)+.5)*cs];
   function render(now){
     cx.clearRect(0,0,W,H);
-    cx.globalAlpha=.22;cx.strokeStyle=line;cx.lineWidth=1;cx.beginPath();
+    cx.globalAlpha=.14;cx.strokeStyle=line;cx.lineWidth=1;cx.beginPath();
     for(let c=1;c<CC;c++){cx.moveTo(c*cs+.5,0);cx.lineTo(c*cs+.5,H);}for(let r=1;r<RR;r++){cx.moveTo(0,r*cs+.5);cx.lineTo(W,r*cs+.5);}cx.stroke();
-    const rot=now/1500,co=Math.cos(rot),si=Math.sin(rot),rad=cs*.1;
+    const rot=now/9000,co=Math.cos(rot),si=Math.sin(rot),rad=cs*.1;
     for(let i=0;i<cnt.length;i++){
       const n=cnt[i];if(!n)continue;const[x,y]=xy(i),hot=n>=NB[i].length-1;
-      cx.fillStyle=pal[own[i]]||line;cx.globalAlpha=hot?.5:.28;
-      const jx=hot?Math.sin(now/23+i)*1.2:0;
+      cx.fillStyle=pal[own[i]]||line;cx.globalAlpha=hot?.24:.14;
+      const jx=0;
       for(const[px,py]of LAYOUT[Math.min(n,4)]){const ox=(n>1?px*co-py*si:px)*cs*.15,oy=(n>1?px*si+py*co:py)*cs*.15;cx.beginPath();cx.arc(x+ox+jx,y+oy,rad,0,6.283);cx.fill();}
     }
     for(const q of parts){
       const[ax,ay]=xy(q.a),[bx,by]=xy(q.b),e=1-Math.pow(1-Math.min(1,q.t),2),x=ax+(bx-ax)*e,y=ay+(by-ay)*e;
-      cx.fillStyle=pal[q.p];cx.globalAlpha=.18;cx.beginPath();cx.arc(x,y,rad*2.6,0,6.283);cx.fill();
-      cx.globalAlpha=.85;cx.beginPath();cx.arc(x,y,rad*1.1,0,6.283);cx.fill();
+      cx.fillStyle=pal[q.p];cx.globalAlpha=.06;cx.beginPath();cx.arc(x,y,rad*2.2,0,6.283);cx.fill();
+      cx.globalAlpha=.35;cx.beginPath();cx.arc(x,y,rad*1.1,0,6.283);cx.fill();
     }
     cx.globalAlpha=1;
   }

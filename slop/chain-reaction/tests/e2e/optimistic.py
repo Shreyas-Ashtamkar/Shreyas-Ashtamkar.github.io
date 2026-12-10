@@ -9,12 +9,12 @@ def mk(ctx,name):
     pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=60000;window.CR_HB_MS=1800;"%json.dumps(name))
     pg.goto(B,wait_until='load'); return pg
 with sync_playwright() as p:
-    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob')
-    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sS button[data-v="s"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
+    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
     code=A.inner_text('#lbCode b'); Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); A.wait_for_timeout(900)
-    A.click('#bReady'); Bp.click('#bReady'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
+    Bp.click('#bReady');A.click('#bGo'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
     print('names',A.evaluate("CR.net.names"),Bp.evaluate("CR.net.names"),'grid',A.evaluate("[CR.S.R,CR.S.C]"),Bp.evaluate("[CR.S.R,CR.S.C]"))
     ok=lambda c,m:print(('OK  ' if c else 'FAIL ')+m) or (c or exit(1))
     H=lambda pg:pg.evaluate('CR.Engine.hash(CR.S)')

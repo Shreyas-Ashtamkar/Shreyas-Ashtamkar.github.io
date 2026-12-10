@@ -9,12 +9,12 @@ def mk(ctx,name):
     pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=1500;"%json.dumps(name))
     pg.goto(B,wait_until='load'); return pg
 with sync_playwright() as p:
-    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob')
-    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sS button[data-v="s"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
+    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
     code=A.inner_text('#lbCode b'); Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); A.wait_for_timeout(900)
-    A.click('#bReady'); Bp.click('#bReady'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
+    Bp.click('#bReady');A.click('#bGo'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
     print('names',A.evaluate("CR.net.names"),Bp.evaluate("CR.net.names"),'grid',A.evaluate("[CR.S.R,CR.S.C]"),Bp.evaluate("[CR.S.R,CR.S.C]"))
     pgs=[A,Bp]; random.seed(3)
     for step in range(400):
@@ -37,8 +37,8 @@ with sync_playwright() as p:
     clean=[pg.evaluate("[...CR.S.cnt].every(c=>c===0)&&CR.S.moves===0") for pg in pgs]
     print('after rematch: lobby visible',[pg.locator('#lobby').is_visible() for pg in pgs],'win hidden',[not pg.locator('#win').is_visible() for pg in pgs],'board clean',clean,'on',[pg.evaluate('CR.net.on') for pg in pgs])
     print('seats',A.inner_text('#lbSeats').replace('\n',' | '))
-    A.click('#bReady'); A.wait_for_timeout(400); print('after host ready:',A.inner_text('#lbMsg'),'| guest sees:',Bp.inner_text('#lbSeats').replace('\n',' | '))
-    Bp.click('#bReady'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
+    print('lobby msg:',A.inner_text('#lbMsg'),'| start disabled:',A.is_disabled('#bGo'))
+    Bp.click('#bReady'); A.click('#bGo'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); A.wait_for_timeout(500)
     print('round 2 started: first to move',[pg.evaluate("CR.S.cur") for pg in pgs],'hash same',H(A)==H(Bp))
     # host leaves -> guest sees overlay
     A.click('#bMenu'); A.wait_for_timeout(200); print('host confirm shown',A.locator('#ask').is_visible()); A.click('#bAskYes'); Bp.wait_for_timeout(500)

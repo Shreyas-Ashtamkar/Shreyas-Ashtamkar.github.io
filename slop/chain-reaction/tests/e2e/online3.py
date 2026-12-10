@@ -21,17 +21,18 @@ def check(label,pgs):
     print(('OK  ' if ok else 'BAD ')+label,hs,[moves(p) for p in pgs]); return ok
 
 with sync_playwright() as p:
-    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob'); Cp=mk(ctx,'Cy')
     # ---- 3-player room ----
-    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#sF button[data-v="2"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
+    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
     code=A.inner_text('#lbCode b'); print('room',code, A.inner_text('#lbSeats').replace('\n',' | ')[:90])
     Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); settle([A],700)
     print('lobby',A.inner_text('#lbSeats').replace('\n',' | ')[:110])
     Cp.click('#sMode button[data-v="friends"]'); Cp.click('#sWhere button[data-v="online"]'); Cp.click('#sRole button[data-v="join"]'); Cp.fill('#code',code); Cp.click('#bJoin'); settle([A],1200)
     pgs=[A,Bp,Cp]
-    for pg in pgs: pg.click('#bReady')
+    for pg in pgs[1:]: pg.click('#bReady')
+    pgs[0].click('#bGo')
     for pg in pgs: pg.wait_for_function('CR.net.on',timeout=6000)
     settle(pgs,500)
     print('started',[p.evaluate("CR.net.on") for p in pgs],'me',[p.evaluate("CR.net.me") for p in pgs],'names',A.evaluate("CR.net.names"))
@@ -64,8 +65,8 @@ with sync_playwright() as p:
     # ---- restart from host => confirm, then lobby with only the 2 remaining humans ----
     A.click('#bRestart'); A.wait_for_timeout(200); print('confirm shown',A.locator('#ask').is_visible()); A.click('#bAskYes'); settle([A],900)
     print('lobby after restart',[p.locator('#lobby').is_visible() for p in (A,Bp)],'| ',A.inner_text('#lbSeats').replace('\n',' | '))
-    A.click('#bReady'); Bp.click('#bReady'); A.wait_for_timeout(400)
-    print('start-with button',A.locator('#bGo').is_visible(),A.inner_text('#bGo'))
+    Bp.click('#bReady'); A.wait_for_timeout(400)
+    print('start button',A.locator('#bGo').is_visible(),A.inner_text('#bGo'),'enabled',not A.is_disabled('#bGo'))
     A.click('#bGo'); A.wait_for_function('CR.net.on',timeout=6000); Bp.wait_for_function('CR.net.on',timeout=6000); settle([A],500)
     print('2-player game n',A.evaluate("CR.S.n"),Bp.evaluate("CR.S.n"),'cur',A.evaluate("CR.S.cur"))
     check('after lobby restart',[A,Bp])

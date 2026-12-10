@@ -15,16 +15,17 @@ def mk(ctx,name):
     pg.goto(B,wait_until='load');return pg
 def click(pg,sel):pg.click(sel)
 with sync_playwright() as p:
-    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     pgs=[mk(ctx,'P%d'%i) for i in range(N)];A=pgs[0]
     A.click('#sMode button[data-v="friends"]');A.click('#sWhere button[data-v="online"]');A.click('#sRole button[data-v="host"]')
-    A.click('#sF button[data-v="%d"]'%(N-1));A.click('#sS button[data-v="s"]');A.click('#bStart');A.wait_for_selector('#lbCode b')
+    A.click('#bStart');A.wait_for_selector('#lbCode b')
     code=A.inner_text('#lbCode b')
     for g in pgs[1:]:
         g.click('#sMode button[data-v="friends"]');g.click('#sWhere button[data-v="online"]');g.click('#sRole button[data-v="join"]');g.fill('#code',code);g.click('#bJoin');g.wait_for_timeout(500)
     A.wait_for_timeout(600)
-    for pg in pgs: pg.click('#bReady')
+    for pg in pgs[1:]: pg.click('#bReady')
+    pgs[0].click('#bGo')
     A.wait_for_function("CR.net.on",timeout=8000); A.wait_for_timeout(1500)
     print('started',[pg.evaluate("[CR.net.me,CR.net.on,CR.S.moves]") for pg in pgs])
     random.seed(7);played=0

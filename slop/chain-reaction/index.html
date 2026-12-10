@@ -169,8 +169,14 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .lbAdd{display:flex;gap:8px}.lbAdd button{flex:1;letter-spacing:.2em;font-size:11px;text-transform:uppercase}
 .lbAdd button:disabled{opacity:.35;cursor:default}
 #win.auto button{display:none}
-.cell .near{position:absolute;inset:9%;border-radius:50%;border:1.5px solid var(--rc);opacity:.55;box-shadow:0 0 10px -3px var(--rc);pointer-events:none;animation:nearp 2.2s ease-in-out infinite}
-@keyframes nearp{50%{opacity:.25}}
+/* heat: a cell glows in its owner's colour as it nears critical mass, and bleeds into the cells it will burst into */
+.cell .heat{position:absolute;inset:0;z-index:0;pointer-events:none;--a:.14}
+.cell .heat.h2{--a:.27}.cell .heat.h3{--a:.46;animation:simmer 2.4s ease-in-out infinite}
+.cell .heat::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,var(--rc) 0,color-mix(in srgb,var(--rc) 75%,transparent) 45%,color-mix(in srgb,var(--rc) 50%,transparent) 100%);opacity:var(--a)} /* the whole cell is tinted, hottest in the middle */
+.cell .heat b{position:absolute;width:72%;height:72%;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--rc) 0,color-mix(in srgb,var(--rc) 55%,transparent) 38%,transparent 70%);opacity:calc(var(--a)*.8);filter:blur(3px)} /* soft glow near each edge it will burst through */
+.cell .heat .t{left:50%;top:4%}.cell .heat .d{left:50%;top:96%}.cell .heat .l{left:4%;top:50%}.cell .heat .r{left:96%;top:50%} /* centred just inside the edge: a soft glow reaches about a third into the next cell */
+@keyframes simmer{50%{opacity:.78}}
+.cell .orbs{z-index:1} /* every orb sits above every glow, so a neighbour's bleed never tints orbs */
 body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 #lbStats{display:flex;flex-direction:column;gap:10px;text-align:left;font-size:12px;letter-spacing:.08em}
 #lbStats h3{margin:4px 0 0;font-size:10px;font-weight:400;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
@@ -302,7 +308,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 @keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
 @keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
 @media (prefers-reduced-motion:reduce){#reactor{transition:none}}
-@media (prefers-reduced-motion:reduce){.cell .near{animation:none}}
+@media (prefers-reduced-motion:reduce){.cell .heat.h3{animation:none}}
 @media (prefers-reduced-motion:reduce){#lbLed,#atomm .atom.mode .mi,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -448,7 +454,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
     <div class="row"><label>Animation speed</label><div class="seg" id="sSpeed"><button data-v="1.6">Slow</button><button data-v="1">Normal</button><button data-v="0.6">Fast</button></div></div>
     <div class="row"><label>Look</label><div class="seg" id="sLook"><button data-v="neon">Neon</button><button data-v="light">Light</button></div></div>
     <div class="row"><label>Bot thinking · bots pause like a person (0.5–3 s)</label><button id="tThink" aria-pressed="true">On</button></div>
-    <div class="row"><label>Near-explosion rings · Auto: on against bots</label><div class="seg" id="sRings"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    <div class="row"><label>Heat glow · Auto: on against bots</label><div class="seg" id="sRings"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="row"><label>Colour-blind shapes</label><button id="tShapes" aria-pressed="false">Off</button></div>
     <div class="row relay"><label>Online relay (optional) · TURN server</label>
       <input type="text" id="tRelayUrl" placeholder="turn:relay.example.com:3478" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Relay server">
@@ -823,7 +829,7 @@ function draw(){
     const hot=n>=g.cap[i]-1,rn=Math.random;
     // per-atom randomness: spin direction/speed/phase and vibration speed/phase; only hot (one step from bursting) atoms vibrate and spin faster
     const mv=`--pc:var(--p${o});--sd:${(hot?1.3+rn()*.7:6+rn()*3).toFixed(2)}s;--sr:${rn()<.5?'reverse':'normal'};--sp:-${(rn()*8).toFixed(2)}s;--vd:${(.15+rn()*.12).toFixed(2)}s;--vp:-${(rn()*.3).toFixed(2)}s;--va:3.5`;
-    el.innerHTML=(hot&&ringsOn()?`<i class="near" style="--rc:var(--p${o})" aria-hidden="true"></i>`:'')+`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
+    el.innerHTML=heatHtml(i,o,n)+`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
       pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
     el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}`);
   }
@@ -858,6 +864,12 @@ function showStatus(){
     const show=!S.over&&localHuman()&&!S.moved[S.cur];
     $('tip').textContent=show?'Tap an empty cell or one you own':'';$('tip').classList.remove('warn');
   }
+}
+function heatHtml(i,o,n){ // 1 step from bursting = hot, 2 = warm, 3 = faint; glow bleeds across each edge it will burst through
+  if(!n||o<0||!ringsOn())return '';
+  const steps=Engine.geo(R,C).cap[i]-n;if(steps<1||steps>3)return '';
+  const r=i/C|0,c=i%C,b=(r>0?'<b class="t"></b>':'')+(r<R-1?'<b class="d"></b>':'')+(c>0?'<b class="l"></b>':'')+(c<C-1?'<b class="r"></b>':'');
+  return `<i class="heat h${4-steps}" style="--rc:var(--p${o})" aria-hidden="true">${b}</i>`;
 }
 function ringsOn(){ // Auto: on against bots, off online and in Pass n Play. Online, the host's choice holds for everyone.
   if(net.on)return !!net.rings;

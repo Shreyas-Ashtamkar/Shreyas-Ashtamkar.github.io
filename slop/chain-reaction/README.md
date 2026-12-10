@@ -48,7 +48,7 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
 
 ## Play aids
 - **Turn line**: "Your turn" when it's yours; anyone else (person or bot) "… is thinking"; Pass n Play shows whose turn it is. Until a player's first move, a tip says *Tap an empty cell or one you own*; a tap that does nothing explains why.
-- **Near-explosion rings** (Settings): Auto (on against bots, off online and in Pass n Play) / On / Off. Online, the host's *On* applies to everyone.
+- **Heat glow** (Settings): a cell tints in its owner's colour as it nears bursting — faint at 3 orbs to go, warm at 2, hot (and simmering) at 1 — and the glow bleeds as a soft glow that reaches about a third into each cell it will burst into (corner → 2 neighbours, edge → 3, middle → a rounded plus). Auto (on against bots, off online and in Pass n Play) / On / Off. Online, the host's *On* applies to everyone.
 - **Bot thinking** (Settings): on = human pace (0.5–3 s), off = bots move almost at once. Online, the host's switch decides.
 - Bot difficulty badges cycle Easy → Medium → Hard with *Tap to change difficulty* underneath.
 - **Join failures** say which problem it is (room not found / room server unreachable / host unreachable) and offer **Retry** with the same code.

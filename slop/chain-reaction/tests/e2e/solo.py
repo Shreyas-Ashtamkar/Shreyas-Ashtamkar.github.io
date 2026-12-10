@@ -76,7 +76,7 @@ with sync_playwright() as p:
     pg.evaluate("(()=>{const S=CR.S,C=CR.C;S.cnt.fill(0);S.own.fill(-1);S.cnt[0]=1;S.own[0]=0;S.cnt[C+1]=1;S.own[C+1]=1;S.cnt[3*C+2]=3;S.own[3*C+2]=1;S.cnt[3*C+4]=2;S.own[3*C+4]=1;})()");pg.evaluate("CR.forceDraw()")
     glow=lambda:pg.evaluate("[...document.querySelectorAll('#glow .gc')].map(g=>[g.classList.contains('hot'),g.querySelectorAll('.ps').length])")
     ok(pg.locator('#glow').count()==1 and pg.evaluate("getComputedStyle(document.querySelector('#glow')).zIndex")=='0' and pg.evaluate("getComputedStyle(document.querySelector('.cell .orbs')).zIndex")=='1','one board-wide glow layer sits under every orb')
-    ok(sorted(glow())==[[False,0],[False,0],[True,2],[True,4]],'corner (1 from bursting) bulges 2 ways, middle (1 away) 4 ways; 2- and 3-away are plain rounds with no bulges (%s)'%glow())
+    ok(sorted(glow())==[[False,0],[False,0],[True,0],[True,0]],'two glows at 1 step (hot, vibrating) and two at 2 and 3 steps, all plain circles (%s)'%glow())
     ok(pg.evaluate("(g=>getComputedStyle(g).animationName)(document.querySelector('#glow .gc.hot'))")=='gvib' and pg.evaluate("(()=>{const g=document.querySelector('#glow .gc.hot'),o=document.querySelectorAll('.cell .orbs.hot')[0];return g.style.getPropertyValue('--vd')&&[...document.querySelectorAll('.orbs.hot')].some(x=>x.style.getPropertyValue('--vd')===g.style.getPropertyValue('--vd'));})()"),'hot glow vibrates with the same speed as its atom')
     pg.evaluate("(()=>{const S=CR.S;S.cnt[0]=0;S.own[0]=-1;})()");pg.evaluate("CR.forceDraw()")
     ok(len(glow())==3,'an emptied cell loses its glow')

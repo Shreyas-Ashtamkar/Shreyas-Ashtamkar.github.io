@@ -121,6 +121,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #lobby.down .ico .g-stop{display:none}
 #lobby.down .ico .g-start{display:inline;fill:currentColor;stroke:none}
 #lobby.down #bPower{color:var(--hi);border-color:var(--hi);box-shadow:0 0 14px -2px var(--ac)}
+#set .lbHead{margin-bottom:4px}#set .lbHead h2{margin:0}
 #bReboot.due{color:var(--hi);border-color:var(--ac);box-shadow:0 0 14px -2px var(--ac);animation:pulse 1.8s ease-in-out infinite;--pc:var(--ac)}
 .ico:disabled{opacity:.3;cursor:default}
 #lbCode{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
@@ -153,6 +154,18 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .seat.me{border-color:color-mix(in srgb,var(--pc) 55%,var(--line))}
 .lbAdd{display:flex;gap:8px}.lbAdd button{flex:1;letter-spacing:.2em;font-size:11px;text-transform:uppercase}
 .lbAdd button:disabled{opacity:.35;cursor:default}
+#win.auto button{display:none}
+body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
+#lbStats{display:flex;flex-direction:column;gap:10px;text-align:left;font-size:12px;letter-spacing:.08em}
+#lbStats h3{margin:4px 0 0;font-size:10px;font-weight:400;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
+#lbStats table{width:100%;border-collapse:collapse}#lbStats td,#lbStats th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+#lbStats th{font-weight:400;font-size:10px;color:var(--mut);letter-spacing:.2em;text-transform:uppercase}#lbStats td:last-child,#lbStats th:last-child{text-align:right;color:var(--hi)}
+#lbStats i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pc);margin-right:8px;vertical-align:-1px}
+#lbStats .awards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#lbStats .awards li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px}
+#lbStats .aw{flex:none;width:8.6em;color:var(--fg);white-space:nowrap;font-size:11px}#lbStats .awards li{font-size:11px}#lbStats .who{flex:1}#lbStats .awards b{font-weight:400;color:var(--hi)}
+#lbStats .none,#lbStats .nobody{color:var(--mut)}
+#lbStats button{font-size:10px;letter-spacing:.2em;text-transform:uppercase;padding:6px;color:var(--mut)}
 #bGo:disabled{opacity:.35;cursor:default;border-color:var(--line);color:var(--mut);background:none}
 .seat{display:flex;justify-content:space-between;align-items:center;gap:10px;--pc:var(--line);border:1px solid var(--line);padding:9px 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
 .seat .who{display:flex;align-items:center;gap:8px;min-width:0}
@@ -171,10 +184,10 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #mBg{opacity:.6}
 #menu:not(.classic) #mClassic,#menu.classic #atomm,#menu.classic #mBg,#menu.classic #aSet{display:none}
 #menu:not(.classic)::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 62% 55% at 50% 48%,var(--bg) 0,color-mix(in srgb,var(--bg) 80%,transparent) 45%,transparent 100%)} /* quiet the background where the menu lives */
-#atomm{--ac:var(--mut);--rs:min(58vw,300px,36vh);width:100%;max-width:560px;margin:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#atomm{--ac:var(--mut);--rs:min(84vw,460px,46vh);width:100%;max-width:560px;margin:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .at-title{margin:0;font-size:19px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 18px color-mix(in srgb,var(--ac) 70%,transparent),0 0 2px var(--hi);transition:text-shadow .4s}
 .at-title small{display:block;margin-top:8px;font-size:10px;letter-spacing:.24em;color:var(--tx);text-shadow:none}
-#stage{position:relative;width:100%;height:calc(var(--rs)*1.8);display:flex;align-items:center;justify-content:center;flex:none}
+#stage{position:relative;width:100%;height:calc(var(--rs)*1.62);display:flex;align-items:center;justify-content:center;flex:none}
 #reactor{position:relative;width:var(--rs);height:var(--rs);flex:none;transform:translate(var(--px,0px),var(--py,0px));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 #reactor .ring{position:absolute;inset:11%;border-radius:50%;border:1px dashed color-mix(in srgb,var(--ac) 40%,transparent);animation:spin 120s linear infinite;transition:border-color .4s}
 #reactor .ring.r2{inset:27%;border-style:solid;border-color:color-mix(in srgb,var(--ac) 18%,transparent);animation-duration:80s;animation-direction:reverse}
@@ -195,15 +208,25 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
   background:radial-gradient(circle,color-mix(in srgb,var(--pc) 12%,transparent) 0,transparent 70%);transition:border-color .3s,box-shadow .3s,opacity .3s}
 .atom:hover{border-color:var(--pc)}
 .atom em{text-transform:uppercase;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:7px;font-style:normal;font-size:10px;letter-spacing:.22em;white-space:nowrap;color:var(--tx);transition:color .3s}
-.atom.mode{--as:calc(var(--rs)*.25)}
-.atom.mode[data-m=settings]{left:50%;top:11%}
+.atom.mode{--as:calc(var(--rs)*.29)}
+.atom.mode em{font-size:12px;margin-top:9px}.atom.mode[data-m=bots] em{margin:0 0 9px}
+.atom.mode .mi{position:absolute;inset:23%;width:54%;height:54%;fill:none;stroke:var(--pc);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--pc) 70%,transparent));animation:hum 3.2s ease-in-out infinite}
+.atom.mode[data-m=local] .mi{animation-delay:-1.1s}.atom.mode[data-m=online] .mi{animation-delay:-2.2s}
+.atom.mode.sel .mi{animation-duration:1.6s;stroke-width:1.8}
+@keyframes hum{0%,100%{translate:0 0;rotate:0deg}20%{translate:.6px -.5px;rotate:-1.2deg}45%{translate:-.5px .6px;rotate:1deg}70%{translate:.5px .4px;rotate:-.6deg}} /* a slow vibrate, never a spin */
+#core{pointer-events:none}
+@media (max-width:560px){#atomm{padding-top:72px}} /* keep the title clear of the corner gear */
+#atRole .cap{font-size:10px}
+#atRole[data-k=bots] .cap{top:auto;bottom:100%;margin:0 0 8px} /* the Bots branch grows upward: labels go on top, clear of the Bots label */
+#fCode .jrow{display:flex;gap:6px;align-items:stretch}#fCodeIn{flex:1;min-width:0}#fCode{width:13.5em}#bJoinAt{padding:6px 10px;letter-spacing:.2em}
+#bJoinAt:disabled{opacity:.35;border-color:var(--line);color:var(--mut);background:none;cursor:default}
+.atom.mode[data-m=bots]{left:50%;top:11%}
 .atom.mode[data-m=online]{left:83.8%;top:69.5%}
-.atom.mode[data-m=offline]{left:16.2%;top:69.5%}
-.atom.mode[data-m=settings] em{top:auto;bottom:100%;margin:0 0 7px}
+.atom.mode[data-m=local]{left:16.2%;top:69.5%}
+.atom.mode[data-m=bots] em{top:auto;bottom:100%;margin:0 0 7px}
 .atom.sel{border-color:var(--pc);box-shadow:0 0 22px -3px var(--pc),inset 0 0 16px -6px var(--pc)}
 .atom.sel em{color:var(--hi)}
 #atomm .atom.mode .gear{position:absolute;inset:30%;width:40%;height:40%;fill:none;stroke:var(--pc);stroke-width:1.3;animation:spin 30s linear infinite;filter:drop-shadow(0 0 6px var(--pc))}
-#menu:not(.classic) #aSet{display:none} /* the Settings atom replaces the corner gear */
 .lbIcons{display:flex;gap:8px;align-items:center}
 .ico .gear{fill:none}
 .nmrow{display:flex;gap:8px}.nmrow input{flex:1}.nmrow button{flex:none}
@@ -236,8 +259,8 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .fld span{font-size:10px;color:var(--tx);text-transform:uppercase;letter-spacing:.25em}
 #atNet #netmsg:empty,#atRec #rec:empty{display:none}
 #atRec #rec{font-size:10px;letter-spacing:.12em;color:var(--tx)}
-#aSet{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2;width:44px;height:44px;padding:10px;border:0;opacity:.55;transition:opacity .2s}
-#aSet svg{width:100%;height:100%;fill:none;stroke:var(--fg);stroke-width:1.4}
+#aSet{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:3;width:54px;height:54px;padding:12px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:50%;background:color-mix(in srgb,var(--bg) 70%,transparent);opacity:.9;transition:opacity .2s,border-color .2s}
+#aSet svg{width:100%;height:100%;fill:none;stroke:var(--fg);stroke-width:1.5}
 #aSet:hover,#aSet:focus-visible{opacity:1}
 .mtog{order:9;position:relative;align-self:flex-start;flex:none;margin:6px 0 env(safe-area-inset-bottom) max(-8px,env(safe-area-inset-left));z-index:2;display:flex;align-items:center;gap:8px;border:0!important;padding:16px 8px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx);transition:color .2s}
 .mtog:hover,.mtog:focus-visible{color:var(--hi)}
@@ -258,7 +281,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 @keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
 @keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
 @media (prefers-reduced-motion:reduce){#reactor{transition:none}}
-@media (prefers-reduced-motion:reduce){#lbLed,#bReboot.due,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
+@media (prefers-reduced-motion:reduce){#lbLed,#bReboot.due,#atomm .atom.mode .mi,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -289,13 +312,13 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
       <div class="ring"><i class="e"></i><i class="e e2"></i></div>
       <div class="ring r2"><i class="e"></i></div>
       <svg class="tref" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="9"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(120)"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(240)"/></svg>
-      <button type="button" class="atom mode" data-m="settings" style="--pc:var(--c1)" aria-label="Settings"><em>Settings</em><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.2"/></svg></button>
-      <button type="button" class="atom mode" data-m="offline" style="--pc:var(--c3)" aria-pressed="false"><em>Offline</em></button>
-      <button type="button" class="atom mode" data-m="online" style="--pc:var(--c2)" aria-pressed="false"><em>Online</em></button>
-      <button type="button" id="core" class="atom"><span class="corbs"></span><b id="coreT">Play</b></button>
+      <button type="button" class="atom mode" data-m="bots" style="--pc:var(--c1)" aria-pressed="false"><em>Bots</em><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2.6"/><path d="M12 8V4.6"/><circle cx="12" cy="3.6" r="1.1"/><circle cx="9.3" cy="13" r="1.3"/><circle cx="14.7" cy="13" r="1.3"/><path d="M9.6 16.4h4.8M2.8 12.2v3.6M21.2 12.2v3.6"/></svg></button>
+      <button type="button" class="atom mode" data-m="local" style="--pc:var(--c3)" aria-label="Pass n Play"><em>Pass n Play</em><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.8" cy="8.2" r="3.1"/><path d="M3 19.5c.6-3.4 2.9-5.2 5.8-5.2s5.2 1.8 5.8 5.2"/><circle cx="16.6" cy="9.2" r="2.5"/><path d="M15.6 14.3c2.7-.4 4.8 1.1 5.4 4.5"/></svg></button>
+      <button type="button" class="atom mode" data-m="online" style="--pc:var(--c2)" aria-pressed="false"><em>Online</em><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.6 2.6 3.7 5.5 3.7 8.6s-1.1 6-3.7 8.6c-2.6-2.6-3.7-5.5-3.7-8.6s1.1-6 3.7-8.6z"/></svg></button>
+      <button type="button" id="core" class="atom" tabindex="-1" aria-hidden="true"><span class="corbs"></span><b id="coreT">Play</b></button>
       <div class="rods" id="atRole" role="group" aria-label="Host or join"></div>
       <div class="rods" id="atRods" role="group" aria-label="Game options"></div>
-      <div class="fld" id="fCode"><span>Room code</span></div>
+      <div class="fld" id="fCode"><span>Room code</span><div class="jrow"><div id="fCodeIn"></div><button type="button" id="bJoinAt" class="pri" disabled>Join</button></div></div>
     </div></div>
     <p id="atHint" aria-live="polite"></p>
     <div class="at-fields">
@@ -311,7 +334,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
   <div class="card" id="mClassic">
     <h2>Chain Reaction</h2>
     <p>Place orbs in empty or your own cells. A cell explodes at critical mass and captures its neighbours. Eliminate every other player.</p>
-    <div class="row"><label>Play with</label><div class="seg" id="sMode"><button data-v="friends">Friends</button><button data-v="ai">AI</button></div></div>
+    <div class="row"><label>Play with</label><div class="seg" id="sMode"><button data-v="friends">Friends</button><button data-v="ai">Bots</button></div></div>
     <div class="row" id="rowLvl" hidden><label>AI level</label><div class="seg" id="sL"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
     <div class="row" id="rowWhere" hidden><label>How</label><div class="seg" id="sWhere"><button data-v="online">Online</button><button data-v="local">Pass n Play</button></div></div>
     <div class="row" id="rowRole" hidden><label>Online</label><div class="seg" id="sRole"><button data-v="host">Host</button><button data-v="join">Join</button></div></div>
@@ -353,11 +376,12 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
       </div>
     </div>
     <ul id="lbSeats" aria-label="Players"></ul>
-    <div class="lbAdd" id="lbAdd"><button type="button" id="bAddH">+ Player</button><button type="button" id="bAddC">+ CPU</button></div>
+    <div class="lbAdd" id="lbAdd"><button type="button" id="bAddH">+ Player</button><button type="button" id="bAddC">+ Bot</button></div>
     <p id="lbMsg" aria-live="polite"></p>
     <button class="pri" id="bGo" hidden>Start</button>
     <button class="pri" id="bReady" aria-pressed="false" hidden>I’m ready</button>
     <button id="bCopy">Copy invite link</button>
+    <div id="lbStats" hidden></div>
     <button id="bLeave">Leave</button>
   </div>
 </div>
@@ -382,7 +406,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 
 <div id="set" class="overlay hide" role="dialog" aria-label="Settings">
   <div class="card">
-    <h2>Settings</h2>
+    <div class="lbHead"><h2>Settings</h2><button type="button" class="ico" id="bSetX" aria-label="Close settings" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
     <div class="row"><label for="sName">Your name · shown to other players</label><div class="nmrow"><input type="text" id="sName" placeholder="YOUR NAME" maxlength="10" autocomplete="off" spellcheck="false"><button type="button" id="bName" disabled>Save</button></div><span id="sNameMsg" aria-live="polite"></span></div>
     <div class="row"><label>Sound</label><button id="tSound" aria-pressed="true">On</button></div>
     <div class="row"><label>Volume</label><input type="range" id="rVol" min="0" max="100" aria-label="Volume"></div>
@@ -593,7 +617,8 @@ const cpuNo=(seats,p)=>seats.slice(0,p+1).filter(x=>x.k==='c').length;
 const pname=p=>{
   if(net.on)return net.names[p]||NAMES[seatCol(p)]||'Player';
   const x=G.seats[p];if(!x)return NAMES[p];
-  return x.name||(x.k==='c'?'CPU '+cpuNo(G.seats,p):NAMES[x.col]);
+  if(G.mode==='watch')return NAMES[x.col]+' Bot';
+  return x.name||(x.k==='c'?'Bot '+cpuNo(G.seats,p):NAMES[x.col]);
 };
 function applyCols(cols){ // point each seat's --pN at its chosen palette colour
   const st=document.documentElement.style;
@@ -698,6 +723,7 @@ function aiPick(level){
   if(!w)return Promise.resolve().then(local);
   return new Promise(res=>{const id=++aiId;aiPend.set(id,m=>res(m==null?local():m));w.postMessage({id,level,budget,state:st});});
 }
+const botDelay=(r=Math.random)=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:(r()<.7?500+r()*1500:2000+r()*1000); // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
 function maybeCpu(){
   if(S.over||!isCpu(S.cur)||busy)return;
   const my=session,tok=++aiTok;
@@ -706,7 +732,7 @@ function maybeCpu(){
     const t0=performance.now();
     const m=await aiPick(cpuLvl(S.cur));
     if(my!==session||tok!==aiTok||busy||S.over)return;
-    await sleep(Math.max(0,350-(performance.now()-t0)));
+    await sleep(Math.max(0,botDelay()-(performance.now()-t0)));
     if(my!==session||tok!==aiTok||busy||S.over||!isCpu(S.cur))return;
     if(m!=null&&Engine.legal(S,m))play(m);
   },150);
@@ -799,7 +825,7 @@ function newGame(){
   S=Engine.create(R,C,NP,net.on?[...net.gone]:[]);
   history=[];log=[];busy=false;net.pending=[];net.hashes={};net.opt=null;
   buildBoard();buildChips();
-  document.body.classList.toggle('online',net.on);applySettings();
+  document.body.classList.toggle('online',net.on);document.body.classList.toggle('watch',!net.on&&G.mode==='watch');applySettings();
   ['menu','win','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
   if(net.on&&net.first>0){const f=net.first%NP;if(S.alive[f]&&!S.over)S.cur=f;}
   draw();announceTurn();maybeCpu();
@@ -821,7 +847,7 @@ function flights(ex,p){
 const waveMs=()=>Math.round(270*(net.on?1:settings.speed)); // online games use one fixed speed so every client finishes a chain at about the same time
 async function play(i){
   if(busy||S.over||!Engine.legal(S,i))return;
-  const my=session,p=S.cur;
+  const my=session,p=S.cur,pre=!net.on&&G.mode==='watch'?Array.from({length:S.n},(_,q)=>Engine.orbs(S,q)):null;
   busy=true;aiTok++;
   if(net.on&&net.isHost)send({t:'ev',q:S.moves,k:'m',i,p});
   if(!net.on)history.push({s:Engine.clone(S),n:log.length});
@@ -837,6 +863,7 @@ async function play(i){
     Engine.land(S,ex,p);fl.forEach(f=>f.remove());draw();
   }
   Engine.refresh(S);S.moves++;log.push({p,i,w});
+  if(pre)tallyMove(p,pre,w);
   if(S.win>=0)S.over=true;else Engine.advance(S);
   busy=false;draw();eventDone();
   if(S.over){
@@ -858,11 +885,42 @@ function humanMove(i){
   }
   play(i);
 }
+/* Bots vs Bots record, kept per colour: wins, atoms captured, atoms lost, biggest chain */
+const bvb=()=>{const o=store.get('cr-bvb',null)||{};for(const k of ['w','cap','lost','chain'])if(!o[k]||typeof o[k]!=='object')o[k]={};o.games=o.games|0;return o;};
+function tallyMove(p,pre,w){
+  const st=bvb(),me=seatCol(p);let took=0;
+  for(let q=0;q<S.n;q++){if(q===p)continue;const lost=Math.max(0,pre[q]-Engine.orbs(S,q));if(lost){took+=lost;const c=seatCol(q);st.lost[c]=(st.lost[c]||0)+lost;}}
+  if(took)st.cap[me]=(st.cap[me]||0)+took;
+  if(w>(st.chain[me]||0))st.chain[me]=w;
+  store.set('cr-bvb',st);
+}
+function drawBoard(){ // the Bots vs Bots scoreboard + achievements, shown in its lobby
+  const el=$('lbStats'),on=lob.mode==='watch';el.hidden=!on;if(!on)return;
+  const st=bvb(),cols=[...new Set([...Object.keys(st.w),...Object.keys(st.cap),...Object.keys(st.lost)])].map(Number).sort((a,b)=>(st.w[b]||0)-(st.w[a]||0)||a-b);
+  const who=c=>`<i style="--pc:var(--c${c})"></i>${NAMES[c]} Bot`;
+  const best=(o,lab,ic,unit)=>{let c=-1,v=0;for(const k in o)if(o[k]>v){v=o[k];c=+k;}
+    return `<li><span class="aw">${ic} ${lab}</span>${c<0?'<span class="nobody">—</span>':`<span class="who">${who(c)}</span><b>${v}${unit}</b>`}</li>`;};
+  el.innerHTML=!st.games?'<p class="none">No matches yet. Start one and the record builds up here.</p>':
+    `<h3>Scoreboard · ${st.games} match${st.games>1?'es':''}</h3><table><thead><tr><th>Bot</th><th>Wins</th></tr></thead><tbody>`+
+    cols.map(c=>`<tr><td>${who(c)}</td><td>${st.w[c]||0}</td></tr>`).join('')+'</tbody></table>'+
+    '<h3>Achievements</h3><ul class="awards">'+best(st.cap,'Destroyer','💥',' atoms')+best(st.lost,'Most destroyed','🩹',' atoms')+best(st.chain,'Chain master','⛓',' waves')+'</ul>'+
+    '<button type="button" id="bStatsReset">Reset record</button>';
+  const rb=$('bStatsReset');if(rb)rb.onclick=()=>ask('Reset the record?','Wins and achievements for Bots vs Bots go back to zero.','Reset','Keep',()=>{store.set('cr-bvb',{});drawBoard();});
+}
 function finish(quiet){
   const w=S.win;Snd.setTension(0);$('bAgain').textContent=net.on?'Back to lobby':'Play again';
   if(w<0){$('wTxt').textContent='Game over';$('wTxt').style.color='var(--hi)';$('wSub').textContent='';setTimeout(()=>{$('win').classList.remove('hide');$('bAgain').focus();},600);return;}
+  const watching=!net.on&&G.mode==='watch';$('win').classList.toggle('auto',watching);
+  if(watching){ // nobody to cheer for: show the winner, file the result, go back to the lobby
+    if(!quiet){const st=bvb(),c=seatCol(w);st.w[c]=(st.w[c]||0)+1;st.games++;store.set('cr-bvb',st);Snd.win();}
+    $('wTxt').textContent=`${pname(w)} wins`;$('wTxt').style.color=`var(--p${w})`;$('wSub').textContent='Back to the lobby in a moment…';announce($('wTxt').textContent);
+    const my=session,still=()=>my===session&&S.over&&G.mode==='watch'&&$('menu').classList.contains('hide')&&!lobbyVisible(); // nothing fires after you have left
+    setTimeout(()=>{if(still())$('win').classList.remove('hide');},600);
+    setTimeout(()=>{if(still())openSetup('watch');},3600);
+    return;
+  }
   const mine=net.on?w===net.me:!isCpu(w);
-  if(!quiet&&(net.on||G.mode==='ai')){ // record: online, and VS CPU filed under its hardest CPU
+  if(!quiet&&(net.on||G.mode==='ai')){ // (Bots vs Bots keeps its own record) // record: online, and VS CPU filed under its hardest CPU
     const top=LEVELS[Math.max(...G.seats.filter(x=>x.k==='c').map(x=>LEVELS.indexOf(x.lvl)),0)];
     const k=net.on?'online':'cpu-'+top,st=store.get('cr-stats',{}),e=st[k]||{w:0,l:0};
     mine?e.w++:e.l++;st[k]=e;store.set('cr-stats',st);
@@ -1094,11 +1152,12 @@ function fixOnlineCols(st){ // the host's colour is a plain number on the setup,
 function uniqCols(list,pal){const used=[];list.forEach(x=>{if(!(x.col>=0&&x.col<pal)||used.includes(x.col))x.col=freeCol(used,pal);used.push(x.col);});}
 const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
   local:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'h',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
+  watch:{seats:[{k:'c',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
   online:{col:0,cpus:[],grid:'s',cols:6,rows:9}};
 const setups=(()=>{ // remembered between visits, checked on load
   const raw=store.get('cr-setup',{})||{},out=JSON.parse(JSON.stringify(SETUP0));
   const seat=x=>({k:x&&x.k==='c'?'c':'h',col:clampi(x&&x.col,0,LIM.pal-1),name:clean(x&&x.name),lvl:LEVELS.includes(x&&x.lvl)?x.lvl:'medium'});
-  for(const m of ['ai','local','online']){
+  for(const m of ['ai','local','watch','online']){
     const r=raw[m],o=out[m];if(!r||typeof r!=='object')continue;
     if(['s','m','l','x'].includes(r.grid))o.grid=r.grid;
     o.cols=clampi(r.cols??6,4,10);o.rows=clampi(r.rows??9,5,14);
@@ -1106,12 +1165,13 @@ const setups=(()=>{ // remembered between visits, checked on load
     else if(Array.isArray(r.seats)&&r.seats.length){
       let ss=r.seats.slice(0,LIM.seats).map(seat);
       if(m==='ai')ss=[{...ss[0],k:'h'},...ss.slice(1).filter(x=>x.k==='c')];
+      if(m==='watch'){ss=ss.map(x=>({...x,k:'c'}));if(ss.length<2)continue;}
       if(ss.length>=2&&ss.some(x=>x.k==='h'))o.seats=ss;
     }
   }
   out.roster={}; // Pass n Play: each colour remembers the friend who plays it
   if(raw.roster&&typeof raw.roster==='object')for(let c=0;c<LIM.pal;c++){const v=clean(raw.roster[c]);if(v)out.roster[c]=v;}
-  uniqCols(out.ai.seats,LIM.pal);uniqCols(out.local.seats,LIM.pal);fixOnlineCols(out.online);
+  uniqCols(out.ai.seats,LIM.pal);uniqCols(out.local.seats,LIM.pal);uniqCols(out.watch.seats,LIM.pal);fixOnlineCols(out.online);
   return out;
 })();
 const saveSetups=()=>store.set('cr-setup',setups);
@@ -1122,7 +1182,8 @@ function rosterName(col){ // the saved friend for this colour, or a fresh random
   return r[col];
 }
 const lob={mode:null,manual:false}; // which lobby is open; manual = the grid was picked by hand, so stop auto-sizing it
-const isLocalLobby=()=>lob.mode==='ai'||lob.mode==='local';
+const isLocalLobby=()=>lob.mode==='ai'||lob.mode==='local'||lob.mode==='watch';
+const LTITLE={ai:'You vs Bots',local:'Pass n Play',watch:'Bots vs Bots'};
 const lobCount=()=>lob.mode==='online'?1+net.conns.length+setups.online.cpus.length:setups[lob.mode].seats.length;
 function autoGridNow(){
   if(!lob.mode||(lob.mode==='online'&&!net.isHost))return;
@@ -1152,7 +1213,7 @@ function showLobby(){
 function renderLobby(){
   const local=isLocalLobby(),host=net.isHost,L=net.lob,down=!local&&host&&!!net.down,boot=!local&&host&&!!net.boot;
   const lb=$('lobby');lb.classList.toggle('local',local);lb.classList.toggle('down',down);lb.classList.toggle('boot',boot);lb.classList.toggle('live',!local&&!down&&!boot);
-  $('lbTitle').textContent=local?(lob.mode==='ai'?'VS CPU':'Pass n Play'):'Reactor';
+  $('lbTitle').textContent=local?LTITLE[lob.mode]:'Reactor';
   $('lobby').setAttribute('aria-label',local?$('lbTitle').textContent+' setup':'Lobby');
   $('lbLed').hidden=local;$('lbCode').hidden=local;$('bCopy').hidden=local;$('lbCtl').hidden=local||!host;
   $('bLeave').textContent=local?'Back':'Leave';
@@ -1169,12 +1230,12 @@ function renderLobby(){
   if(local){
     const st=setups[lob.mode],ss=st.seats,n=ss.length,hum=ss.filter(x=>x.k==='h').length,[gr,gc]=gridDims(st);
     grid={g:st.grid,R:gr,C:gc,ed:true,cols:st.cols,rows:st.rows};
-    const pnp=lob.mode==='local';
-    rows=ss.map((x,i)=>({k:x.k,col:x.col,lvl:x.lvl,me:!pnp&&i===0,
+    const pnp=lob.mode==='local',watch=lob.mode==='watch';
+    rows=ss.map((x,i)=>({k:x.k,col:x.col,lvl:x.lvl,me:lob.mode==='ai'&&i===0,
       name:x.k==='c'?'':pnp?(setups.roster[x.col]||''):(settings.name||''), // PnP names belong to colours; yours comes from Settings
-      ph:x.k==='c'?'CPU '+cpuNo(ss,i):(pnp?NAMES[x.col]:'You'),
+      ph:watch?NAMES[x.col]+' Bot':x.k==='c'?'Bot '+cpuNo(ss,i):(pnp?NAMES[x.col]:'You'),
       edName:pnp&&x.k==='h',edCol:true,edLvl:true,
-      rm:lob.mode==='ai'?(x.k==='c'&&n>2):(n>2&&!(x.k==='h'&&hum===1))}));
+      rm:lob.mode==='local'?(n>2&&!(x.k==='h'&&hum===1)):(x.k==='c'&&n>2)}));
     showH=lob.mode==='local';canH=n<LIM.seats;showC=true;canC=n<LIM.seats;
   }else if(L){
     const me=host?0:net.me;
@@ -1185,12 +1246,12 @@ function renderLobby(){
       st:x.k==='c'?'':(i===0?'Host':(x.r?'Ready':'Not ready')),rd:x.k==='h'&&i>0&&x.r}));
     showC=host;canC=host&&!down&&L.seats.filter(x=>x.k==='c').length<LIM.on.bots&&L.seats.length<LIM.on.seats;
   }
-  drawGrid(grid);drawSeats(rows,local);
+  drawGrid(grid);drawSeats(rows,local);drawBoard();
   $('bAddH').hidden=!showH;$('bAddH').disabled=!canH;$('bAddC').hidden=!showC;$('bAddC').disabled=!canC;$('lbAdd').hidden=!showH&&!showC;
   const go=$('bGo'),rd=$('bReady'),msg=$('lbMsg');
   if(local){
     go.hidden=false;go.disabled=false;rd.hidden=true;
-    msg.textContent=`${rows.length} players · ${grid.C}×${grid.R} grid`;
+    msg.textContent=lob.mode==='watch'?`${rows.length} bots · ${grid.C}×${grid.R} grid · you just watch`:`${rows.length} players · ${grid.C}×${grid.R} grid`;
   }else if(!L){
     go.hidden=true;rd.hidden=true;msg.textContent=host?'':'Connected. Waiting for the host…';
   }else if(host){
@@ -1222,7 +1283,7 @@ function drawSeats(rows,local){
       :`<span class="nm">${esc(r.name||r.ph)}${r.me?' (you)':''}</span>`;
     return `<li class="seat${r.k==='c'?' cpu':''}${r.me?' me':''}${r.rd?' rd':''}" data-i="${i}" style="--pc:var(--c${r.col})">`+
       `<button type="button" class="dot p${i}" data-a="col"${r.edCol?'':' disabled'} aria-label="Colour ${cn}${r.edCol?'. Activate to change.':''}"></button>${name}`+
-      (r.k==='c'?`<button type="button" class="lvl" data-a="lvl"${r.edLvl?'':' disabled'} aria-label="CPU level ${r.lvl}${r.edLvl?'. Activate to change.':''}">${r.lvl}</button>`:'')+
+      (r.k==='c'?`<button type="button" class="lvl" data-a="lvl"${r.edLvl?'':' disabled'} aria-label="Bot level ${r.lvl}${r.edLvl?'. Activate to change.':''}">${r.lvl}</button>`:'')+
       (r.st?`<span class="st">${r.st}</span>`:'')+
       (r.rm?`<button type="button" class="rm" data-a="rm" aria-label="Remove ${esc(r.name||r.ph)}">×</button>`:'')+'</li>';
   });
@@ -1355,7 +1416,7 @@ function lobbyBroadcast(){ // the host's room, as everyone sees it
   const st=setups.online;autoGridNow();[net.R,net.C]=gridDims(st);
   const h=1+net.conns.length;
   const seats=[{n:net.names[0]||myName(),c:st.col,k:'h',r:true},...net.conns.map(c=>({n:c.name||'',c:c.col,k:'h',r:!!c.ready})),
-    ...st.cpus.map((x,k)=>({n:'CPU '+(k+1),c:x.col,k:'c',l:x.lvl}))];
+    ...st.cpus.map((x,k)=>({n:'Bot '+(k+1),c:x.col,k:'c',l:x.lvl}))];
   net.lob={seats,h,R:net.R,C:net.C,g:st.grid};
   send(Object.assign({t:'lobby'},net.lob));renderLobby();
 }
@@ -1369,7 +1430,7 @@ function startOnline(){ // only the host's Start button gets here, once every gu
   net.started=true;net.on=true;net.me=0;net.n=h+ai;net.first=(net.round++)%net.n;
   renumber();
   net.ai=new Set();net.lvls={};net.cols=[st.col,...net.conns.map(c=>c.col)];
-  for(let k=0;k<ai;k++){net.ai.add(h+k);net.lvls[h+k]=st.cpus[k].lvl;net.names.push('CPU '+(k+1));net.cols.push(st.cpus[k].col);}
+  for(let k=0;k<ai;k++){net.ai.add(h+k);net.lvls[h+k]=st.cpus[k].lvl;net.names.push('Bot '+(k+1));net.cols.push(st.cpus[k].col);}
   [net.R,net.C]=gridDims(st);
   send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first,cols:net.cols});
   Snd.boom();newGame();
@@ -1697,12 +1758,21 @@ const open=id=>{$(id).classList.remove('hide');};
 const close=id=>{$(id).classList.add('hide');};
 $('bSet').onclick=openSettings;$('bSet2').onclick=openSettings;$('bLbSet').onclick=openSettings;
 $('bSetDone').onclick=()=>{if(!$('bName').disabled)saveName();close('set');}; // Done also saves a typed name
+function closeSettings(then){ // X / Escape: a typed-but-unsaved name gets a Save / Discard prompt; Escape on the prompt goes back to editing
+  const done=()=>{close('set');if(then)then();};
+  if($('bName').disabled){done();return;}
+  const v=clean($('sName').value);
+  ask('Save your name?',v?`You changed your name to “${v}” but didn’t save it.`:'You cleared your name but didn’t save it.','Discard','Save',
+    ()=>{$('sName').value=settings.name||'';$('bName').disabled=true;done();},
+    ()=>{saveName();done();});
+}
+$('bSetX').onclick=()=>closeSettings();
 $('bLog').onclick=()=>{
   const ol=$('logList');ol.innerHTML='';
   log.forEach(e=>{const li=document.createElement('li');
     li.textContent=e.left?`${pname(e.p)} left the game`:`${pname(e.p)} → ${cellName(e.i)}${e.w?` · chain ×${e.w}`:''}`;ol.appendChild(li);});
   if(!log.length){const li=document.createElement('li');li.textContent='No moves yet';ol.appendChild(li);}
-  close('set');open('log');
+  closeSettings(()=>open('log'));
 };
 $('bLogDone').onclick=()=>close('log');
 $('bStart').onclick=()=>{
@@ -1712,10 +1782,10 @@ $('bStart').onclick=()=>{
 $('room').onclick=()=>{try{navigator.clipboard.writeText(location.href);$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
 $('ccode').oninput=e=>{e.target.value=sane(e.target.value);};
 $('code').oninput=e=>{e.target.value=sane(e.target.value);};
-let askCb=null;
-function ask(t,b,yes,no,go){$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;open('ask');$('bAskNo').focus();}
-$('bAskNo').onclick=()=>close('ask');
-$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;if(f)f();};
+let askCb=null,askNoCb=null;
+function ask(t,b,yes,no,go,noGo){$('askT').textContent=t;$('askB').textContent=b;$('bAskYes').textContent=yes;$('bAskNo').textContent=no;askCb=go;askNoCb=noGo||null;open('ask');$('bAskNo').focus();}
+$('bAskNo').onclick=()=>{close('ask');const f=askNoCb;askNoCb=null;if(f)f();};
+$('bAskYes').onclick=()=>{close('ask');const f=askCb;askCb=null;askNoCb=null;if(f)f();};
 const inGame=()=>!S.over&&(net.on||S.moves>0);
 $('bRestart').onclick=()=>{
   if(net.on){if(net.isHost)ask('Back to lobby?','Everyone returns to the lobby and this game ends.','Back to lobby','Keep playing',backToLobby);return;}
@@ -1730,7 +1800,7 @@ $('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal()
 $('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+net.code);$('bCopy').textContent='Copied';setTimeout(()=>{$('bCopy').textContent='Copy invite link';},1500);}catch(e){}};
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
-  cancelNav();netReset();lob.mode=null;applyCols(null);session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
+  cancelNav();netReset();lob.mode=null;applyCols(null);document.body.classList.remove('watch');session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
   ['win','set','log','lobby','ask'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
 };
 $('bMenu').onclick=()=>{
@@ -1741,7 +1811,8 @@ $('bMenu2').onclick=toMenu;$('bLeave').onclick=toMenu;
 $('bJoin').onclick=()=>join($('code').value);
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  ['ask','set','log'].forEach(id=>{if(!$(id).classList.contains('hide'))close(id);});
+  const top=['ask','set','log'].find(id=>!$(id).classList.contains('hide')); // only the topmost layer closes
+  if(top==='ask'){askCb=null;askNoCb=null;close('ask');}else if(top==='set')closeSettings();else if(top)close(top);
 });
 
 /* ================= atomic menu ================= */
@@ -1749,8 +1820,8 @@ addEventListener('keydown',e=>{
 // so the two faces always agree; "Classic menu" (bottom-left) swaps between them and is remembered.
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd=n=>Math.floor(Math.random()*n);
-const MODE_PC={settings:1,offline:3,online:2};
-const atomMode=()=>cfg.branch==='offline'?'offline':cfg.mode==='friends'&&cfg.where==='online'?'online':null; // which atom has grown its branch
+const MODE_PC={bots:1,local:3,online:2};
+const atomMode=()=>cfg.branch==='bots'?'bots':cfg.mode==='friends'&&cfg.where==='online'?'online':null; // which atom has grown its branch
 function orbsHtml(ps,hot){
   const n=Math.min(ps.length,4);if(!n)return '';
   return `<div class="orbs${n===1?' one':''}${hot?' hot':''}">`+LAYOUT[n].map(([x,y],k)=>
@@ -1770,18 +1841,19 @@ const shown=(df,v)=>df.show?df.show(v):String(v);
 function coreState(){
   const m=atomMode();
   if(!m)return{ready:false,label:'Pick a mode',need:'mode',hint:'Pick a reaction'};
-  if(m==='offline')return{ready:false,label:'CPU or friends',need:'role',hint:'Play the CPU or pass n play'};
+  if(m==='bots')return{ready:false,label:'Pick a match',need:'role',hint:'Play the bots, or watch them play'};
   if(m==='online'&&!cfg.role)return{ready:false,label:'Host or join',need:'role',hint:'Host a room or join one'};
-  if(m==='online'&&cfg.role==='join'){const ok=sane($('code').value).length>=3;return{ready:ok,label:ok?'Join':'Enter code',need:'code',hint:ok?'Tap the core to join':'Enter the room code'};}
+  if(m==='online'&&cfg.role==='join'){const ok=sane($('code').value).length>=3;return{ready:ok,label:ok?'Ready':'Enter code',need:'code',hint:ok?'Tap Join':'Enter the room code'};}
   if(m==='online')return{ready:true,label:'Host',hint:'Tap the core to open a room'};
   return{ready:true,label:'Start',hint:'Tap the core to start the reaction'};
 }
 /* branches: a picked mode atom grows its options outward, in its own direction, and the reactor glides the other way to make room */
-const MODE_A={settings:-90,online:30,offline:150},MODE_R=39;
+const MODE_A={bots:-90,online:30,local:150},MODE_R=39;
 const polar=(deg,r)=>[50+r*Math.cos(deg*Math.PI/180),50+r*Math.sin(deg*Math.PI/180)];
-function branch(m,k,r){
-  const sp=k>2?36:k===2?26:0;
-  return Array.from({length:k},(_,j)=>polar(MODE_A[m]+(j-(k-1)/2)*sp,r));
+const FAN={bots:-90,online:104}; // which way a branch grows from its atom: Bots up, Online down (a phone is tall, not wide)
+function branch(m,k){
+  const [bx,by]=polar(MODE_A[m],MODE_R),d=m==='bots'?40:37,sp=m==='bots'?64:44;
+  return Array.from({length:k},(_,j)=>{const a=(FAN[m]+(j-(k-1)/2)*sp)*Math.PI/180;return [bx+d*Math.cos(a),by+d*Math.sin(a)];});
 }
 const satStyle=([x,y],[x0,y0])=>`--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%;--x0:${x0.toFixed(1)}%;--y0:${y0.toFixed(1)}%`;
 function atomSync(){
@@ -1790,9 +1862,7 @@ function atomSync(){
   root.classList.toggle('picked',!!m);
   document.querySelectorAll('.atom.mode').forEach(b=>{
     const on=b.dataset.m===m;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));
-    if(b.dataset.m==='settings')return; // a gear, not orbs
-    const ps={offline:[0,3,1],online:[0,2]}[b.dataset.m];
-    const want=orbsHtml(ps,on);if(b.dataset.h!==want){b.dataset.h=want;b.querySelector('.orbs')?.remove();b.insertAdjacentHTML('afterbegin',want);}
+    // mode atoms carry icons now, no orbs
   });
   const core=$('core'),corbs=st.ready?[0,1,2].map(k=>m==='ai'?k%2:k):[];
   core.classList.toggle('go',st.ready);$('coreT').textContent=st.label;
@@ -1804,8 +1874,8 @@ function atomSync(){
   const home=m?polar(MODE_A[m],MODE_R):[50,50],bonds=[];
   // host / join pair branches off the Online atom
   const role=$('atRole'),rk=m||'';
-  const rpos=m?branch(m,2,82):[];
-  const ROLES={online:[['host','Host','Host a room',[2,0]],['join','Join','Join a room',[0]]],offline:[['ai','CPU','Play against the CPU',[0,1]],['local','Pass n Play','Pass n Play on this device',[0,3,1]]]};
+  const rpos=m?branch(m,2):[];
+  const ROLES={online:[['host','Host','Host a room',[2,0]],['join','Join','Join a room',[0]]],bots:[['ai','You vs Bots','Play against bots',[0,1]],['watch','Bots vs Bots','Watch bots play each other',[1,3]]]};
   if(role.dataset.k!==rk){
     role.dataset.k=rk;
     role.innerHTML=!m?'':ROLES[m].map(([r,cap,lab,ps],j)=>`<div class="rod" style="${satStyle(rpos[j],home)}"><button type="button" class="dial" data-role="${r}" aria-pressed="false" aria-label="${lab}">${orbsHtml(ps,false)}</button><span class="cap">${cap}</span></div>`).join('');
@@ -1830,14 +1900,14 @@ function atomSync(){
   dpos.forEach(q=>bonds.push([home,q]));
   // join: the code field hangs off the Join branch
   const fc=$('fCode'),joinOn=m==='online'&&cfg.role==='join';
-  if(joinOn){const jp=rpos[1],cp=polar(MODE_A.online+26,112);fc.style.cssText=satStyle(cp,jp);bonds.push([jp,cp]);}
+  if(joinOn){const jp=rpos[1],cp=[jp[0],jp[1]+31];fc.style.cssText=satStyle(cp,jp);bonds.push([jp,cp]);}
   fc.hidden=!joinOn;
   const bh=bonds.map(([a,b])=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`).join('');
   if($('bonds').dataset.h!==bh){$('bonds').dataset.h=bh;$('bonds').innerHTML=bh;}
   // glide: move the reactor away from the branch so the branch sits in view
-  const pan=m?.3:0,a=m?MODE_A[m]*Math.PI/180:0,rs=$('reactor').offsetWidth||0;
-  $('reactor').style.setProperty('--px',(-Math.cos(a)*pan*rs).toFixed(1)+'px');
-  $('reactor').style.setProperty('--py',(-Math.sin(a)*pan*rs).toFixed(1)+'px');
+  const rs=$('reactor').offsetWidth||0,py=m==='bots'?.3:m==='online'?-.24:0; // glide straight up or down, never sideways off a narrow screen
+  $('reactor').style.setProperty('--px','0px');
+  $('reactor').style.setProperty('--py',(py*rs).toFixed(1)+'px');
   $('fName').hidden=true;$('fCcode').hidden=true; // name and room code are edited in the lobby
   $('fCustom').hidden=!(defs.some(d=>d.k==='grid')&&cfg.grid==='x');
 }
@@ -1857,9 +1927,12 @@ function nudge(el){if(!el)return;el.classList.remove('nudge');void el.offsetWidt
 $('reactor').addEventListener('click',e=>{
   const b=e.target.closest('.atom.mode');if(!b||going)return;
   const m=b.dataset.m;
-  if(m==='settings'){Snd.tick();buzz(1);sparks(b,[1],5,40);openSettings();return;}
+  if(m==='local'){ // Pass n Play needs no choice: straight into its lobby
+    cfg.branch=null;cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');menuSync();
+    Snd.boom();buzz(4);sparks(b,[0,3,1],10,70);Bg.burst();going=true;navLater(()=>{going=false;openSetup('local');},reduced()?0:300);return;
+  }
   if(atomMode()===m){cfg.branch=null;cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();menuSync();return;} // fold back
-  if(m==='offline'){cfg.branch='offline';cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],5,46);menuSync();return;}
+  if(m==='bots'){cfg.branch='bots';cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],5,46);menuSync();return;}
   cfg.branch='online';
   if(atomMode()===m){cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();menuSync();return;} // fold back
   if(m==='ai'){cfg.mode='ai';cfg.lvl=true;}else{cfg.mode='friends';cfg.where=m==='local'?'local':'online';}
@@ -1868,8 +1941,8 @@ $('reactor').addEventListener('click',e=>{
 });
 $('atRole').addEventListener('click',e=>{
   const b=e.target.closest('[data-role]');if(!b||going)return;
-  if(atomMode()==='offline'){ // CPU / Pass n Play: straight into that game's lobby
-    const m=b.dataset.role;Snd.boom();buzz(4);sparks(b,m==='ai'?[0,1]:[0,3,1],10,70);Bg.burst();
+  if(atomMode()==='bots'){ // You vs Bots / Bots vs Bots: straight into that game's lobby
+    const m=b.dataset.role;Snd.boom();buzz(4);sparks(b,m==='ai'?[0,1]:[1,3],10,70);Bg.burst();
     going=true;navLater(()=>{going=false;openSetup(m);},reduced()?0:300);return;
   }
   cfg.role=b.dataset.role;netMsg('');Snd.tick();buzz(1);menuSync();
@@ -1919,15 +1992,15 @@ function coreGo(){
     if(joining)join(code);else $('bStart').onclick();
   },reduced()?0:420);
 }
-$('core').onclick=coreGo;
+$('bJoinAt').onclick=coreGo; // the core is decoration now: Join has its own button
 $('aSet').onclick=()=>openSettings();
 ['code','ccode'].forEach(id=>{
-  $(id).addEventListener('input',()=>atomSync());
+  $(id).addEventListener('input',()=>{atomSync();$('bJoinAt').disabled=sane($('code').value).length<3;});
   $(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&settings.menu!=='classic'){e.preventDefault();coreGo();}});
 });
 // nodes both faces need; they live in whichever face is showing
 const shared=['pname','code','ccode','custom','netmsg','rec'].map(id=>{const n=$(id);return{n,parent:n.parentNode,next:n.nextSibling};});
-const slots={pname:'fName',code:'fCode',ccode:'fCcode',custom:'fCustom',netmsg:'atNet',rec:'atRec'};
+const slots={pname:'fName',code:'fCodeIn',ccode:'fCcode',custom:'fCustom',netmsg:'atNet',rec:'atRec'};
 function applyMenuFace(anim){
   const cl=settings.menu==='classic';
   $('menu').classList.toggle('classic',cl);
@@ -2018,7 +2091,7 @@ applySettings();applyMenuFace(false);menuSync();
   if(hm){
     const code=hm[1].toUpperCase();let ss=null;
     try{ss=JSON.parse(sessionStorage.getItem('cr-sess')||'null');}catch(e){}
-    cfg.branch='online';cfg.mode='friends';cfg.where='online';cfg.role='join';$('code').value=code;menuSync();
+    cfg.branch='online';cfg.mode='friends';cfg.where='online';cfg.role='join';$('code').value=code;$('bJoinAt').disabled=sane(code).length<3;menuSync();
     if(ss&&ss.code===code&&ss.token&&Number.isInteger(ss.pi)){ // refreshed mid-game: take our seat back
       Object.assign(net,{code,me:ss.pi,token:ss.token,started:true,reconn:true});
       rsince=Date.now();close('menu');addEventListener('load',attempt);
@@ -2026,7 +2099,7 @@ applySettings();applyMenuFace(false);menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
+window.CR={botDelay,openSetup,humanMove,openSettings,get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
 })();
 </script>
 </body>

@@ -14,7 +14,7 @@ def mk(ctx,name):
     pg.add_init_script("localStorage.setItem('cr-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=1500;"%json.dumps(name))
     pg.goto(B,wait_until='load');return pg
 with sync_playwright() as p:
-    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann');Bp=mk(ctx,'Bob')
     # --- hosting: the menu only asks for an optional code; CPUs, grid and colours live in the lobby

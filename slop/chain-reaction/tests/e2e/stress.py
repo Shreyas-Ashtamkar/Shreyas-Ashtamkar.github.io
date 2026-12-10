@@ -15,7 +15,7 @@ def mk(ctx,name):
     pg.goto(B,wait_until='load');return pg
 def click(pg,sel):pg.click(sel)
 with sync_playwright() as p:
-    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     pgs=[mk(ctx,'P%d'%i) for i in range(N)];A=pgs[0]
     A.click('#sMode button[data-v="friends"]');A.click('#sWhere button[data-v="online"]');A.click('#sRole button[data-v="host"]')

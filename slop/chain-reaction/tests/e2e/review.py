@@ -24,7 +24,7 @@ def start(pgs):
     for pg in pgs: pg.wait_for_function('CR.net.on',timeout=8000)
     pgs[0].wait_for_timeout(500)
 with sync_playwright() as p:
-    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800})
+    br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     # ---- 1. a stale retry of a move intent must be discarded ----
     A=mk(ctx,'Ann');Bp=mk(ctx,'Bob');code=host(A,1);join(Bp,code);start([A,Bp])

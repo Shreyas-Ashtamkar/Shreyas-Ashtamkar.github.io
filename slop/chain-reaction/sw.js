@@ -1,5 +1,5 @@
 // Chain Reaction service worker: offline play + installable. Bump V to force a refresh of the shell.
-const V = 'cr-v4';
+const V = 'cr-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

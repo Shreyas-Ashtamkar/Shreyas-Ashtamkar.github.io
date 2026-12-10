@@ -169,13 +169,13 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .lbAdd{display:flex;gap:8px}.lbAdd button{flex:1;letter-spacing:.2em;font-size:11px;text-transform:uppercase}
 .lbAdd button:disabled{opacity:.35;cursor:default}
 #win.auto button{display:none}
-/* heat: a cell glows in its owner's colour as it nears critical mass, and bleeds into the cells it will burst into */
-.cell .heat{position:absolute;inset:0;z-index:0;pointer-events:none;--a:.14}
-.cell .heat.h2{--a:.27}.cell .heat.h3{--a:.46;animation:simmer 2.4s ease-in-out infinite}
-.cell .heat::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,var(--rc) 0,color-mix(in srgb,var(--rc) 75%,transparent) 45%,color-mix(in srgb,var(--rc) 50%,transparent) 100%);opacity:var(--a)} /* the whole cell is tinted, hottest in the middle */
-.cell .heat b{position:absolute;width:72%;height:72%;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--rc) 0,color-mix(in srgb,var(--rc) 55%,transparent) 38%,transparent 70%);opacity:calc(var(--a)*.8);filter:blur(3px)} /* soft glow near each edge it will burst through */
-.cell .heat .t{left:50%;top:4%}.cell .heat .d{left:50%;top:96%}.cell .heat .l{left:4%;top:50%}.cell .heat .r{left:96%;top:50%} /* centred just inside the edge: a soft glow reaches about a third into the next cell */
-@keyframes simmer{50%{opacity:.78}}
+/* heat: one continuous amoeba-like glow hugs each atom 1-2 orbs from bursting (hot = 1, warm = 2) and pushes out toward the cells it will burst into; glows of neighbours merge. Drawn in one board-wide svg with a gooey filter, under the orbs. */
+#glow{position:absolute;left:0;top:0;width:calc(var(--cell)*var(--gc));height:calc(var(--cell)*var(--gr));overflow:visible;pointer-events:none;z-index:0}
+#glow .gp{opacity:.7}
+#glow .gc.hot{animation:gvib var(--vd,.2s) linear var(--vp,0s) infinite} /* same speed and phase as the atom's own vibration */
+#glow .ps{animation:pseud var(--pd,1s) ease-in-out var(--pp,0s) infinite alternate} /* pseudopods slowly creep in and out */
+@keyframes gvib{0%,100%{translate:0 0}20%{translate:calc(var(--va,2)*1px) calc(var(--va,2)*-.7px)}40%{translate:calc(var(--va,2)*-.8px) calc(var(--va,2)*.9px)}60%{translate:calc(var(--va,2)*.6px) calc(var(--va,2)*.8px)}80%{translate:calc(var(--va,2)*-.9px) calc(var(--va,2)*-.6px)}}
+@keyframes pseud{to{translate:calc(var(--dx)*7px) calc(var(--dy)*7px)}}
 .cell .orbs{z-index:1} /* every orb sits above every glow, so a neighbour's bleed never tints orbs */
 body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 #lbStats{display:flex;flex-direction:column;gap:10px;text-align:left;font-size:12px;letter-spacing:.08em}
@@ -309,7 +309,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 @keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
 @keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
 @media (prefers-reduced-motion:reduce){#reactor{transition:none}}
-@media (prefers-reduced-motion:reduce){.cell .heat.h3{animation:none}}
+@media (prefers-reduced-motion:reduce){#glow .gc,#glow .ps{animation:none!important}}
 @media (prefers-reduced-motion:reduce){#lbLed,#atomm .atom.mode .mi,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -794,6 +794,7 @@ const cellName=i=>String.fromCharCode(65+i%C)+(Math.floor(i/C)+1);
 function buildBoard(){
   const b=$('board');b.innerHTML='';cells=[];keys=[];cursor=0;
   b.style.gridTemplateColumns=`repeat(${C},var(--cell))`;
+  initGlow();
   for(let i=0;i<R*C;i++){
     const d=document.createElement('div');d.className='cell';d.dataset.i=i;
     d.setAttribute('role','button');d.tabIndex=i===0?0:-1;
@@ -826,12 +827,14 @@ function draw(){
     if(key===keys[i])continue;
     keys[i]=key;
     const el=cells[i];
-    if(!n){el.innerHTML='';el.setAttribute('aria-label',`${cellName(i)}, empty`);continue;}
+    if(!n){el.innerHTML='';glowSet(i,-1,0,9,0,0);el.setAttribute('aria-label',`${cellName(i)}, empty`);continue;}
     const pos=LAYOUT[Math.min(n,4)];
     const hot=n>=g.cap[i]-1,rn=Math.random;
     // per-atom randomness: spin direction/speed/phase and vibration speed/phase; only hot (one step from bursting) atoms vibrate and spin faster
-    const mv=`--pc:var(--p${o});--sd:${(hot?1.3+rn()*.7:6+rn()*3).toFixed(2)}s;--sr:${rn()<.5?'reverse':'normal'};--sp:-${(rn()*8).toFixed(2)}s;--vd:${(.15+rn()*.12).toFixed(2)}s;--vp:-${(rn()*.3).toFixed(2)}s;--va:3.5`;
-    el.innerHTML=heatHtml(i,o,n)+`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
+    const vd=(.15+rn()*.12).toFixed(2),vp=(rn()*.3).toFixed(2);
+    const mv=`--pc:var(--p${o});--sd:${(hot?1.3+rn()*.7:6+rn()*3).toFixed(2)}s;--sr:${rn()<.5?'reverse':'normal'};--sp:-${(rn()*8).toFixed(2)}s;--vd:${vd}s;--vp:-${vp}s;--va:3.5`;
+    glowSet(i,o,n,g.cap[i]-n,vd,vp);
+    el.innerHTML=`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
       pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
     el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}`);
   }
@@ -867,11 +870,34 @@ function showStatus(){
     $('tip').textContent=show?'Tap an empty cell or one you own':'';$('tip').classList.remove('warn');
   }
 }
-function heatHtml(i,o,n){ // 1 step from bursting = hot, 2 = warm, 3 = faint; glow bleeds across each edge it will burst through
-  if(!n||o<0||!ringsOn())return '';
-  const steps=Engine.geo(R,C).cap[i]-n;if(steps<1||steps>3)return '';
-  const r=i/C|0,c=i%C,b=(r>0?'<b class="t"></b>':'')+(r<R-1?'<b class="d"></b>':'')+(c>0?'<b class="l"></b>':'')+(c<C-1?'<b class="r"></b>':'');
-  return `<i class="heat h${4-steps}" style="--rc:var(--p${o})" aria-hidden="true">${b}</i>`;
+let glowSvg=null,glowGrp=[],glowEls=[];
+function initGlow(){ // board-wide layer under the orbs; per-owner groups so only same-colour glows melt together
+  const NS='http://www.w3.org/2000/svg',b=$('board');glowGrp=[];glowEls=[];
+  glowSvg=document.createElementNS(NS,'svg');glowSvg.id='glow';glowSvg.setAttribute('aria-hidden','true');
+  glowSvg.setAttribute('viewBox',`0 0 ${C*100} ${R*100}`);glowSvg.setAttribute('preserveAspectRatio','none');
+  glowSvg.style.setProperty('--gc',C);glowSvg.style.setProperty('--gr',R);
+  glowSvg.innerHTML=`<defs><filter id="goo" filterUnits="userSpaceOnUse" x="-100" y="-100" width="${C*100+200}" height="${R*100+200}" color-interpolation-filters="sRGB">`+
+    '<feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/>'+
+    '<feColorMatrix in="b" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 16 -7" result="g"/>'+ // blobs that touch fuse; the edge is then re-softened
+    '<feGaussianBlur in="g" stdDeviation="5" result="core"/><feGaussianBlur in="g" stdDeviation="16" result="halo"/>'+
+    '<feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope=".6"/></feComponentTransfer>'+
+    '<feMorphology in="g" operator="erode" radius="9" result="e"/><feGaussianBlur in="e" stdDeviation="9" result="eb"/>'+ // a brighter heart, so it reads as the atom itself glowing
+    '<feColorMatrix in="eb" values="1 0 0 0 .22 0 1 0 0 .22 0 0 1 0 .22 0 0 0 .7 0" result="heart"/>'+
+    '<feMerge><feMergeNode in="h2"/><feMergeNode in="core"/><feMergeNode in="heart"/></feMerge></filter></defs>';
+  b.appendChild(glowSvg);
+}
+function glowSet(i,o,n,steps,vd,vp){ // 1 step from bursting = hot (big, with pseudopods toward each burst target, vibrating), 2 = warm (a snug halo); 3+ = none
+  const old=glowEls[i];if(old){old.remove();glowEls[i]=null;}
+  if(!glowSvg||o<0||!n||steps<1||steps>2||!ringsOn())return;
+  const NS='http://www.w3.org/2000/svg',r=i/C|0,c=i%C,hot=steps===1,cx=c*100+50,cy=r*100+50,rn=Math.random;
+  let h=`<circle cx="${cx}" cy="${cy}" r="${hot?30+n*4:24+n*4}"/>`;
+  if(hot)for(const[dx,dy,ok]of[[0,-1,r>0],[0,1,r<R-1],[-1,0,c>0],[1,0,c<C-1]])if(ok)
+    h+=`<ellipse class="ps" cx="${cx+dx*40}" cy="${cy+dy*40}" rx="${dx?24:15}" ry="${dx?15:24}" style="--dx:${dx};--dy:${dy};--pd:${(.7+rn()*.7).toFixed(2)}s;--pp:-${(rn()*1.4).toFixed(2)}s"/>`;
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','gc'+(hot?' hot':''));
+  g.setAttribute('style',`--vd:${vd}s;--vp:-${vp}s;--va:3.5`);g.innerHTML=h;
+  let pg=glowGrp[o];
+  if(!pg){pg=document.createElementNS(NS,'g');pg.setAttribute('class','gp');pg.setAttribute('filter','url(#goo)');pg.style.fill=`var(--p${o})`;glowSvg.appendChild(pg);glowGrp[o]=pg;}
+  pg.appendChild(g);glowEls[i]=g;
 }
 function ringsOn(){ // Auto: on against bots, off online and in Pass n Play. Online, the host's choice holds for everyone.
   if(net.on)return !!net.rings;

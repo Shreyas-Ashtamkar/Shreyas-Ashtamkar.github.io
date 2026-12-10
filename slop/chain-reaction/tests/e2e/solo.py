@@ -71,16 +71,17 @@ with sync_playwright() as p:
     pg.locator('.cell').nth(theirs).click();pg.wait_for_timeout(100)
     ok("bot 1" in pg.inner_text('#tip').lower() and pg.evaluate("document.getElementById('tip').classList.contains('warn')"),'tapping a bot\'s cell explains why nothing happened')
     # near-explosion rings: on against bots (Auto), gone when switched off
-    # heat: the cell glows by how close it is to bursting, and bleeds toward the cells it will burst into
+    # heat: one merged amoeba glow per owner under the orbs; only atoms 1-2 orbs from bursting glow, hot ones push out toward their burst targets
     cc=pg.evaluate("CR.C");mid=3*cc+2
     pg.evaluate("(()=>{const S=CR.S,C=CR.C;S.cnt.fill(0);S.own.fill(-1);S.cnt[0]=1;S.own[0]=0;S.cnt[C+1]=1;S.own[C+1]=1;S.cnt[3*C+2]=3;S.own[3*C+2]=1;S.cnt[3*C+4]=2;S.own[3*C+4]=1;})()");pg.evaluate("CR.forceDraw()")
-    heat=lambda i:pg.evaluate("(h=>h?[h.className.replace('heat ',''),[...h.children].map(b=>b.className).sort().join('')]:null)(document.querySelectorAll('.cell')[%d].querySelector('.heat'))"%i)
-    ok(heat(0)==['h3','dr'],'corner, one orb from bursting: hottest, bleeds only right and down (%s)'%heat(0))
-    ok(heat(mid)==['h3','dlrt'],'middle cell, one from bursting: hottest, bleeds in a plus (%s)'%heat(mid))
-    ok(heat(3*cc+4)[0]=='h2' and heat(cc+1)[0]=='h1','two steps away: warm; three steps: faint')
-    ok(pg.evaluate("getComputedStyle(document.querySelector('.cell .orbs')).zIndex")=='1' and pg.evaluate("getComputedStyle(document.querySelector('.cell .heat')).zIndex")=='0','orbs always sit above any glow')
+    glow=lambda:pg.evaluate("[...document.querySelectorAll('#glow .gc')].map(g=>[g.classList.contains('hot'),g.querySelectorAll('.ps').length])")
+    ok(pg.locator('#glow').count()==1 and pg.evaluate("getComputedStyle(document.querySelector('#glow')).zIndex")=='0' and pg.evaluate("getComputedStyle(document.querySelector('.cell .orbs')).zIndex")=='1','one board-wide glow layer sits under every orb')
+    ok(sorted(glow())==[[False,0],[True,2],[True,4]],'corner (1 from bursting) pushes out 2 ways, middle (1 away) 4 ways, 2-away is a plain halo; 3-away and 1-orb middle cell have none (%s)'%glow())
+    ok(pg.evaluate("(g=>getComputedStyle(g).animationName)(document.querySelector('#glow .gc.hot'))")=='gvib' and pg.evaluate("(()=>{const g=document.querySelector('#glow .gc.hot'),o=document.querySelectorAll('.cell .orbs.hot')[0];return g.style.getPropertyValue('--vd')&&[...document.querySelectorAll('.orbs.hot')].some(x=>x.style.getPropertyValue('--vd')===g.style.getPropertyValue('--vd'));})()"),'hot glow vibrates with the same speed as its atom')
+    pg.evaluate("(()=>{const S=CR.S;S.cnt[0]=0;S.own[0]=-1;})()");pg.evaluate("CR.forceDraw()")
+    ok(len(glow())==2,'an emptied cell loses its glow')
     pg.evaluate("CR.settings.rings='off';CR.forceDraw()")
-    ok(pg.locator('.cell .heat').count()==0,'heat off: plain cells')
+    ok(pg.locator('#glow .gc').count()==0,'heat off: no glow')
     pg.evaluate("CR.settings.rings='auto';CR.forceDraw()")
     # Bot thinking switch in Settings
     pg.evaluate("CR.openSettings()");pg.click('#tThink');pg.click('#bSetDone')

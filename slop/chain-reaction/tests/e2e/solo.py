@@ -71,10 +71,16 @@ with sync_playwright() as p:
     pg.locator('.cell').nth(theirs).click();pg.wait_for_timeout(100)
     ok("bot 1" in pg.inner_text('#tip').lower() and pg.evaluate("document.getElementById('tip').classList.contains('warn')"),'tapping a bot\'s cell explains why nothing happened')
     # near-explosion rings: on against bots (Auto), gone when switched off
-    pg.evaluate("(()=>{CR.S.cnt[0]=1;CR.S.own[0]=0;})()");pg.evaluate("CR.forceDraw()")
-    ok(pg.locator('.cell').nth(0).locator('.near').count()==1,'corner one orb from bursting gets a ring (Auto, vs bots)')
+    # heat: the cell glows by how close it is to bursting, and bleeds toward the cells it will burst into
+    cc=pg.evaluate("CR.C");mid=3*cc+2
+    pg.evaluate("(()=>{const S=CR.S,C=CR.C;S.cnt.fill(0);S.own.fill(-1);S.cnt[0]=1;S.own[0]=0;S.cnt[C+1]=1;S.own[C+1]=1;S.cnt[3*C+2]=3;S.own[3*C+2]=1;S.cnt[3*C+4]=2;S.own[3*C+4]=1;})()");pg.evaluate("CR.forceDraw()")
+    heat=lambda i:pg.evaluate("(h=>h?[h.className.replace('heat ',''),[...h.children].map(b=>b.className).sort().join('')]:null)(document.querySelectorAll('.cell')[%d].querySelector('.heat'))"%i)
+    ok(heat(0)==['h3','dr'],'corner, one orb from bursting: hottest, bleeds only right and down (%s)'%heat(0))
+    ok(heat(mid)==['h3','dlrt'],'middle cell, one from bursting: hottest, bleeds in a plus (%s)'%heat(mid))
+    ok(heat(3*cc+4)[0]=='h2' and heat(cc+1)[0]=='h1','two steps away: warm; three steps: faint')
+    ok(pg.evaluate("getComputedStyle(document.querySelector('.cell .orbs')).zIndex")=='1' and pg.evaluate("getComputedStyle(document.querySelector('.cell .heat')).zIndex")=='0','orbs always sit above any glow')
     pg.evaluate("CR.settings.rings='off';CR.forceDraw()")
-    ok(pg.locator('.cell .near').count()==0,'rings off: no rings')
+    ok(pg.locator('.cell .heat').count()==0,'heat off: plain cells')
     pg.evaluate("CR.settings.rings='auto';CR.forceDraw()")
     # Bot thinking switch in Settings
     pg.evaluate("CR.openSettings()");pg.click('#tThink');pg.click('#bSetDone')

@@ -95,7 +95,7 @@ with sync_playwright() as p:
     # ---- P12: Forget also strips credentials from the advanced ICE JSON ----
     H.evaluate('''(e=>{e.value='[{"urls":"turn:x.test","username":"a","credential":"zz"}]';e.dispatchEvent(new Event('input'));})(document.getElementById('tTurn'))''');H.click('#bForgetRelay');H.wait_for_timeout(100)
     t=H.evaluate("JSON.parse(localStorage.getItem('cr-settings')).turn")
-    ok('Forget strips credentials from the ICE JSON','zz' not in t and 'x.test' in t)
+    ok('Forget drops the credential-bearing TURN entry from the ICE JSON','zz' not in t and 'x.test' not in t)
     H.click('#bSetDone')
     # ---- P10: clipboard blocked: the link is shown selected in a dialog ----
     H.evaluate("navigator.clipboard.writeText=()=>Promise.reject(new Error('no'));document.execCommand=()=>false");H.click('#bCopy');H.wait_for_selector('#ask:not(.hide)');H.wait_for_timeout(150)

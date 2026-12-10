@@ -39,7 +39,7 @@ Single-page game, served as-is by GitHub Pages: `slop/chain-reaction/`.
 
 ## Connectivity (Wi-Fi vs mobile data)
 - Direct peer-to-peer fails on many Wi-Fi networks (client isolation, strict NAT); mobile data usually works. The fix is a TURN relay.
-- Settings → **Online relay**: a TURN server, username and password (e.g. `turn:relay.example.com:3478`). When the host has one, **Copy invite link** adds `?relay=…&user=…` before `#CODE` (never the password). A guest opening that link is asked for the relay password before connecting (or can **Skip** to try without); it is remembered on that device, and *Forget saved relay passwords* clears it. A TURN API URL or ICE-servers JSON still works under *Advanced*, but is not shared in invites. The relay stays optional.
+- Settings → **Online relay**: a TURN server, username and password (e.g. `turn:relay.example.com:3478`). When the host has one, **Copy invite link** adds `?relay=…&user=…` before `#CODE` (never the password). A guest opening that link is asked for the relay password before connecting (or can **Skip** to try without); it is remembered on that device, and *Forget saved relay passwords* clears it (and removes any TURN entries from the Advanced ICE JSON, so what stays is valid; a room already open keeps working). A TURN API URL or ICE-servers JSON still works under *Advanced*, but is not shared in invites. The relay stays optional.
 - Console alternative: `localStorage.setItem('cr-ice', JSON.stringify([{urls:'turn:HOST:PORT', username:'USER', credential:'PASS'}]))`
 
 ## Tests

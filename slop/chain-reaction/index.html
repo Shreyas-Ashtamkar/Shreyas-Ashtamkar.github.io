@@ -1046,7 +1046,8 @@ let iceCache=null,netGen=0;
 const turnUrl=u=>{u=String(u||'').trim();return !u?'':/^turns?:/i.test(u)?u:'turn:'+u;};
 const myRelay=()=>settings.relayUrl?{url:turnUrl(settings.relayUrl),user:settings.relayUser||''}:null;
 const frozenRelay=()=>{const r=myRelay();return r?Object.assign(r,{pass:settings.relayPass||''}):false;}; // a session's copy: Forget / edits don't pull it out from under a live room
-const invLink=(()=>{try{const q=new URLSearchParams(location.search),u=turnUrl(q.get('relay')),h=/^#([A-Za-z0-9]{3,10})$/.exec(location.hash);return u?{url:u,user:q.get('user')||'',code:h?h[1].toUpperCase():''}:null;}catch(e){return null;}})();
+const invSearch=location.search; // the invite's own query, kept: the address bar drops it in other rooms and gets it back for the invite's room
+const invLink=(()=>{try{const q=new URLSearchParams(invSearch),u=turnUrl(q.get('relay')),h=/^#([A-Za-z0-9]{3,10})$/.exec(location.hash);return u?{url:u,user:q.get('user')||'',code:h?h[1].toUpperCase():''}:null;}catch(e){return null;}})();
 let inv=invLink; // the relay in use: the link's, but only for the room that link names (set per join; none while hosting)
 const relayKey=r=>r.url+'|'+r.user;
 const savedPw=r=>(store.get('cr-relaypw',{})||{})[relayKey(r)];
@@ -1066,24 +1067,41 @@ function askRelayPw(){ // shown once per relay invite, before the guest connects
     $('raPw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('bRaGo').onclick();}};
   });
 }
+async function advIce(){ // the advanced box, resolved once per session (like net.relay): Forget / edits don't pull it out from under a live room
+  if(net.adv)return net.adv;
+  const gen=netGen,raw=String(settings.turn||'').trim();
+  if(!raw)return net.adv=[];
+  try{
+    let arr=iceCache&&iceCache.raw===raw?iceCache.list:null;
+    if(!arr){
+      if(raw[0]==='['||raw[0]==='{'){const j=JSON.parse(raw);arr=Array.isArray(j)?j:(j.iceServers||[j]);}
+      else if(/^https:\/\//.test(raw)){
+        const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
+        try{const r=await fetch(raw,{signal:ctl.signal}),j=await r.json();arr=Array.isArray(j)?j:(j.iceServers||null);}finally{clearTimeout(t);}
+      }
+      if(arr)iceCache={raw,list:arr};
+    }
+    if(arr&&gen===netGen)return net.adv=arr; // a failed lookup isn't frozen: the next attempt tries again
+    if(arr)return arr;
+  }catch(e){}
+  return [];
+}
+const isTurn=u=>/^turns?:/i.test(String(u||'').trim());
+function stripIce(raw){ // Forget: drop every entry that needs a TURN login (a TURN url without credentials makes RTCPeerConnection throw); STUN entries stay
+  const j=JSON.parse(raw),list=Array.isArray(j)?j:Array.isArray(j&&j.iceServers)?j.iceServers:[j];
+  const keep=list.map(x=>{
+    if(!x||typeof x!=='object')return null;
+    const u=[].concat(x.urls||[]).filter(v=>!isTurn(v));
+    if(!u.length)return null;
+    const o=Object.assign({},x,{urls:Array.isArray(x.urls)?u:u[0]});delete o.username;delete o.credential;return o;
+  }).filter(Boolean);
+  return JSON.stringify(Array.isArray(j)?keep:Array.isArray(j&&j.iceServers)?Object.assign({},j,{iceServers:keep}):keep[0]||[]);
+}
 async function iceOpts(){
-  const list=[...STUN,...store.get('cr-ice',[])],raw=String(settings.turn||'').trim();
+  const list=[...STUN,...store.get('cr-ice',[])];
   const mine=net.relay??(net.relay=frozenRelay());if(mine)list.push({urls:mine.url,username:mine.user,credential:mine.pass});
   if(inv&&invPw)list.push({urls:inv.url,username:inv.user,credential:invPw});
-  if(raw){
-    try{
-      if(!iceCache||iceCache.raw!==raw){
-        let arr=null;
-        if(raw[0]==='['||raw[0]==='{'){const j=JSON.parse(raw);arr=Array.isArray(j)?j:(j.iceServers||[j]);}
-        else if(/^https:\/\//.test(raw)){
-          const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
-          try{const r=await fetch(raw,{signal:ctl.signal}),j=await r.json();arr=Array.isArray(j)?j:(j.iceServers||null);}finally{clearTimeout(t);}
-        }
-        if(arr)iceCache={raw,list:arr};
-      }
-      if(iceCache&&iceCache.raw===raw)list.push(...iceCache.list);
-    }catch(e){}
-  }
+  list.push(...await advIce());
   return {config:{iceServers:list,iceCandidatePoolSize:2}};
 }
 const netMsg=h=>{$('netmsg').innerHTML=h;};
@@ -1094,7 +1112,7 @@ const cleanCols=(a,n)=>{const out=[];(Array.isArray(a)?a:[]).slice(0,n||LIM.seat
 const clean=s=>String(s==null?'':s).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,10);
 const myName=()=>clean(settings.name);
 const sane=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
-const setRoom=c=>{net.code=c;try{const keep=!net.isHost&&inv&&invLink&&(!invLink.code||invLink.code===c);window.history.replaceState(null,'',location.pathname+(keep?location.search:'')+'#'+c);}catch(e){}};
+const setRoom=c=>{net.code=c;try{const keep=!net.isHost&&inv&&invLink&&(!invLink.code||invLink.code===c);window.history.replaceState(null,'',location.pathname+(keep?invSearch:'')+'#'+c);}catch(e){}};
 const saveSess=()=>{if(net.isHost||!net.code||!net.token)return;try{sessionStorage.setItem('cr-sess',JSON.stringify({code:net.code,pi:net.me,token:net.token}));}catch(e){}};
 const rcode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
 const validIdx=i=>Number.isInteger(i)&&i>=0&&i<R*C;
@@ -1109,7 +1127,7 @@ function netReset(){
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
   net.conns.forEach(c=>clearTimeout(c.timer));netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,relay:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
+    lob:null,relay:null,adv:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,nameWant:null,nameDirty:false,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   document.body.classList.remove('online');applySettings();
@@ -1879,8 +1897,8 @@ function relayNote(){ // hosting: the open room keeps the relay it opened with
 }
 $('bForgetRelay').onclick=()=>{ // wipes saved passwords (guest invites + your own relay); a room you're in keeps working until you leave
   store.set('cr-relaypw',{});settings.relayPass='';$('tRelayPass').value='';
-  try{const raw=String(settings.turn||'').trim();if(raw[0]==='['||raw[0]==='{'){const strip=x=>{if(x&&typeof x==='object'){delete x.credential;Object.values(x).forEach(strip);}return x;};
-    settings.turn=JSON.stringify(strip(JSON.parse(raw)));$('tTurn').value=settings.turn;iceCache=null;}}catch(e){}
+  iceCache=null;
+  try{const raw=String(settings.turn||'').trim();if(raw[0]==='['||raw[0]==='{'){const out=stripIce(raw);settings.turn=out==='[]'?'':out;$('tTurn').value=settings.turn;}}catch(e){}
   saveSettings();
   if(!(net.conn||net.started||net.peer)){invPw=null;invAsked=false;}else invAsked=false; // asked again on the next join
   toast('Saved relay passwords forgotten');
@@ -1961,6 +1979,7 @@ $('bReady').onclick=()=>{
 $('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal();else startOnline();};
 function toast(t,ms=1800){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>el.classList.remove('on'),ms);}
 function copyByHand(url){ // clipboard blocked: show the link selected, ready for a long-press / Ctrl+C
+  if(!$('ask').classList.contains('hide')){toast('Couldn’t copy the link. Close this prompt and try again',3200);return;} // a late failure must not replace a prompt that is waiting for an answer (its buttons and the room-code draft depend on it)
   ask('Copy this link','Clipboard access was blocked. The link below is selected: copy it by hand.','Done','Close',null,null);
   const b=$('askB');b.innerHTML='';const i=document.createElement('input');i.type='text';i.readOnly=true;i.value=url;i.className='copyBox';i.setAttribute('aria-label','Invite link');
   b.append('Clipboard access was blocked. Copy the link by hand:',i);setTimeout(()=>{i.focus();i.select();},0);
@@ -2278,7 +2297,7 @@ applySettings();applyMenuFace(false);menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={botDelay,openSetup,humanMove,openSettings,forceDraw:()=>{keys.fill(-1);draw();},get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
+window.CR={iceOpts,botDelay,openSetup,humanMove,openSettings,forceDraw:()=>{keys.fill(-1);draw();},get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
 })();
 </script>
 </body>

@@ -173,8 +173,8 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 .cell .heat{position:absolute;inset:0;z-index:0;pointer-events:none;--a:.14}
 .cell .heat.h2{--a:.27}.cell .heat.h3{--a:.46;animation:simmer 2.4s ease-in-out infinite}
 .cell .heat::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,var(--rc) 0,color-mix(in srgb,var(--rc) 75%,transparent) 45%,color-mix(in srgb,var(--rc) 50%,transparent) 100%);opacity:var(--a)} /* the whole cell is tinted, hottest in the middle */
-.cell .heat b{position:absolute;width:58%;height:58%;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--rc) 0,color-mix(in srgb,var(--rc) 55%,transparent) 38%,transparent 70%);opacity:calc(var(--a)*.95);filter:blur(1.5px)} /* soft glow near each edge it will burst through */
-.cell .heat .t{left:50%;top:16%}.cell .heat .d{left:50%;top:84%}.cell .heat .l{left:16%;top:50%}.cell .heat .r{left:84%;top:50%} /* centred inside the cell: only a thin sliver seeps past the edge */
+.cell .heat b{position:absolute;width:72%;height:72%;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--rc) 0,color-mix(in srgb,var(--rc) 55%,transparent) 38%,transparent 70%);opacity:calc(var(--a)*.8);filter:blur(3px)} /* soft glow near each edge it will burst through */
+.cell .heat .t{left:50%;top:4%}.cell .heat .d{left:50%;top:96%}.cell .heat .l{left:4%;top:50%}.cell .heat .r{left:96%;top:50%} /* centred just inside the edge: a soft glow reaches about a third into the next cell */
 @keyframes simmer{50%{opacity:.78}}
 .cell .orbs{z-index:1} /* every orb sits above every glow, so a neighbour's bleed never tints orbs */
 body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}

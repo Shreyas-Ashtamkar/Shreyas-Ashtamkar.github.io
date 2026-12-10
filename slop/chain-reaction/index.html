@@ -868,15 +868,15 @@ function showStatus(){
   }
 }
 let glowSvg=null,glowLay=null,glowEls=[];
-const GLOW_R=[64,48,36],GLOW_EDGE=[.28,.26,.24],GLOW_SLOPE=.12/64; // radius and outer opacity per stage (1, 2, 3 steps from bursting); centre is brighter by a fixed slope, so smaller discs get a smaller difference
+const GLOW_R=[80,34,26],GLOW_PEAK=[.4,.38,.36],GLOW_FALL=[0,.2,.4,.6,.8,1].map(t=>1-t*t*(3-2*t)); // radius and centre opacity per stage (1, 2, 3 steps from bursting); opacity eases from the centre down to nothing at the rim, like a field falling off
 function initGlow(){ // board-wide layer under the orbs: one round gradient disc per glowing atom
   const NS='http://www.w3.org/2000/svg',b=$('board');glowEls=[];
   glowSvg=document.createElementNS(NS,'svg');glowSvg.id='glow';glowSvg.setAttribute('aria-hidden','true');
   glowSvg.setAttribute('viewBox',`0 0 ${C*100} ${R*100}`);glowSvg.setAttribute('preserveAspectRatio','none');
   glowSvg.style.setProperty('--gc',C);glowSvg.style.setProperty('--gr',R);
-  let d=`<filter id="soft" filterUnits="userSpaceOnUse" x="-100" y="-100" width="${C*100+200}" height="${R*100+200}"><feGaussianBlur stdDeviation="3"/></filter>`;
-  for(let o=0;o<8;o++)for(let k=0;k<3;k++)d+=`<radialGradient id="gr${o}_${k}"><stop offset="0" style="stop-color:var(--p${o})" stop-opacity="${(GLOW_EDGE[k]+GLOW_SLOPE*GLOW_R[k]).toFixed(4)}"/><stop offset="1" style="stop-color:var(--p${o})" stop-opacity="${GLOW_EDGE[k]}"/></radialGradient>`;
-  glowSvg.innerHTML=`<defs>${d}</defs><g id="glowLay" filter="url(#soft)"></g>`; // the faint blur only softens each disc's rim
+  let d='';
+  for(let o=0;o<8;o++)for(let k=0;k<3;k++)d+=`<radialGradient id="gr${o}_${k}">`+GLOW_FALL.map((f,j)=>`<stop offset="${j*.2}" style="stop-color:var(--p${o})" stop-opacity="${(f*GLOW_PEAK[k]).toFixed(4)}"/>`).join('')+'</radialGradient>';
+  glowSvg.innerHTML=`<defs>${d}</defs><g id="glowLay"></g>`;
   glowLay=glowSvg.lastChild;b.appendChild(glowSvg);
 }
 function glowSet(i,o,n,steps,vd,vp){ // 1, 2, 3 steps from bursting = a round disc, smaller and fainter each step (only the 1-step one vibrates, like its atom); 4+ = none

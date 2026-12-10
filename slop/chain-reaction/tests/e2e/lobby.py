@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok('Tab never escapes the lobby',A.evaluate("!!document.activeElement.closest('#lobby')"))
     Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin')
     Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000);A.wait_for_timeout(500)
-    ok('guest sees lobby with names',('Ann' in Bp.inner_text('#lbSeats').title()) and Bp.input_value('#lbName')=='Bob')
+    ok('guest sees lobby with names',('Ann' in Bp.inner_text('#lbSeats').title()) and 'Bob' in Bp.inner_text('#lbSeats').title())
     ok('guest: Ready button, never Start',Bp.locator('#bReady').is_visible() and not Bp.locator('#bGo').is_visible())
     ok('guest not ready -> host Start disabled',A.is_disabled('#bGo') and 'ready' in A.inner_text('#lbMsg').lower())
     Bp.click('#bReady');A.wait_for_timeout(300)
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin');Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000)
     Bp.click('#bReady');A.click('#bGo');A.wait_for_function('CR.net.on',timeout=6000);Bp.wait_for_function('CR.net.on',timeout=6000)
     pgs=[A,Bp];import random;random.seed(5)
-    for step in range(300):
+    for step in range(900):  # a 3-player game on the medium grid can need ~300 rounds of this loop; it exits as soon as the game ends
         if A.evaluate("CR.S.over"):break
         for pg in pgs:
             st=pg.evaluate("[CR.S.cur===CR.net.me&&!CR.S.over,[...Array(CR.S.R*CR.S.C).keys()].filter(i=>CR.Engine.legal(CR.S,i))]")

@@ -171,7 +171,7 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #win.auto button{display:none}
 /* heat: one continuous amoeba-like glow hugs each atom 1-2 orbs from bursting (hot = 1, warm = 2), a soft circle about a cell-diagonal wide that bulges just slightly toward the cells it will burst into; glows of neighbours merge. Drawn in one board-wide svg with a gooey filter, under the orbs. */
 #glow{position:absolute;left:0;top:0;width:calc(var(--cell)*var(--gc));height:calc(var(--cell)*var(--gr));overflow:visible;pointer-events:none;z-index:0}
-#glow .gp{opacity:.7}
+#glow .gp{opacity:.35}
 #glow .gc.hot{animation:gvib var(--vd,.2s) linear var(--vp,0s) infinite} /* same speed and phase as the atom's own vibration */
 #glow .ps{animation:pseud var(--pd,1s) ease-in-out var(--pp,0s) infinite alternate} /* pseudopods slowly creep in and out */
 @keyframes gvib{0%,100%{translate:0 0}20%{translate:calc(var(--va,2)*1px) calc(var(--va,2)*-.7px)}40%{translate:calc(var(--va,2)*-.8px) calc(var(--va,2)*.9px)}60%{translate:calc(var(--va,2)*.6px) calc(var(--va,2)*.8px)}80%{translate:calc(var(--va,2)*-.9px) calc(var(--va,2)*-.6px)}}

@@ -113,21 +113,25 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #lobby.live #lbLed{background:var(--ac);box-shadow:0 0 10px 1px var(--ac);animation:led 2.6s ease-in-out infinite}
 #lobby.boot #lbLed{background:var(--c3);box-shadow:0 0 8px var(--c3);animation:led .6s ease-in-out infinite}
 @keyframes led{50%{opacity:.35}}
-.lbCtl{display:flex;gap:8px}
 .ico{width:40px;height:40px;padding:9px;border-radius:50%;display:grid;place-items:center;border-color:color-mix(in srgb,var(--ac) 45%,var(--line));background:radial-gradient(circle,color-mix(in srgb,var(--ac) 12%,transparent),transparent 70%)}
 .ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ico .g-stop{fill:currentColor;stroke:none}
 .ico .g-start{display:none}
 #lobby.down .ico .g-stop{display:none}
 #lobby.down .ico .g-start{display:inline;fill:currentColor;stroke:none}
-#lobby.down #bPower{color:var(--hi);border-color:var(--hi);box-shadow:0 0 14px -2px var(--ac)}
 #set .lbHead{margin-bottom:4px}#set .lbHead h2{margin:0}
-#bReboot.due{color:var(--hi);border-color:var(--ac);box-shadow:0 0 14px -2px var(--ac);animation:pulse 1.8s ease-in-out infinite;--pc:var(--ac)}
 .ico:disabled{opacity:.3;cursor:default}
-#lbCode{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
-#lbCode b{display:inline-block;min-width:4ch;color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;margin-left:6px;text-transform:uppercase;outline:none}
-#lbCode b[contenteditable]{cursor:text;border-bottom:1px dashed var(--mut);padding:0 2px 2px}
-#lbCode b[contenteditable]:focus{border-bottom-color:var(--hi)}
+#lbCard .lbTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#lbCard .lbTop h2{grid-column:2;justify-content:center;margin:0}#lbCard .lbTop .lbIcons{grid-column:3;justify-self:end}
+#lbCode{display:flex;flex-direction:column;align-items:center;gap:6px}
+#lbCode .codeRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#lbCode .codeLab{font-size:11px;letter-spacing:.3em;color:var(--mut);text-transform:uppercase}
+#lbCode b{display:inline-block;min-width:6ch;padding:8px 14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--hi);font-size:20px;letter-spacing:.3em;font-weight:600;text-transform:uppercase;text-align:center;outline:none;transition:border-color .2s,box-shadow .2s}
+#lbCode b[contenteditable]{cursor:text}
+#lbCode b[contenteditable]:hover{border-color:color-mix(in srgb,var(--ac) 60%,var(--line))}
+#lbCode b[contenteditable]:focus{border-color:var(--ac);box-shadow:0 0 14px -4px var(--ac)}
+#bCodeSave{padding:8px 14px;letter-spacing:.2em}
+#lbCodeHint{font-size:9px;letter-spacing:.25em;color:var(--mut);text-transform:uppercase}
 #lbRods{gap:40px 18px;padding-bottom:30px}
 #lbRods .dial{width:52px;height:52px}
 #lbRods .dial:disabled{cursor:default;opacity:.75}
@@ -281,7 +285,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 @keyframes aIn{from{opacity:0;transform:scale(.55);filter:blur(8px)}}
 @keyframes cIn{from{opacity:0;transform:scale(1.18);filter:blur(5px)}}
 @media (prefers-reduced-motion:reduce){#reactor{transition:none}}
-@media (prefers-reduced-motion:reduce){#lbLed,#bReboot.due,#atomm .atom.mode .mi,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
+@media (prefers-reduced-motion:reduce){#lbLed,#atomm .atom.mode .mi,#reactor .ring,#reactor .tref,#core .corbs,#core.go,#core.go .corbs,#atomm .orbs,#bonds line,#atRole .rod,#atRods .rod,#fCode,#reactor,#atomm.enter,#mClassic.enter,.nudge{animation:none!important}.spark,.shock,#menu.flash::after{display:none}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -360,14 +364,15 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 
 <div id="lobby" class="overlay hide" role="dialog" aria-label="Lobby">
   <div class="card" id="lbCard">
-    <div class="lbHead">
+    <div class="lbHead lbTop">
+      <span aria-hidden="true"></span>
       <h2><i id="lbLed" aria-hidden="true"></i><span id="lbTitle">Reactor</span></h2>
-      <span class="lbIcons"><span class="lbCtl" id="lbCtl" hidden>
-        <button type="button" class="ico" id="bPower"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g-stop" d="M8 8h8v8H8z"/><path class="g-start" d="M9 7l8 5-8 5z"/></svg></button>
-        <button type="button" class="ico" id="bReboot" aria-label="Restart the room" title="Restart the room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 9.5A7 7 0 1 0 19 14"/><path d="M19 5v4.6h-4.6"/></svg></button>
-      </span><button type="button" class="ico" id="bLbSet" aria-label="Settings" title="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.2"/></svg></button></span>
+      <span class="lbIcons"><button type="button" class="ico" id="bLbSet" aria-label="Settings" title="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.2"/></svg></button></span>
     </div>
-    <div id="lbCode">Room <b id="lbCodeV" spellcheck="false"></b></div>
+    <div id="lbCode">
+      <div class="codeRow"><span class="codeLab">Room code</span><b id="lbCodeV" spellcheck="false"></b><button type="button" id="bCodeSave" class="pri" hidden>Save</button></div>
+      <small id="lbCodeHint">Tap to edit</small>
+    </div>
     <div class="lbGrid">
       <div class="rods" id="lbRods" role="group" aria-label="Grid"></div>
       <div class="step" id="lbCustom" hidden>
@@ -1215,15 +1220,15 @@ function renderLobby(){
   const lb=$('lobby');lb.classList.toggle('local',local);lb.classList.toggle('down',down);lb.classList.toggle('boot',boot);lb.classList.toggle('live',!local&&!down&&!boot);
   $('lbTitle').textContent=local?LTITLE[lob.mode]:'Reactor';
   $('lobby').setAttribute('aria-label',local?$('lbTitle').textContent+' setup':'Lobby');
-  $('lbLed').hidden=local;$('lbCode').hidden=local;$('bCopy').hidden=local;$('lbCtl').hidden=local||!host;
+  $('lbLed').hidden=local;$('lbCode').hidden=local;$('bCopy').hidden=local;
   $('bLeave').textContent=local?'Back':'Leave';
   if(!local){
     const cv=$('lbCodeV');
     if(host)cv.setAttribute('contenteditable','plaintext-only');else cv.removeAttribute('contenteditable');
-    if(document.activeElement!==cv)cv.textContent=net.codeDraft||net.code||''; // a draft survives joins, renames and Ready toggles until the room is recreated
-    cv.setAttribute('aria-label',host?'Room code, editable. Restart the room to use a new code.':'Room code');
-    const pw=$('bPower'),pl=down?'Start the room':'Stop the room';pw.setAttribute('aria-label',pl);pw.title=pl;pw.disabled=boot;
-    $('bReboot').disabled=boot;$('bReboot').classList.toggle('due',host&&codeEdited());
+    const editing=document.activeElement===cv;
+    if(!editing)cv.textContent=net.code||''; // an edit lives only while the field is focused: save it, or it reverts
+    cv.setAttribute('aria-label',host?'Room code, editable. Save to reopen the room under a new code.':'Room code');
+    codeUi();
     $('bCopy').disabled=down||boot;
   }
   let rows=[],grid=null,canH=false,canC=false,showH=false,showC=false;
@@ -1258,7 +1263,7 @@ function renderLobby(){
     const gs=L.seats.slice(1,L.h),wait=gs.filter(x=>!x.r).length,ok=gs.length>0&&!wait&&!down&&!boot&&!net.started;
     go.hidden=false;go.disabled=!ok;rd.hidden=true;
     go.setAttribute('aria-label',ok?'Start the game':'Start: waiting for every player to be ready');
-    msg.textContent=down||boot?(net.downMsg||(boot?'Starting the reactor…':'Reactor offline. Press ▶ to open the room.'))
+    msg.textContent=down||boot?(net.downMsg||(boot?'Starting the reactor…':'Room closed. Press Open room to try again.'))
       :!gs.length?'Share the code. Waiting for players to join…':wait?`Waiting for ${wait} player${wait>1?'s':''} to get ready`:'Everyone’s ready. Start when you are.';
   }else{
     const mine=!!(L.seats[net.me]&&L.seats[net.me].r);
@@ -1307,6 +1312,11 @@ function drawSeats(rows,local){
   }
 }
 const codeEdited=()=>{const v=sane($('lbCodeV').textContent);return !!v&&v!==net.code;};
+function codeUi(){ // Save shows once the code is changed (or, if the room is offline, as 'Open room'); the hint says what to do
+  const host=net.isHost&&!isLocalLobby(),editing=document.activeElement===$('lbCodeV'),ch=codeEdited(),b=$('bCodeSave');
+  b.hidden=!host||net.boot||!(ch||net.down);b.textContent=ch||!net.down?'Save':'Open room';
+  $('lbCodeHint').hidden=!host;$('lbCodeHint').textContent=editing?'Enter or Save to apply · Esc to cancel':net.down?'Tap to edit · Open room to try again':'Tap to edit';
+}
 const gridSvg=(R2,C2)=>{const z=Math.max(R2,C2);let l='';for(let c=0;c<=C2;c++)l+=`M${c} 0V${R2}`;for(let r=0;r<=R2;r++)l+=`M0 ${r}H${C2}`;
   return `<svg viewBox="${-(z-C2)/2} ${-(z-R2)/2} ${z} ${z}" aria-hidden="true"><path d="${l}"/></svg>`;};
 function seatAct(i,a){
@@ -1373,34 +1383,38 @@ $('lbCustom').addEventListener('click',e=>{
   st[k]=v;lob.manual=true;Snd.tick();
   if(on)roomChanged();else{saveSetups();renderLobby();}
 });
-{ // the editable room code: letters and digits only, at most 10; Enter restarts the room with it
-  const cv=$('lbCodeV');
+{ // the editable room code: letters and digits only, at most 10. Save (or Enter) applies it; leaving the field or Esc puts the old code back
+  const cv=$('lbCodeV'),sv=$('bCodeSave');
+  const revert=()=>{cv.textContent=net.code||'';codeUi();};
   cv.addEventListener('beforeinput',e=>{
-    if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();hostReboot();return;}
+    if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'){e.preventDefault();saveCode();return;}
     if(e.data&&/[^A-Za-z0-9]/.test(e.data)){e.preventDefault();return;}
     const sel=getSelection();if(e.inputType.startsWith('insert')&&cv.textContent.length>=10&&sel&&sel.isCollapsed)e.preventDefault();
   });
-  cv.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hostReboot();}});
-  cv.addEventListener('input',()=>{net.codeDraft=sane(cv.textContent);$('bReboot').classList.toggle('due',codeEdited());});
-  cv.addEventListener('blur',()=>{const v=sane(cv.textContent);net.codeDraft=v&&v!==net.code?v:'';cv.textContent=net.codeDraft||net.code||'';$('bReboot').classList.toggle('due',codeEdited());});
+  cv.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();saveCode();}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();revert();cv.blur();}
+  });
+  cv.addEventListener('focus',codeUi);
+  cv.addEventListener('input',codeUi);
+  cv.addEventListener('blur',()=>{if(!saveCode.busy)revert();});
+  sv.addEventListener('pointerdown',e=>e.preventDefault()); // tapping Save must not blur (and so revert) the field first
+  sv.onclick=saveCode;
+}
+function saveCode(){
+  if(!net.isHost||net.boot)return;
+  const cv=$('lbCodeV'),v=sane(cv.textContent);
+  if(v.length<3){lobbyNote('Room code needs 3–10 letters or numbers.');nudge(cv);Snd.bad();return;}
+  if(v===net.code&&!net.down){cv.blur();return;} // nothing changed
+  const go=()=>{saveCode.busy=false;Snd.tick();cv.blur();host({code:v,same:v===net.code});}; // reopening under the code puts it in the address bar and the invite link
+  if(net.conns.length&&!net.down){
+    saveCode.busy=true; // the prompt takes focus: keep the typed code until they choose
+    ask('Change the room code?','Everyone in the room is disconnected and has to join again with the new code.','Change','Keep',go,()=>{saveCode.busy=false;cv.textContent=net.code||'';codeUi();});
+  }else go();
 }
 function lobbyNote(t,ms=3500){ // a short message in the lobby that wins over the usual status line, live or not
   net.note={t,until:Date.now()+ms};renderLobby();clearTimeout(lobbyNote.tm);lobbyNote.tm=setTimeout(()=>{if(lobbyVisible())renderLobby();},ms+50);
 }
-function hostReboot(){
-  if(!net.isHost||net.boot)return;
-  const v=sane($('lbCodeV').textContent),code=v.length>=3?v:net.code;
-  if(v&&v.length<3){lobbyNote('Room code needs 3–10 letters or numbers.');nudge($('lbCodeV'));Snd.bad();return;}
-  const go=()=>{Snd.tick();host({code,same:code===net.code});};
-  if(net.conns.length&&!net.down)ask('Restart the room?','Everyone in the room is disconnected and has to join again.','Restart','Keep',go);else go();
-}
-function hostPower(){
-  if(!net.isHost||net.boot)return;
-  if(net.down){hostReboot();return;}
-  const go=()=>{Snd.tick();hostDown('');};
-  if(net.conns.length)ask('Stop the room?','Everyone in the room is disconnected.','Stop','Keep',go);else go();
-}
-$('bPower').onclick=hostPower;$('bReboot').onclick=hostReboot;
 function enterLobby(){ // back to a clean waiting room: fresh empty board behind it, nothing carried over
   session++;aiTok++;clearTimeout(cpuTimer);busy=false;
   net.pending=[];net.hashes={};net.gone=new Set();net.away=null;net.ai=new Set();net.stateQ=[];net.seen=0;net.sent=null;net.opt=null;net.againReq=false;
@@ -1513,8 +1527,8 @@ function hostSeat(code){ // the host's side of the lobby, with or without a runn
   Object.assign(net,{isHost:true,me:0,code,names:[myName()]});
 }
 function hostDown(msg){ // stop the room but stay in the lobby, ready to start it again
-  const code=net.code,draft=net.codeDraft;
-  netReset();hostSeat(code);net.codeDraft=draft;net.down=true;net.boot=false;net.downMsg=msg||'';
+  const code=net.code;
+  netReset();hostSeat(code);net.down=true;net.boot=false;net.downMsg=msg||'';
   if(msg)netMsg(msg);
   showLobby();lobbyBroadcast();
 }
@@ -1551,9 +1565,9 @@ async function host(o={}){
       try{p.destroy();}catch(_){}const k=o.retry||0;
       setTimeout(()=>{if(gen===netGen)host({code,same:true,retry:k+1});},300*2**k);return;
     }
-    if(e.type==='unavailable-id'&&o.same){hostDown(`Code ${code} is still held by the old room. Wait a moment and press ▶.`);return;}
+    if(e.type==='unavailable-id'&&o.same){hostDown(`Code ${code} is still held by the old room. Wait a moment and press Open room.`);return;}
     if(e.type==='unavailable-id'){if(custom){hostDown(`Code ${custom} is taken. Try another.`);return;}if(tries<4)return host({tries:tries+1});}
-    if(net.boot){hostDown('Could not open the room ('+e.type+'). Press ▶ to try again.');return;}
+    if(net.boot){hostDown('Could not open the room ('+e.type+'). Press Open room to try again.');return;}
     note('Network error: '+e.type);
   });
 }

@@ -14,12 +14,13 @@ def mk(ctx,name,speed=0.6):
     pg.goto(B,wait_until='load');return pg
 def host(pg,fr):
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="host"]')
-    pg.click('#sF button[data-v="%d"]'%fr);pg.click('#sS button[data-v="s"]');pg.click('#bStart');pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
+    pg.click('#bStart');pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
 def join(pg,code):
     pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="join"]');pg.fill('#code',code);pg.click('#bJoin');pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
 def start(pgs):
     pgs[0].wait_for_timeout(500)
-    for pg in pgs: pg.click('#bReady')
+    for pg in pgs[1:]: pg.click('#bReady')   # guests ready up, then the host starts
+    pgs[0].click('#bGo')
     for pg in pgs: pg.wait_for_function('CR.net.on',timeout=8000)
     pgs[0].wait_for_timeout(500)
 with sync_playwright() as p:

@@ -11,6 +11,12 @@ const test = (name, fn) => { try { fn(); pass++; console.log('ok   ' + name); } 
 let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 AI.setRandom(rnd); // seeded: AI tie-breaks are reproducible, so tests don't flake
 
+test('8 players: turns cycle through all eight, colours are only seats', () => {
+  const s = Engine.create(11, 7, 8), seen = [];
+  for (let k = 0; k < 8; k++) { seen.push(s.cur); assert.strictEqual(Engine.move(s, k * 9), 0); }
+  assert.deepStrictEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7]); assert.strictEqual(s.cur, 0); assert.strictEqual(s.over, false);
+  const u = Engine.unpack(Engine.pack(s)); assert.strictEqual(Engine.hash(u), Engine.hash(s));
+});
 test('critical mass = neighbour count', () => {
   const g = Engine.geo(9, 6);
   assert.strictEqual(g.cap[0], 2); assert.strictEqual(g.cap[5], 2); assert.strictEqual(g.cap[3], 3);

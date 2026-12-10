@@ -24,8 +24,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
-:root{--p0:#ff3b3b;--p1:#2bd964;--p2:#3b9bff;--p3:#ffd02b;--bg:#000;--fg:#cfcfcf;--mut:#777;--line:#444;--hi:#fff;--cur:var(--p0);--cell:56px;--fly:260ms}
-html[data-look=light]{--p0:#e0242f;--p1:#12a54a;--p2:#1f6fe0;--p3:#c98f00;--bg:#f3f3ef;--fg:#222;--mut:#777;--line:#bbb;--hi:#000}
+:root{--c0:#ff3b3b;--c1:#2bd964;--c2:#3b9bff;--c3:#ffd02b;--c4:#b56bff;--c5:#ff8a2b;--c6:#2be0e6;--c7:#f4f4f4;
+  --p0:var(--c0);--p1:var(--c1);--p2:var(--c2);--p3:var(--c3);--p4:var(--c4);--p5:var(--c5);--p6:var(--c6);--p7:var(--c7);--bg:#000;--fg:#cfcfcf;--mut:#777;--line:#444;--hi:#fff;--cur:var(--p0);--cell:56px;--fly:260ms}
+html[data-look=light]{--c0:#e0242f;--c1:#12a54a;--c2:#1f6fe0;--c3:#c98f00;--c4:#8a3fe0;--c5:#d9620a;--c6:#0b97a3;--c7:#3c3c3c;--bg:#f3f3ef;--fg:#222;--mut:#777;--line:#bbb;--hi:#000}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;touch-action:manipulation;overscroll-behavior:none;user-select:none}
 #app{height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px 12px 8px}
@@ -65,6 +66,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 html.shapes .p1{clip-path:polygon(50% 4%,96% 92%,4% 92%)}
 html.shapes .p2{border-radius:22%}
 html.shapes .p3{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+html.shapes .p4{clip-path:polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)}
+html.shapes .p5{clip-path:polygon(50% 0,62% 34%,98% 35%,69% 57%,79% 92%,50% 71%,21% 92%,31% 57%,2% 35%,38% 34%)}
+html.shapes .p6{clip-path:polygon(4% 8%,96% 8%,50% 96%)}
+html.shapes .p7{clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
 #reacts{display:none;gap:6px;padding-top:6px}
 body.online #reacts{display:flex}
 #reacts button{padding:3px 9px;font-size:15px;border-color:var(--line)}
@@ -100,13 +105,13 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #netmsg button{margin-top:6px;padding:6px 10px;font-size:11px}
 #rec{min-height:14px}
 #logList{text-align:left;font-size:12px;line-height:1.8;color:var(--fg);max-height:50vh;overflow:auto;padding-left:2.2em;margin:0}
-#lobby{--ac:var(--p2)}
+#lobby{--ac:var(--c2)}
 #lbCard{gap:16px}
 .lbHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lbHead h2{display:flex;align-items:center;gap:12px;text-shadow:0 0 16px color-mix(in srgb,var(--ac) 60%,transparent)}
 #lbLed{flex:none;width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .3s,box-shadow .3s}
 #lobby.live #lbLed{background:var(--ac);box-shadow:0 0 10px 1px var(--ac);animation:led 2.6s ease-in-out infinite}
-#lobby.boot #lbLed{background:var(--p3);box-shadow:0 0 8px var(--p3);animation:led .6s ease-in-out infinite}
+#lobby.boot #lbLed{background:var(--c3);box-shadow:0 0 8px var(--c3);animation:led .6s ease-in-out infinite}
 @keyframes led{50%{opacity:.35}}
 .lbCtl{display:flex;gap:8px}
 .ico{width:40px;height:40px;padding:9px;border-radius:50%;display:grid;place-items:center;border-color:color-mix(in srgb,var(--ac) 45%,var(--line));background:radial-gradient(circle,color-mix(in srgb,var(--ac) 12%,transparent),transparent 70%)}
@@ -129,7 +134,27 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 #lbName{padding:7px}
 #lbRods .orbs,#lbRods .orbs.hot{animation:spin 40s linear infinite}
 #lbSeats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.seat{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:9px 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
+#lbCard{width:min(380px,100%)}
+.lbGrid{display:flex;flex-direction:column;align-items:center;gap:8px}
+#lbRods{padding-bottom:30px}
+#lbRods .dial{--pc:var(--ac)}#lbRods .dial svg{stroke:var(--fg);stroke-width:.06;opacity:.75}
+#lobby.local{--ac:var(--c3)}
+.seat .dot{flex:none;width:24px;height:24px;padding:0;border-radius:50%;border:3px solid var(--bg);background:var(--pc);box-shadow:0 0 0 1px var(--pc),0 0 12px -3px var(--pc);transition:background .2s,box-shadow .2s}
+.seat .dot:disabled{cursor:default;opacity:1}
+.seat .dot:not(:disabled):hover{box-shadow:0 0 0 2px var(--pc),0 0 16px -2px var(--pc)}
+.seat .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat input.nm{width:auto;border:none;border-bottom:1px dashed var(--line);padding:4px 2px;text-align:left;letter-spacing:.12em;font-size:12px}
+.seat input.nm:focus{border-bottom-color:var(--hi)}
+.seat .lvl{flex:none;padding:4px 8px;font-size:10px;letter-spacing:.15em;min-width:6.5em}
+.seat .lvl:disabled{cursor:default;border-style:dashed}
+.seat .rm{flex:none;width:28px;height:28px;padding:0;border-radius:50%;font-size:15px;line-height:1;color:var(--mut)}
+.seat .rm:hover{color:var(--hi);border-color:var(--hi)}
+.seat.cpu{border-style:dashed}
+.seat.me{border-color:color-mix(in srgb,var(--pc) 55%,var(--line))}
+.lbAdd{display:flex;gap:8px}.lbAdd button{flex:1;letter-spacing:.2em;font-size:11px;text-transform:uppercase}
+.lbAdd button:disabled{opacity:.35;cursor:default}
+#bGo:disabled{opacity:.35;cursor:default;border-color:var(--line);color:var(--mut);background:none}
+.seat{display:flex;justify-content:space-between;align-items:center;gap:10px;--pc:var(--line);border:1px solid var(--line);padding:9px 12px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
 .seat .who{display:flex;align-items:center;gap:8px;min-width:0}
 .seat .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--pc)}
@@ -257,9 +282,9 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
       <div class="ring"><i class="e"></i><i class="e e2"></i></div>
       <div class="ring r2"><i class="e"></i></div>
       <svg class="tref" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="9"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(120)"/><path d="M0 0L-22 -38A44 44 0 0 1 22 -38Z" transform="rotate(240)"/></svg>
-      <button type="button" class="atom mode" data-m="ai" style="--pc:var(--p1)" aria-pressed="false"><em>VS CPU</em></button>
-      <button type="button" class="atom mode" data-m="local" style="--pc:var(--p3)" aria-pressed="false"><em>Pass n Play</em></button>
-      <button type="button" class="atom mode" data-m="online" style="--pc:var(--p2)" aria-pressed="false"><em>Online</em></button>
+      <button type="button" class="atom mode" data-m="ai" style="--pc:var(--c1)" aria-pressed="false"><em>VS CPU</em></button>
+      <button type="button" class="atom mode" data-m="local" style="--pc:var(--c3)" aria-pressed="false"><em>Pass n Play</em></button>
+      <button type="button" class="atom mode" data-m="online" style="--pc:var(--c2)" aria-pressed="false"><em>Online</em></button>
       <button type="button" id="core" class="atom"><span class="corbs"></span><b id="coreT">Play</b></button>
       <div class="rods" id="atRole" role="group" aria-label="Host or join"></div>
       <div class="rods" id="atRods" role="group" aria-label="Game options"></div>
@@ -306,24 +331,25 @@ button.pri:hover{background:var(--hi);color:var(--bg)}
 <div id="lobby" class="overlay hide" role="dialog" aria-label="Lobby">
   <div class="card" id="lbCard">
     <div class="lbHead">
-      <h2><i id="lbLed" aria-hidden="true"></i>Reactor</h2>
+      <h2><i id="lbLed" aria-hidden="true"></i><span id="lbTitle">Reactor</span></h2>
       <span class="lbCtl" id="lbCtl" hidden>
         <button type="button" class="ico" id="bPower"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="g-stop" d="M8 8h8v8H8z"/><path class="g-start" d="M9 7l8 5-8 5z"/></svg></button>
         <button type="button" class="ico" id="bReboot" aria-label="Restart the room" title="Restart the room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 9.5A7 7 0 1 0 19 14"/><path d="M19 5v4.6h-4.6"/></svg></button>
       </span>
     </div>
     <div id="lbCode">Room <b id="lbCodeV" spellcheck="false"></b></div>
-    <p id="lbInfo"></p>
-    <div class="rods" id="lbRods" role="group" aria-label="Room options"></div>
-    <div class="step" id="lbCustom" hidden>
-      <span>Cols</span><button type="button" data-k="cols" data-d="-1" aria-label="Fewer columns">−</button><b id="lbC">6</b><button type="button" data-k="cols" data-d="1" aria-label="More columns">+</button>
-      <span>Rows</span><button type="button" data-k="rows" data-d="-1" aria-label="Fewer rows">−</button><b id="lbR">9</b><button type="button" data-k="rows" data-d="1" aria-label="More rows">+</button>
+    <div class="lbGrid">
+      <div class="rods" id="lbRods" role="group" aria-label="Grid"></div>
+      <div class="step" id="lbCustom" hidden>
+        <span>Cols</span><button type="button" data-k="cols" data-d="-1" aria-label="Fewer columns">−</button><b id="lbC">6</b><button type="button" data-k="cols" data-d="1" aria-label="More columns">+</button>
+        <span>Rows</span><button type="button" data-k="rows" data-d="-1" aria-label="Fewer rows">−</button><b id="lbR">9</b><button type="button" data-k="rows" data-d="1" aria-label="More rows">+</button>
+      </div>
     </div>
-    <div class="fld" id="lbNameF"><span>Your name</span><input type="text" id="lbName" placeholder="YOUR NAME" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Your name"></div>
-    <ul id="lbSeats" aria-live="polite"></ul>
+    <ul id="lbSeats" aria-label="Players"></ul>
+    <div class="lbAdd" id="lbAdd"><button type="button" id="bAddH">+ Player</button><button type="button" id="bAddC">+ CPU</button></div>
     <p id="lbMsg" aria-live="polite"></p>
+    <button class="pri" id="bGo" hidden>Start</button>
     <button class="pri" id="bReady" aria-pressed="false" hidden>I’m ready</button>
-    <button id="bGo" hidden>Start now</button>
     <button id="bCopy">Copy invite link</button>
     <button id="bLeave">Leave</button>
   </div>
@@ -537,7 +563,10 @@ const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 };
-const NAMES=['Red','Green','Blue','Yellow'];
+const NAMES=['Red','Green','Blue','Yellow','Purple','Orange','Cyan','White']; // palette colour names
+const LIM={seats:8,pal:8, // local games (You vs Bots, Pass n Play): 8 seats, 7 colours + white
+  on:{people:4,bots:3,seats:7,pal:7}}; // online: 4 people + 3 bots, 7 colours (no white)
+const LEVELS=['easy','medium','hard'];
 const PRESETS={s:[8,5],m:[9,6],l:[11,7]}; // [rows, cols]
 const REACTS=['👍','😂','😮','🔥','GG'];
 const cfg={n:2,cpu:1,level:'medium',grid:'m',cols:6,rows:9,mode:null,where:null,role:null,lvl:false,ai:0,fr:1};
@@ -547,9 +576,21 @@ if(!saved&&matchMedia('(prefers-reduced-motion: reduce)').matches)settings.speed
 const saveSettings=()=>store.set('cr-settings',settings);
 const dims=()=>cfg.grid==='x'?[cfg.rows,cfg.cols]:PRESETS[cfg.grid];
 
-const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,opt:null,ai:new Set(),lob:null,againReq:false,hostReady:false,exp:2,aiN:0,startTimer:0,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
-const isCpu=p=>net.on?(net.isHost&&net.ai.has(p)):(!!cfg.cpu&&p!==0);
-const pname=p=>net.on?(net.names[p]||NAMES[p]):NAMES[p];
+const net={on:false,isHost:false,peer:null,conn:null,conns:[],me:0,n:2,R:9,C:6,started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,lastReact:0,opt:null,ai:new Set(),lvls:{},cols:[],lob:null,againReq:false,first:0,round:0,stateQ:[],sent:null,seen:0,stall:0,lastResync:0};
+let G={mode:'local',seats:[{k:'h',col:0,name:''},{k:'h',col:1,name:''}]}; // the local game being played (a copy of its setup)
+const isCpu=p=>net.on?(net.isHost&&net.ai.has(p)):(!!G.seats[p]&&G.seats[p].k==='c');
+const cpuLvl=p=>net.on?(net.lvls[p]||'medium'):((G.seats[p]&&G.seats[p].lvl)||'medium');
+const seatCol=p=>net.on?(net.cols[p]??p):(G.seats[p]?G.seats[p].col:p);
+const cpuNo=(seats,p)=>seats.slice(0,p+1).filter(x=>x.k==='c').length;
+const pname=p=>{
+  if(net.on)return net.names[p]||NAMES[seatCol(p)]||'Player';
+  const x=G.seats[p];if(!x)return NAMES[p];
+  return x.name||(x.k==='c'?'CPU '+cpuNo(G.seats,p):NAMES[x.col]);
+};
+function applyCols(cols){ // point each seat's --pN at its chosen palette colour
+  const st=document.documentElement.style;
+  for(let p=0;p<LIM.seats;p++){if(cols&&cols[p]!=null)st.setProperty('--p'+p,`var(--c${cols[p]})`);else st.removeProperty('--p'+p);}
+}
 
 let S,R,C,NP,cells=[],keys=[],busy=false,session=0,history=[],log=[],cursor=0,cpuTimer=null,aiTok=0;
 
@@ -655,7 +696,7 @@ function maybeCpu(){
   clearTimeout(cpuTimer);
   cpuTimer=setTimeout(async()=>{
     const t0=performance.now();
-    const m=await aiPick(cfg.level);
+    const m=await aiPick(cpuLvl(S.cur));
     if(my!==session||tok!==aiTok||busy||S.over)return;
     await sleep(Math.max(0,350-(performance.now()-t0)));
     if(my!==session||tok!==aiTok||busy||S.over||!isCpu(S.cur))return;
@@ -713,7 +754,7 @@ function draw(){
   const chips=$('bar').children;
   for(let p=0;p<NP;p++){
     const ch=chips[p];
-    ch.querySelector('.nm').textContent=net.on?(net.names[p]||''):'';
+    ch.querySelector('.nm').textContent=net.on?(net.names[p]||''):(G.seats[p]&&(G.seats[p].name||(G.seats[p].k==='c'?pname(p):'')))||'';
     ch.querySelector('b').textContent=Engine.orbs(S,p);
     ch.classList.toggle('on',p===S.cur&&!S.over);
     ch.classList.toggle('dead',!S.alive[p]);
@@ -745,7 +786,8 @@ function announceTurn(){announce(net.on?(S.cur===net.me?'Your turn':`${pname(S.c
 function newGame(){
   session++;aiTok++;clearTimeout(cpuTimer);
   [R,C]=net.on?[net.R,net.C]:dims();
-  NP=net.on?net.n:cfg.n;
+  NP=net.on?net.n:G.seats.length;
+  applyCols(net.on?net.cols:G.seats.map(x=>x.col));
   S=Engine.create(R,C,NP,net.on?[...net.gone]:[]);
   history=[];log=[];busy=false;net.pending=[];net.hashes={};net.opt=null;
   buildBoard();buildChips();
@@ -812,12 +854,13 @@ function finish(quiet){
   const w=S.win;Snd.setTension(0);$('bAgain').textContent=net.on?'Back to lobby':'Play again';
   if(w<0){$('wTxt').textContent='Game over';$('wTxt').style.color='var(--hi)';$('wSub').textContent='';setTimeout(()=>{$('win').classList.remove('hide');$('bAgain').focus();},600);return;}
   const mine=net.on?w===net.me:!isCpu(w);
-  if(!quiet&&(net.on||cfg.cpu)){
-    const k=net.on?'online':'cpu-'+cfg.level,st=store.get('cr-stats',{}),e=st[k]||{w:0,l:0};
+  if(!quiet&&(net.on||G.mode==='ai')){ // record: online, and VS CPU filed under its hardest CPU
+    const top=LEVELS[Math.max(...G.seats.filter(x=>x.k==='c').map(x=>LEVELS.indexOf(x.lvl)),0)];
+    const k=net.on?'online':'cpu-'+top,st=store.get('cr-stats',{}),e=st[k]||{w:0,l:0};
     mine?e.w++:e.l++;st[k]=e;store.set('cr-stats',st);
   }
   if(!quiet){if(mine)Snd.win();else Snd.lose();}
-  $('wTxt').textContent=net.on?(mine?'You win':`${pname(w)} wins`):(cfg.cpu?(w===0?'You win':'CPU wins'):`${NAMES[w]} wins`);
+  $('wTxt').textContent=net.on?(mine?'You win':`${pname(w)} wins`):(G.mode==='ai'&&w===0?'You win':`${pname(w)} wins`);
   $('wTxt').style.color=`var(--p${w})`;
   $('wSub').textContent=recText();
   announce($('wTxt').textContent);
@@ -882,7 +925,8 @@ async function iceOpts(){
 const netMsg=h=>{$('netmsg').innerHTML=h;};
 const lobbyVisible=()=>!$('lobby').classList.contains('hide');
 const note=t=>{if(lobbyVisible())$('lbMsg').textContent=t;else netMsg(t);};
-const cleanNames=a=>(Array.isArray(a)?a:[]).slice(0,4).map(clean);
+const cleanNames=a=>(Array.isArray(a)?a:[]).slice(0,LIM.seats).map(clean);
+const cleanCols=(a,n)=>{const out=[];(Array.isArray(a)?a:[]).slice(0,n||LIM.seats).forEach(c=>{c=clampi(c,0,LIM.pal-1);out.push(out.includes(c)?[...Array(LIM.pal).keys()].find(x=>!out.includes(x)):c);});return out;};
 const clean=s=>String(s==null?'':s).replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,10);
 const myName=()=>clean(settings.name);
 const sane=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
@@ -899,9 +943,9 @@ function send(m,except){
 function netReset(){
   const cs=net.isHost?net.conns.slice():[net.conn],p=net.peer;
   if(net.started||net.conns.length||net.conn)try{if(net.isHost)send({t:'bye'});else if(net.conn&&net.conn.open)net.conn.send({t:'bye'});}catch(e){}
-  net.conns.forEach(c=>clearTimeout(c.timer));clearTimeout(net.startTimer);netGen++;
+  net.conns.forEach(c=>clearTimeout(c.timer));netGen++;
   Object.assign(net,{on:false,isHost:false,peer:null,conn:null,conns:[],started:false,pending:[],gone:new Set(),code:'',names:[],token:'',hashes:{},away:null,reconn:false,ai:new Set(),
-    lob:null,down:false,boot:false,downMsg:'',againReq:false,hostReady:false,startTimer:0,first:0,round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,codeDraft:'',seen:0,stall:0,lastResync:0});
+    lob:null,down:false,boot:false,downMsg:'',againReq:false,first:0,lvls:{},cols:[],round:0,stateQ:[],sent:null,opt:null,rb:false,rbT:0,note:null,codeDraft:'',seen:0,stall:0,lastResync:0});
   rtries=0;rsince=0;
   try{sessionStorage.removeItem('cr-sess');if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   document.body.classList.remove('online');applySettings();
@@ -1003,6 +1047,7 @@ function loadState(m){
   R=m.R;C=m.C;NP=m.n;
   saveSess();
   if(rebuild){buildBoard();buildChips();}
+  if(Array.isArray(m.cols))net.cols=cleanCols(m.cols,m.n);applyCols(net.cols);
   S=Engine.unpack(m.s);keys.length=0;net.seen=Math.max(net.seen,S.moves);
   document.body.classList.add('online');applySettings();
   ['menu','set','log','lobby','ask'].forEach(id=>$(id).classList.add('hide'));
@@ -1028,88 +1073,222 @@ function sendReact(e){
 REACTS.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.setAttribute('aria-label','React '+e);b.onclick=()=>sendReact(e);$('reacts').appendChild(b);});
 
 /* ---- lobby (shared by host and guests) ---- */
+/* ---- game setup: every mode configures its game in the lobby ---- */
+const autoGrid=n=>n<=2?'s':n<=4?'m':'l'; // default grid grows with the table
+const gridDims=st=>st.grid==='x'?[st.rows,st.cols]:PRESETS[st.grid];
+const freeCol=(used,n)=>{for(let c=0;c<n;c++)if(!used.includes(c))return c;return 0;};
+const nextCol=(cur,used,n)=>{for(let k=1;k<=n;k++){const c=(cur+k)%n;if(!used.includes(c))return c;}return cur;};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fixOnlineCols(st){ // the host's colour is a plain number on the setup, so correct it through a holder and write it back
+  const h={col:st.col};uniqCols([h,...st.cpus],LIM.on.pal);st.col=h.col;
+}
+function uniqCols(list,pal){const used=[];list.forEach(x=>{if(!(x.col>=0&&x.col<pal)||used.includes(x.col))x.col=freeCol(used,pal);used.push(x.col);});}
+const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
+  local:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'h',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
+  online:{col:0,cpus:[],grid:'s',cols:6,rows:9}};
+const setups=(()=>{ // remembered between visits, checked on load
+  const raw=store.get('cr-setup',{})||{},out=JSON.parse(JSON.stringify(SETUP0));
+  const seat=x=>({k:x&&x.k==='c'?'c':'h',col:clampi(x&&x.col,0,LIM.pal-1),name:clean(x&&x.name),lvl:LEVELS.includes(x&&x.lvl)?x.lvl:'medium'});
+  for(const m of ['ai','local','online']){
+    const r=raw[m],o=out[m];if(!r||typeof r!=='object')continue;
+    if(['s','m','l','x'].includes(r.grid))o.grid=r.grid;
+    o.cols=clampi(r.cols??6,4,10);o.rows=clampi(r.rows??9,5,14);
+    if(m==='online'){o.col=clampi(r.col,0,LIM.on.pal-1);o.cpus=(Array.isArray(r.cpus)?r.cpus:[]).slice(0,LIM.on.bots).map(x=>({...seat(x),k:'c'}));}
+    else if(Array.isArray(r.seats)&&r.seats.length){
+      let ss=r.seats.slice(0,LIM.seats).map(seat);
+      if(m==='ai')ss=[{...ss[0],k:'h'},...ss.slice(1).filter(x=>x.k==='c')];
+      if(ss.length>=2&&ss.some(x=>x.k==='h'))o.seats=ss;
+    }
+  }
+  uniqCols(out.ai.seats,LIM.pal);uniqCols(out.local.seats,LIM.pal);fixOnlineCols(out.online);
+  return out;
+})();
+const saveSetups=()=>store.set('cr-setup',setups);
+const lob={mode:null,manual:false}; // which lobby is open; manual = the grid was picked by hand, so stop auto-sizing it
+const isLocalLobby=()=>lob.mode==='ai'||lob.mode==='local';
+const lobCount=()=>lob.mode==='online'?1+net.conns.length+setups.online.cpus.length:setups[lob.mode].seats.length;
+function autoGridNow(){
+  if(!lob.mode||(lob.mode==='online'&&!net.isHost))return;
+  const st=setups[lob.mode];if(!lob.manual)st.grid=autoGrid(lobCount());
+}
+function usedCols(except){ // online seat colours, seat order: host, guests, CPUs
+  const st=setups.online;return [st.col,...net.conns.map(c=>c.col),...st.cpus.map(c=>c.col)].filter((_,i)=>i!==except);
+}
+function openSetup(m){
+  netReset();lob.mode=m;lob.manual=false;
+  uniqCols(setups[m].seats,LIM.pal);autoGridNow();applyCols(null);
+  showLobby();renderLobby();
+}
+function startLocal(){
+  const st=setups[lob.mode];if(!st)return;
+  G={mode:lob.mode,seats:JSON.parse(JSON.stringify(st.seats))};
+  cfg.grid=st.grid;cfg.cols=st.cols;cfg.rows=st.rows;
+  saveSetups();Snd.boom();buzz(6);newGame();
+}
 function showLobby(){
   ['menu','win','set','log','ask'].forEach(id=>$(id).classList.add('hide'));
   $('lobby').classList.remove('hide');document.body.classList.remove('online');
-  setTimeout(()=>{if(lobbyVisible()&&!$('lobby').contains(document.activeElement))(!$('bReady').hidden?$('bReady'):$('bLeave')).focus();},0);
+  setTimeout(()=>{if(lobbyVisible()&&!$('lobby').contains(document.activeElement))(!$('bGo').hidden&&!$('bGo').disabled?$('bGo'):!$('bReady').hidden?$('bReady'):$('bLeave')).focus();},0);
 }
 function renderLobby(){
-  const L=net.lob,host=net.isHost,down=host&&!!net.down,boot=host&&!!net.boot;
-  const lb=$('lobby');lb.classList.toggle('down',down);lb.classList.toggle('boot',boot);lb.classList.toggle('live',!down&&!boot);
-  // room code: the host can retype it (then restart); everyone else just reads it
-  const cv=$('lbCodeV');
-  if(host)cv.setAttribute('contenteditable','plaintext-only');else cv.removeAttribute('contenteditable');
-  if(document.activeElement!==cv)cv.textContent=net.codeDraft||net.code||''; // a draft survives joins, renames and Ready toggles until the room is recreated
-  cv.setAttribute('aria-label',host?'Room code, editable. Restart the room to use a new code.':'Room code');
-  $('lbCtl').hidden=!host;
-  const pw=$('bPower'),pl=down?'Start the room':'Stop the room';pw.setAttribute('aria-label',pl);pw.title=pl;pw.disabled=boot;
-  $('bReboot').disabled=boot;$('bReboot').classList.toggle('due',host&&codeEdited());
-  $('bCopy').disabled=down||boot;
-  if(document.activeElement!==$('lbName'))$('lbName').value=settings.name||'';
-  lobbyRods();
-  const ul=$('lbSeats');ul.innerHTML='';
-  if(!L){$('lbMsg').textContent='Connected. Waiting for the host…';$('lbInfo').textContent='';$('bReady').hidden=true;$('bGo').hidden=true;return;}
-  $('lbInfo').textContent=`${L.C}×${L.R} grid · ${L.exp} human${L.exp>1?'s':''}${L.ai?` + ${L.ai} AI`:''}`;
-  const me=net.isHost?0:net.me,seat=(i,name,st,cls)=>{
-    const li=document.createElement('li');li.className='seat'+cls;
-    li.innerHTML=`<span class="who"><i class="p${i}" style="--pc:var(--p${i})"></i><span></span></span><span class="st"></span>`;
-    li.querySelector('.who span').textContent=name;li.querySelector('.st').textContent=st;ul.appendChild(li);
-  };
-  for(let i=0;i<L.exp;i++){
-    const here=i<L.h,rd=here&&!!L.ready[i];
-    seat(i,here?((L.names[i]||('Player '+(i+1)))+(i===me?' (you)':'')):'Waiting for a friend…',here?(rd?'Ready':'Not ready'):'',(rd?' rd':'')+(here?'':' empty'));
+  const local=isLocalLobby(),host=net.isHost,L=net.lob,down=!local&&host&&!!net.down,boot=!local&&host&&!!net.boot;
+  const lb=$('lobby');lb.classList.toggle('local',local);lb.classList.toggle('down',down);lb.classList.toggle('boot',boot);lb.classList.toggle('live',!local&&!down&&!boot);
+  $('lbTitle').textContent=local?(lob.mode==='ai'?'VS CPU':'Pass n Play'):'Reactor';
+  $('lobby').setAttribute('aria-label',local?$('lbTitle').textContent+' setup':'Lobby');
+  $('lbLed').hidden=local;$('lbCode').hidden=local;$('bCopy').hidden=local;$('lbCtl').hidden=local||!host;
+  $('bLeave').textContent=local?'Back':'Leave';
+  if(!local){
+    const cv=$('lbCodeV');
+    if(host)cv.setAttribute('contenteditable','plaintext-only');else cv.removeAttribute('contenteditable');
+    if(document.activeElement!==cv)cv.textContent=net.codeDraft||net.code||''; // a draft survives joins, renames and Ready toggles until the room is recreated
+    cv.setAttribute('aria-label',host?'Room code, editable. Restart the room to use a new code.':'Room code');
+    const pw=$('bPower'),pl=down?'Start the room':'Stop the room';pw.setAttribute('aria-label',pl);pw.title=pl;pw.disabled=boot;
+    $('bReboot').disabled=boot;$('bReboot').classList.toggle('due',host&&codeEdited());
+    $('bCopy').disabled=down||boot;
   }
-  for(let k=0;k<L.ai;k++)seat(L.exp+k,'CPU '+(k+1),'AI',' rd');
-  const mine=!!L.ready[me],all=L.h>0&&L.ready.slice(0,L.h).every(Boolean);
-  $('bReady').hidden=false;$('bReady').textContent=mine?'Not ready':'I’m ready';$('bReady').setAttribute('aria-pressed',String(mine));
-  $('bGo').hidden=!(net.isHost&&L.h>=2&&L.h<L.exp&&all&&!L.go);$('bGo').textContent='Start with '+L.h;
-  $('lbMsg').textContent=L.go?'Starting…':(L.h<L.exp?`Waiting for ${L.exp-L.h} more…`:(all?'':'Everyone presses Ready to start'));
-  if(down||boot){$('bReady').hidden=true;$('bGo').hidden=true;$('lbMsg').textContent=net.downMsg||(boot?'Starting the reactor…':'Reactor offline. Press ▶ to open the room.');}
-  if(net.note&&Date.now()<net.note.until)$('lbMsg').textContent=net.note.t;
+  let rows=[],grid=null,canH=false,canC=false,showH=false,showC=false;
+  if(local){
+    const st=setups[lob.mode],ss=st.seats,n=ss.length,hum=ss.filter(x=>x.k==='h').length,[gr,gc]=gridDims(st);
+    grid={g:st.grid,R:gr,C:gc,ed:true,cols:st.cols,rows:st.rows};
+    rows=ss.map((x,i)=>({k:x.k,col:x.col,name:x.name,lvl:x.lvl,me:lob.mode==='ai'&&i===0,
+      ph:x.k==='c'?'CPU '+cpuNo(ss,i):(lob.mode==='ai'?'You':NAMES[x.col]),
+      edName:x.k==='h',edCol:true,edLvl:true,
+      rm:lob.mode==='ai'?(x.k==='c'&&n>2):(n>2&&!(x.k==='h'&&hum===1))}));
+    showH=lob.mode==='local';canH=n<LIM.seats;showC=true;canC=n<LIM.seats;
+  }else if(L){
+    const me=host?0:net.me;
+    grid={g:L.g,R:L.R,C:L.C,ed:host&&!net.started,cols:setups.online.cols,rows:setups.online.rows};
+    rows=L.seats.map((x,i)=>({k:x.k,col:x.c,name:x.k==='c'?'':x.n,lvl:x.l,me:i===me,
+      ph:x.k==='c'?x.n:(x.n||'Player '+(i+1)),
+      edName:x.k==='h'&&i===me,edCol:(x.k==='h'&&i===me)||(host&&x.k==='c'),edLvl:host&&x.k==='c',rm:host&&x.k==='c',
+      st:x.k==='c'?'':(i===0?'Host':(x.r?'Ready':'Not ready')),rd:x.k==='h'&&i>0&&x.r}));
+    showC=host;canC=host&&!down&&L.seats.filter(x=>x.k==='c').length<LIM.on.bots&&L.seats.length<LIM.on.seats;
+  }
+  drawGrid(grid);drawSeats(rows,local);
+  $('bAddH').hidden=!showH;$('bAddH').disabled=!canH;$('bAddC').hidden=!showC;$('bAddC').disabled=!canC;$('lbAdd').hidden=!showH&&!showC;
+  const go=$('bGo'),rd=$('bReady'),msg=$('lbMsg');
+  if(local){
+    go.hidden=false;go.disabled=false;rd.hidden=true;
+    msg.textContent=`${rows.length} players · ${grid.C}×${grid.R} grid`;
+  }else if(!L){
+    go.hidden=true;rd.hidden=true;msg.textContent=host?'':'Connected. Waiting for the host…';
+  }else if(host){
+    const gs=L.seats.slice(1,L.h),wait=gs.filter(x=>!x.r).length,ok=gs.length>0&&!wait&&!down&&!boot&&!net.started;
+    go.hidden=false;go.disabled=!ok;rd.hidden=true;
+    go.setAttribute('aria-label',ok?'Start the game':'Start: waiting for every player to be ready');
+    msg.textContent=down||boot?(net.downMsg||(boot?'Starting the reactor…':'Reactor offline. Press ▶ to open the room.'))
+      :!gs.length?'Share the code. Waiting for players to join…':wait?`Waiting for ${wait} player${wait>1?'s':''} to get ready`:'Everyone’s ready. Start when you are.';
+  }else{
+    const mine=!!(L.seats[net.me]&&L.seats[net.me].r);
+    go.hidden=true;rd.hidden=false;rd.textContent=mine?'Not ready':'I’m ready';rd.setAttribute('aria-pressed',String(mine));
+    msg.textContent=mine?'Waiting for the host to start…':'Press Ready when you’re set.';
+  }
+  if(!local&&net.note&&Date.now()<net.note.until)msg.textContent=net.note.t; // a short lobby note wins over the status line
+}
+function drawGrid(gd){
+  const el=$('lbRods');
+  const html=gd?`<div class="rod"><button type="button" class="dial" data-k="grid"${gd.ed?'':' disabled'} aria-label="Grid ${gd.C} by ${gd.R}${gd.ed?'. Activate to change.':''}">${gridSvg(gd.R,gd.C)}</button><span class="cap"><span>Grid</span><b>${gd.g==='x'?'Custom ':''}${gd.C}×${gd.R}</b></span></div>`:'';
+  if(el.dataset.h!==html){const f=el.contains(document.activeElement);el.dataset.h=html;el.innerHTML=html;if(f)el.querySelector('.dial')?.focus();}
+  $('lbCustom').hidden=!(gd&&gd.ed&&gd.g==='x');
+  if(gd){$('lbC').textContent=gd.cols;$('lbR').textContent=gd.rows;}
+}
+function drawSeats(rows,local){
+  const ul=$('lbSeats'),f=document.activeElement,keep=ul.contains(f)&&f.closest('li')?{i:f.closest('li').dataset.i,a:f.dataset.a,v:f.value,s:f.selectionStart,e:f.selectionEnd}:null;
+  const items=rows.map((r,i)=>{
+    const cn=NAMES[r.col]||'';
+    const name=r.edName
+      ?`<input type="text" class="nm" data-a="name"${!local&&r.me?' id="lbName"':''} maxlength="10" autocomplete="off" spellcheck="false" placeholder="${esc(r.ph)}" aria-label="Name of player ${i+1}" value="${esc(r.name||'')}">`
+      :`<span class="nm">${esc(r.name||r.ph)}${r.me?' (you)':''}</span>`;
+    return `<li class="seat${r.k==='c'?' cpu':''}${r.me?' me':''}${r.rd?' rd':''}" data-i="${i}" style="--pc:var(--c${r.col})">`+
+      `<button type="button" class="dot p${i}" data-a="col"${r.edCol?'':' disabled'} aria-label="Colour ${cn}${r.edCol?'. Activate to change.':''}"></button>${name}`+
+      (r.k==='c'?`<button type="button" class="lvl" data-a="lvl"${r.edLvl?'':' disabled'} aria-label="CPU level ${r.lvl}${r.edLvl?'. Activate to change.':''}">${r.lvl}</button>`:'')+
+      (r.st?`<span class="st">${r.st}</span>`:'')+
+      (r.rm?`<button type="button" class="rm" data-a="rm" aria-label="Remove ${esc(r.name||r.ph)}">×</button>`:'')+'</li>';
+  });
+  // update in place, row by row: untouched rows (and a name being typed in one) are never rebuilt
+  const kids=[...ul.children];
+  rows.forEach((_,i)=>{
+    const h=items[i];let li=kids[i];
+    if(li&&li.dataset.h===h)return;
+    const t=document.createElement('template');t.innerHTML=h;const nu=t.content.firstElementChild;nu.dataset.h=h;
+    if(li&&keep&&+keep.i===i&&keep.a==='name'&&li.querySelector('[data-a=name]')&&nu.querySelector('[data-a=name]')){ // the row being typed in: patch around the input, keep it
+      const inp=li.querySelector('[data-a=name]');nu.querySelector('[data-a=name]').replaceWith(inp);
+    }
+    if(li)ul.replaceChild(nu,li);else ul.appendChild(nu);
+  });
+  kids.slice(rows.length).forEach(li=>li.remove());
+  if(keep&&!ul.contains(document.activeElement)){ // the focused control was rebuilt or removed: land on its replacement or a neighbour
+    const li=ul.querySelector(`li[data-i="${Math.min(+keep.i,rows.length-1)}"]`);
+    const el=li&&(li.querySelector(`[data-a="${keep.a}"]`)||li.querySelector('[data-a=rm]')||li.querySelector('button,input'));
+    if(el){el.focus();if(keep.a==='name'&&el.dataset.a==='name'){try{el.setSelectionRange(keep.s,keep.e);}catch(e){}}}
+    else $('bLeave').focus();
+  }
 }
 const codeEdited=()=>{const v=sane($('lbCodeV').textContent);return !!v&&v!==net.code;};
 const gridSvg=(R2,C2)=>{const z=Math.max(R2,C2);let l='';for(let c=0;c<=C2;c++)l+=`M${c} 0V${R2}`;for(let r=0;r<=R2;r++)l+=`M0 ${r}H${C2}`;
   return `<svg viewBox="${-(z-C2)/2} ${-(z-R2)/2} ${z} ${z}" aria-hidden="true"><path d="${l}"/></svg>`;};
-function lobbyRods(){ // host: tap to change (resets everyone's Ready); guests see the same dials, read-only
-  const el=$('lbRods'),L=net.lob;
-  let defs;
-  if(net.isHost)defs=lobbyDefs().map(df=>({k:df.k,label:df.label,show:shown(df,df.get()),inner:df.k==='grid'?gridSvg(...dims()):orbsHtml(df.orbs(df.get()),df.hot&&df.hot(df.get()))}));
-  else if(L){
-    defs=[{k:'fr',label:'Friends',show:String(L.exp-1),inner:orbsHtml(range(1,L.exp-1))},{k:'ai',label:'CPU',show:String(L.ai),inner:orbsHtml(range(L.exp,L.exp+L.ai-1))}];
-    if(L.ai>0&&L.lvl){const lv=['easy','medium','hard'].indexOf(L.lvl);defs.push({k:'level',label:'CPU level',show:L.lvl,inner:orbsHtml(Array(lv+1).fill(1),L.lvl==='hard')});}
-    defs.push({k:'grid',label:'Grid',show:`${L.C}×${L.R}`,inner:gridSvg(L.R,L.C)});
+function seatAct(i,a){
+  if(isLocalLobby()){
+    const st=setups[lob.mode],x=st.seats[i];if(!x)return;
+    if(a==='col')x.col=nextCol(x.col,st.seats.filter(y=>y!==x).map(y=>y.col),LIM.pal);
+    else if(a==='lvl')x.lvl=LEVELS[(LEVELS.indexOf(x.lvl)+1)%3];
+    else if(a==='rm')st.seats.splice(i,1);
+    Snd.tick();buzz(1);saveSetups();autoGridNow();renderLobby();return;
   }
-  else defs=[];
-  const ed=net.isHost&&!net.started;
-  $('lbCustom').hidden=!(ed&&cfg.grid==='x');$('lbC').textContent=cfg.cols;$('lbR').textContent=cfg.rows;
-  const html=defs.map(d=>`<div class="rod"><button type="button" class="dial" data-k="${d.k}"${ed?'':' disabled'} aria-label="${d.label}: ${d.show}${ed?'. Activate to change.':''}">${d.inner}</button><span class="cap"><span>${d.label}</span><b>${d.show}</b></span></div>`).join('');
-  if(el.dataset.h!==html){const f=el.contains(document.activeElement)?document.activeElement.dataset.k:null;el.dataset.h=html;el.innerHTML=html;if(f)el.querySelector(`[data-k="${f}"]`)?.focus();}
+  const L=net.lob;if(!L||net.started)return;
+  if(!net.isHost){if(a==='col'&&i===net.me){Snd.tick();buzz(1);send({t:'col'});}return;}
+  const st=setups.online;
+  if(i===0&&a==='col'){st.col=nextCol(st.col,usedCols(0),LIM.on.pal);saveSetups();lobbyBroadcast();}
+  else if(i>=L.h){
+    const cp=st.cpus[i-L.h];if(!cp)return;
+    if(a==='col'){cp.col=nextCol(cp.col,usedCols(i),LIM.on.pal);saveSetups();lobbyBroadcast();}
+    else if(a==='lvl'){cp.lvl=LEVELS[(LEVELS.indexOf(cp.lvl)+1)%3];roomChanged();}
+    else if(a==='rm'){st.cpus.splice(i-L.h,1);roomChanged();}
+  }else return;
+  Snd.tick();buzz(1);
 }
-function lobbyStep(k,dir){
-  if(!net.isHost||net.started)return;
-  const df=lobbyDefs().find(d=>d.k===k);if(!df)return;
-  const i=df.vals.indexOf(df.get());let j=i+dir;
-  if(j>=df.vals.length)j=0;if(j<0||j===i){Snd.bad();nudge($('lbRods').querySelector(`[data-k="${k}"]`));return;}
-  df.set(df.vals[j]);roomChanged();
-}
-function roomChanged(){
-  net.exp=1+cfg.fr;net.aiN=cfg.ai;[net.R,net.C]=dims();
-  net.hostReady=false;net.conns.forEach(c=>{c.ready=false;}); // the room changed: everyone confirms again
-  Snd.tick();Snd.place(3,2);buzz(1);lobbyBroadcast();
-}
-$('lbCustom').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-k]');if(!b||!net.isHost||net.started||cfg.grid!=='x')return;
-  const k=b.dataset.k,lim=k==='cols'?[4,10]:[5,14],v=Math.min(lim[1],Math.max(lim[0],cfg[k]+ +b.dataset.d));
-  if(v===cfg[k]){Snd.bad();nudge(b);return;}
-  cfg[k]=v;roomChanged();
-});
-$('lbRods').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)lobbyStep(b.dataset.k,1);});
-$('lbRods').addEventListener('keydown',e=>{const b=e.target.closest('[data-k]');const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!b||!d||b.disabled)return;e.preventDefault();
-  const df=lobbyDefs().find(x=>x.k===b.dataset.k),i=df.vals.indexOf(df.get());if(df.vals[i+d]!==undefined)lobbyStep(b.dataset.k,d);});
-$('lbName').addEventListener('input',e=>{
-  settings.name=clean(e.target.value);saveSettings();$('pname').value=settings.name;
+function seatName(i,v){
+  if(isLocalLobby()){const x=setups[lob.mode].seats[i];if(x){x.name=clean(v);saveSetups();}return;}
+  settings.name=clean(v);saveSettings();$('pname').value=settings.name;
   if(net.isHost){net.names[0]=myName();lobbyBroadcast();}
   else if(net.conn&&net.conn.open)try{net.conn.send({t:'name',name:myName()});}catch(_){}
+}
+function roomChanged(){ // grid or CPUs changed: guests confirm again
+  net.conns.forEach(c=>{c.ready=false;});saveSetups();lobbyBroadcast();
+}
+function gridStep(dir){
+  const on=lob.mode==='online';if(on&&(!net.isHost||net.started))return;
+  const st=setups[lob.mode];if(!st)return;
+  const v=['s','m','l','x'];st.grid=v[(v.indexOf(st.grid)+(dir||1)+4)%4];lob.manual=true;
+  Snd.tick();Snd.place(3,2);buzz(1);
+  if(on)roomChanged();else{saveSetups();renderLobby();}
+}
+function addSeat(k){
+  if(isLocalLobby()){
+    const st=setups[lob.mode];if(st.seats.length>=LIM.seats||(k==='h'&&lob.mode!=='local'))return;
+    const last=[...st.seats].reverse().find(x=>x.k==='c');
+    st.seats.push({k,col:freeCol(st.seats.map(x=>x.col),LIM.pal),name:'',lvl:last?last.lvl:'medium'});
+    Snd.tick();Snd.place(3,st.seats.length-1);buzz(1);saveSetups();autoGridNow();renderLobby();return;
+  }
+  if(!net.isHost||net.started||k!=='c'||net.down)return;
+  const st=setups.online;if(st.cpus.length>=LIM.on.bots||lobCount()>=LIM.on.seats)return;
+  const last=st.cpus[st.cpus.length-1];
+  st.cpus.push({k:'c',col:freeCol(usedCols(-1),LIM.on.pal),name:'',lvl:last?last.lvl:'medium'});
+  Snd.tick();buzz(1);roomChanged();
+}
+$('lbSeats').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)seatAct(+b.closest('li').dataset.i,b.dataset.a);});
+$('lbSeats').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.a==='name')seatName(+t.closest('li').dataset.i,t.value);});
+$('bAddH').onclick=()=>addSeat('h');$('bAddC').onclick=()=>addSeat('c');
+$('lbRods').addEventListener('click',e=>{const b=e.target.closest('[data-k=grid]');if(b&&!b.disabled)gridStep(1);});
+$('lbRods').addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];const b=e.target.closest('[data-k=grid]');if(!b||!d||b.disabled)return;e.preventDefault();gridStep(d);});
+$('lbCustom').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]');if(!b)return;
+  const on=lob.mode==='online';if(on&&(!net.isHost||net.started))return;
+  const st=setups[lob.mode];if(!st||st.grid!=='x')return;
+  const k=b.dataset.k,lim=k==='cols'?[4,10]:[5,14],v=Math.min(lim[1],Math.max(lim[0],st[k]+ +b.dataset.d));
+  if(v===st[k]){Snd.bad();nudge(b);return;}
+  st[k]=v;lob.manual=true;Snd.tick();
+  if(on)roomChanged();else{saveSetups();renderLobby();}
 });
 { // the editable room code: letters and digits only, at most 10; Enter restarts the room with it
   const cv=$('lbCodeV');
@@ -1150,42 +1329,38 @@ function enterLobby(){ // back to a clean waiting room: fresh empty board behind
 }
 
 /* ---- host ---- */
-function lobbyBroadcast(){
-  checkStart();
+function lobbyBroadcast(){ // the host's room, as everyone sees it
+  const st=setups.online;autoGridNow();[net.R,net.C]=gridDims(st);
   const h=1+net.conns.length;
-  net.lob={names:net.names.slice(0,h),ready:[!!net.hostReady,...net.conns.map(c=>!!c.ready)],h,exp:net.exp,ai:net.aiN,lvl:cfg.level,R:net.R,C:net.C,go:!!net.startTimer};
+  const seats=[{n:net.names[0]||myName(),c:st.col,k:'h',r:true},...net.conns.map(c=>({n:c.name||'',c:c.col,k:'h',r:!!c.ready})),
+    ...st.cpus.map((x,k)=>({n:'CPU '+(k+1),c:x.col,k:'c',l:x.lvl}))];
+  net.lob={seats,h,R:net.R,C:net.C,g:st.grid};
   send(Object.assign({t:'lobby'},net.lob));renderLobby();
-}
-function checkStart(){
-  if(!net.isHost||net.started)return;
-  const ok=net.conns.length+1===net.exp&&net.hostReady&&net.conns.every(c=>c.ready);
-  if(ok&&!net.startTimer)net.startTimer=setTimeout(()=>{net.startTimer=0;startOnline();},1200);
-  else if(!ok&&net.startTimer){clearTimeout(net.startTimer);net.startTimer=0;}
 }
 function renumber(){
   net.names=[myName(),...net.conns.map(c=>c.name||'')];
   net.conns.forEach((c,i)=>{c.pi=i+1;try{c.send({t:'hello',me:c.pi,token:c.token,names:net.names});}catch(e){}});
 }
-function startOnline(){
-  if(net.started||!net.conns.length)return;
-  clearTimeout(net.startTimer);net.startTimer=0;
-  const h=net.conns.length+1,ai=Math.max(0,Math.min(net.aiN,4-h));
+function startOnline(){ // only the host's Start button gets here, once every guest is ready
+  if(net.started||!net.conns.length||!net.conns.every(c=>c.ready)||net.down||net.boot)return;
+  const st=setups.online,h=net.conns.length+1,ai=Math.min(st.cpus.length,LIM.on.seats-h);
   net.started=true;net.on=true;net.me=0;net.n=h+ai;net.first=(net.round++)%net.n;
   renumber();
-  net.ai=new Set();for(let k=0;k<ai;k++){net.ai.add(h+k);net.names.push('CPU '+(k+1));}
-  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first});
-  newGame();
+  net.ai=new Set();net.lvls={};net.cols=[st.col,...net.conns.map(c=>c.col)];
+  for(let k=0;k<ai;k++){net.ai.add(h+k);net.lvls[h+k]=st.cpus[k].lvl;net.names.push('CPU '+(k+1));net.cols.push(st.cpus[k].col);}
+  [net.R,net.C]=gridDims(st);
+  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first,cols:net.cols});
+  Snd.boom();newGame();
 }
 function backToLobby(){
   if(!net.isHost||!net.peer)return;
-  clearTimeout(net.startTimer);net.startTimer=0;
   net.conns=net.conns.filter(c=>{clearTimeout(c.timer);return c.open;}); // drop seats whose connection is gone, with their timers
-  net.away=null;net.hostReady=false;net.conns.forEach(c=>{c.ready=false;});
+  net.away=null;net.conns.forEach(c=>{c.ready=false;});
   renumber();enterLobby();lobbyBroadcast();
 }
 function sendState(cn){
   if(busy){if(!net.stateQ.includes(cn))net.stateQ.push(cn);return;} // never snapshot in the middle of a chain
-  try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,me:cn.pi});}catch(e){}
+  try{cn.send({t:'state',s:Engine.pack(S),gone:[...net.gone],names:net.names,n:net.n,R:net.R,C:net.C,cols:net.cols,me:cn.pi});}catch(e){}
 }
 function alive(cn){ // any message proves the guest is there; a guest we had marked away through missed heartbeats is back
   cn.hbT=0;
@@ -1200,6 +1375,7 @@ function hostData(cn,m){
       if(!net.started)lobbyBroadcast();else send({t:'names',names:net.names});
       break;
     case 'ready':if(!net.started){cn.ready=!!m.v;lobbyBroadcast();}break;
+    case 'col':if(!net.started){cn.col=nextCol(cn.col,usedCols(cn.pi),LIM.on.pal);lobbyBroadcast();}break; // colours are unique: step to the next free one
     case 'move':
       if(net.on&&validIdx(m.i)&&Number.isInteger(m.q)){net.pending.push({t:'move',i:m.i,p:cn.pi,q:m.q});drain();}
       break;
@@ -1239,7 +1415,7 @@ function hostRejoin(c,m){
   const idx=net.conns.findIndex(x=>x.pi===m.pi&&x.token===m.token);
   if(idx<0){try{c.send({t:'deny'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},300);return;}
   const old=net.conns[idx];clearTimeout(old.timer);
-  c.pi=old.pi;c.token=old.token;c.name=old.name;net.conns[idx]=c;
+  c.pi=old.pi;c.token=old.token;c.name=old.name;c.col=old.col;net.conns[idx]=c;
   try{old.close();}catch(e){}
   net.away=null;showStatus();
   let k=0;const go=()=>{ // the channel may not be flagged open yet when the first message lands
@@ -1249,8 +1425,9 @@ function hostRejoin(c,m){
   };go();
 }
 function hostSeat(code){ // the host's side of the lobby, with or without a running room
-  [net.R,net.C]=dims();
-  Object.assign(net,{isHost:true,me:0,code,names:[myName()],exp:1+cfg.fr,aiN:cfg.ai,hostReady:false});
+  lob.mode='online';
+  const st=setups.online;fixOnlineCols(st);saveSetups();[net.R,net.C]=gridDims(st);
+  Object.assign(net,{isHost:true,me:0,code,names:[myName()]});
 }
 function hostDown(msg){ // stop the room but stay in the lobby, ready to start it again
   const code=net.code,draft=net.codeDraft;
@@ -1273,8 +1450,8 @@ async function host(o={}){
   p.on('connection',c=>{
     c.on('open',()=>{
       if(net.started){setTimeout(()=>{if(!net.conns.includes(c)){try{c.close();}catch(e){}}},5000);return;}
-      if(net.conns.length>=net.exp-1){try{c.send({t:'full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},300);return;}
-      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';c.ready=false;
+      if(net.conns.length>=LIM.on.people-1||lobCount()>=LIM.on.seats){try{c.send({t:'full'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},300);return;}
+      c.token=Math.random().toString(36).slice(2,10);c.name=c.name||'';c.ready=false;c.col=freeCol(usedCols(-1),LIM.on.pal);
       net.conns.push(c);renumber();lobbyBroadcast();
     });
     c.on('data',m=>{
@@ -1318,14 +1495,16 @@ function guestData(c,m){
       showLobby();renderLobby();break;
     case 'lobby':{
       const R2=clampi(m.R,5,14),C2=clampi(m.C,4,10);
-      if(net.started||net.on){net.R=R2;net.C=C2;net.lob=net.lob||{h:2};enterLobby();}
-      net.R=R2;net.C=C2;
-      net.lob={names:cleanNames(m.names),ready:(Array.isArray(m.ready)?m.ready:[]).slice(0,4).map(Boolean),h:clampi(m.h,0,4),exp:clampi(m.exp,2,4),ai:clampi(m.ai,0,2),lvl:['easy','medium','hard'].includes(m.lvl)?m.lvl:'',R:R2,C:C2,go:!!m.go};
+      if(net.started||net.on){net.R=R2;net.C=C2;net.lob=net.lob||{seats:[],h:2};enterLobby();}
+      net.R=R2;net.C=C2;lob.mode='online';
+      const seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,LIM.on.seats).map(x=>({n:clean(x&&x.n),c:clampi(x&&x.c,0,LIM.on.pal-1),k:x&&x.k==='c'?'c':'h',l:LEVELS.includes(x&&x.l)?x.l:'medium',r:!!(x&&x.r)}));
+      net.lob={seats,h:clampi(m.h,1,LIM.on.people),R:R2,C:C2,g:['s','m','l','x'].includes(m.g)?m.g:'m'};
       showLobby();renderLobby();break;}
     case 'full':hostLeft('Room is full');break;
     case 'names':net.names=cleanNames(m.names);if(net.on)draw();break;
     case 'start':
-      net.n=clampi(m.n,2,4);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,3);
+      net.n=clampi(m.n,2,LIM.on.seats);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,LIM.on.seats-1);
+      net.cols=Array.isArray(m.cols)?cleanCols(m.cols,net.n):[...Array(net.n).keys()];
       net.names=cleanNames(m.names);net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
     case 'state':rtries=0;rsince=0;net.reconn=false;net.started=true;net.on=true;$('bAgain').style.display='';loadState(m);break;
     case 'deny':hostLeft('Could not rejoin');break;
@@ -1393,7 +1572,7 @@ async function attempt(){
 async function join(code){
   code=sane(code);
   if(code.length<3){netMsg('Enter the room code.');return;}
-  netReset();
+  netReset();lob.mode='online';
   if(typeof Peer==='undefined'){netMsg('Could not load the networking library.');return;}
   netMsg('Connecting…');
   const gen=netGen,opts=await iceOpts();if(gen!==netGen)return;
@@ -1412,11 +1591,11 @@ function seg(id,get,set){
 }
 function menuSync(){
   const m=cfg.mode,on=m==='friends'&&cfg.where==='online',host=on&&cfg.role==='host',join=on&&cfg.role==='join';
-  const ready=(m==='ai'&&cfg.lvl)||(m==='friends'&&cfg.where==='local')||host;
+  const ready=m==='ai'||(m==='friends'&&cfg.where==='local')||host;
   const sh=(id,v)=>{$(id).hidden=!v;};
-  sh('rowLvl',m==='ai');sh('rowWhere',m==='friends');sh('rowRole',on);sh('rowName',on);sh('rowJoin',join);
-  sh('rowN',ready&&!host);sh('rowFr',host);sh('rowAi',host);sh('rowLvl2',host&&cfg.ai>0);sh('rowCode',host);sh('rowGrid',ready);sh('bStart',ready);
-  $('bStart').textContent=host?'Create room':'Play';
+  sh('rowLvl',false);sh('rowWhere',m==='friends');sh('rowRole',on);sh('rowName',on);sh('rowJoin',join);
+  sh('rowN',false);sh('rowFr',false);sh('rowAi',false);sh('rowLvl2',false);sh('rowCode',host);sh('rowGrid',false);sh('bStart',ready); // counts, CPUs and grid are set in the lobby
+  $('bStart').textContent=host?'Create room':'Set up game';
   $('lN').textContent=m==='ai'?'Players · you + AI':'Players';
   [...$('sF').children].forEach(b=>{b.hidden=+b.dataset.v>3-cfg.ai;});
   [...$('sA').children].forEach(b=>{b.hidden=+b.dataset.v>3-cfg.fr;});
@@ -1478,7 +1657,7 @@ $('bLog').onclick=()=>{
 $('bLogDone').onclick=()=>close('log');
 $('bStart').onclick=()=>{
   if(cfg.mode==='friends'&&cfg.where==='online'&&cfg.role==='host'){host();return;}
-  netReset();netMsg('');cfg.cpu=cfg.mode==='ai'?1:0;newGame();
+  netMsg('');openSetup(cfg.mode==='ai'?'ai':'local');
 };
 $('room').onclick=()=>{try{navigator.clipboard.writeText(location.href);$('room').textContent='Link copied';setTimeout(draw,1200);}catch(e){}};
 $('ccode').oninput=e=>{e.target.value=sane(e.target.value);};
@@ -1494,14 +1673,14 @@ $('bRestart').onclick=()=>{
 };
 $('bAgain').onclick=again;
 $('bReady').onclick=()=>{
-  if(net.isHost){net.hostReady=!net.hostReady;lobbyBroadcast();}
-  else if(net.lob)send({t:'ready',v:!net.lob.ready[net.me]});
+  if(net.isHost||!net.lob)return;
+  const me=net.lob.seats[net.me];send({t:'ready',v:!(me&&me.r)});Snd.tick();buzz(1);
 };
-$('bGo').onclick=startOnline;
+$('bGo').onclick=()=>{if($('bGo').disabled)return;if(isLocalLobby())startLocal();else startOnline();};
 $('bCopy').onclick=()=>{try{navigator.clipboard.writeText(location.origin+location.pathname+'#'+net.code);$('bCopy').textContent='Copied';setTimeout(()=>{$('bCopy').textContent='Copy invite link';},1500);}catch(e){}};
 $('bUndo').onclick=undo;$('bHint').onclick=hint;
 const toMenu=()=>{
-  netReset();session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
+  netReset();lob.mode=null;applyCols(null);session++;aiTok++;clearTimeout(cpuTimer);Snd.setTension(0);
   ['win','set','log','lobby','ask'].forEach(close);$('bAgain').style.display='';open('menu');netMsg('');menuSync();
 };
 $('bMenu').onclick=()=>{
@@ -1528,24 +1707,7 @@ function orbsHtml(ps,hot){
     `<span class="o p${ps[k]}" style="--pc:var(--p${ps[k]});left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
 }
 const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r;};
-function dialDefs(){
-  const m=atomMode(),d=[];
-  const level={k:'level',label:'CPU level',vals:['easy','medium','hard'],get:()=>cfg.level,set:v=>{cfg.level=v;cfg.lvl=true;},
-    orbs:v=>Array(['easy','medium','hard'].indexOf(v)+1).fill(1),hot:v=>v==='hard'};
-  const grid={k:'grid',label:'Grid',vals:['s','m','l','x'],get:()=>cfg.grid,set:v=>{cfg.grid=v;},show:v=>v==='x'?`${cfg.cols}×${cfg.rows}`:PRESETS[v][1]+'×'+PRESETS[v][0]};
-  if(m==='ai'||m==='local')d.push({k:'n',label:'Players',vals:[2,3,4],get:()=>cfg.n,set:v=>{cfg.n=v;},orbs:v=>range(0,v-1),hot:v=>v===4});
-  if(m==='ai')d.push(level);
-  if(m==='ai'||m==='local')d.push(grid);
-  return d;
-}
-function lobbyDefs(){ // the host's room options, edited in the lobby
-  const min=Math.max(1,net.conns.length);
-  const d=[{k:'fr',label:'Friends',vals:range(min,Math.max(min,3-cfg.ai)),get:()=>cfg.fr,set:v=>{cfg.fr=v;cfg.ai=Math.min(cfg.ai,3-cfg.fr);},orbs:v=>range(1,v)},
-    {k:'ai',label:'CPU',vals:range(0,3-cfg.fr),get:()=>cfg.ai,set:v=>{cfg.ai=v;},orbs:v=>range(cfg.fr+1,cfg.fr+v)}];
-  if(cfg.ai>0)d.push({k:'level',label:'CPU level',vals:['easy','medium','hard'],get:()=>cfg.level,set:v=>{cfg.level=v;},orbs:v=>Array(['easy','medium','hard'].indexOf(v)+1).fill(1),hot:v=>v==='hard'});
-  d.push({k:'grid',label:'Grid',vals:['s','m','l','x'],get:()=>cfg.grid,set:v=>{cfg.grid=v;},show:v=>v==='x'?`${cfg.cols}×${cfg.rows}`:PRESETS[v][1]+'×'+PRESETS[v][0]});
-  return d;
-}
+function dialDefs(){return [];} // options live in each mode's lobby now
 function dialInner(df,v){
   if(df.k==='grid'){
     const [R2,C2]=v==='x'?[cfg.rows,cfg.cols]:PRESETS[v],z=Math.max(R2,C2);let l='';
@@ -1642,6 +1804,11 @@ function nudge(el){if(!el)return;el.classList.remove('nudge');void el.offsetWidt
 $('reactor').addEventListener('click',e=>{
   const b=e.target.closest('.atom.mode');if(!b||going)return;
   const m=b.dataset.m;
+  if(m!=='online'){
+    cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');menuSync();
+    Snd.tick();Snd.place(3,MODE_PC[m]);buzz(1);sparks(b,[MODE_PC[m]],7,60);
+    going=true;setTimeout(()=>{going=false;openSetup(m);},reduced()?0:260);return;
+  }
   if(atomMode()===m){cfg.mode=null;cfg.where=null;cfg.role=null;netMsg('');Snd.tick();menuSync();return;} // fold back
   if(m==='ai'){cfg.mode='ai';cfg.lvl=true;}else{cfg.mode='friends';cfg.where=m==='local'?'local':'online';}
   if(m!=='online')cfg.role=null;
@@ -1684,7 +1851,7 @@ function coreGo(){
   if(going)return;going=true;
   const m=atomMode(),joining=m==='online'&&cfg.role==='join',code=$('code').value;
   $('atomm').inert=true;$('tClassic').disabled=true;Snd.boom();buzz(9);
-  sparks($('core'),m==='ai'?[0,1]:m==='online'?[0,2,1]:range(0,cfg.n-1),16,Math.min(innerWidth,innerHeight)*.55);
+  sparks($('core'),m==='online'?[0,2,1]:[0,1,3],16,Math.min(innerWidth,innerHeight)*.55);
   if(!reduced()){$('menu').classList.remove('flash');void $('menu').offsetWidth;$('menu').classList.add('flash');}
   Bg.burst();
   setTimeout(()=>{going=false;$('atomm').inert=false;$('tClassic').disabled=false;$('menu').classList.remove('flash');
@@ -1721,7 +1888,7 @@ const Bg=(()=>{
     for(let i=0;i<N;i++){const r=Math.floor(i/CC),c=i%CC,a=[];if(r>0)a.push(i-CC);if(r<RR-1)a.push(i+CC);if(c>0)a.push(i-1);if(c<CC-1)a.push(i+1);NB[i]=a;sumCap+=a.length;}
     for(let k=0;k<N*.4;k++){const i=rnd(N);if(cnt[i]<NB[i].length-1){cnt[i]++;if(own[i]<0)own[i]=rnd(4);}}
   }
-  function colors(){const s=getComputedStyle(document.documentElement);pal=[0,1,2,3].map(p=>s.getPropertyValue('--p'+p).trim());line=s.getPropertyValue('--line').trim();}
+  function colors(){const s=getComputedStyle(document.documentElement);pal=[0,1,2,3].map(p=>s.getPropertyValue('--c'+p).trim());line=s.getPropertyValue('--line').trim();}
   function blow(i,p){cnt[i]-=NB[i].length;if(!cnt[i])own[i]=-1;for(const j of NB[i])parts.push({a:i,b:j,t:0,p});}
   function step(dt){
     acc+=dt;
@@ -1783,7 +1950,7 @@ const Bg=(()=>{
   const sync=()=>{app.inert=ovs.some(o=>!o.classList.contains('hide'));};
   const mo=new MutationObserver(sync);ovs.forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['class']}));sync();
 }
-[R,C]=dims();NP=cfg.n;S=Engine.create(R,C,NP);buildBoard();buildChips();draw();
+[R,C]=dims();NP=G.seats.length;S=Engine.create(R,C,NP);buildBoard();buildChips();draw();
 applySettings();applyMenuFace(false);menuSync();
 {
   const hm=/^#([A-Za-z0-9]{3,10})$/.exec(location.hash);
@@ -1798,7 +1965,7 @@ applySettings();applyMenuFace(false);menuSync();
   }
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
-window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg};
+window.CR={get S(){return S;},net,cfg,settings,play,newGame,Engine,get busy(){return busy;},Bg,setups,lob,get G(){return G;},get R(){return R;},get C(){return C;}};
 })();
 </script>
 </body>

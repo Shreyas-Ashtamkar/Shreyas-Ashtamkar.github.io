@@ -868,7 +868,7 @@ function showStatus(){
   }
 }
 let glowSvg=null,glowLay=null,glowEls=[];
-const GLOW_R=[100,48,26],GLOW_PEAK=[.4,.38,.36],GLOW_FALL=[0,.2,.4,.6,.8,1].map(t=>1-t*t*(3-2*t)); // radius and centre opacity per stage (1, 2, 3 steps from bursting); opacity eases from the centre down to nothing at the rim, like a field falling off
+const GLOW_R=[125,48,26],GLOW_PEAK=[.4,.38,.36],GLOW_FALL=[0,.2,.4,.6,.8,1].map(t=>1-t*t*(3-2*t)); // radius and centre opacity per stage (1, 2, 3 steps from bursting); opacity eases from the centre down to nothing at the rim, like a field falling off
 function initGlow(){ // board-wide layer under the orbs: one round gradient disc per glowing atom
   const NS='http://www.w3.org/2000/svg',b=$('board');glowEls=[];
   glowSvg=document.createElementNS(NS,'svg');glowSvg.id='glow';glowSvg.setAttribute('aria-hidden','true');

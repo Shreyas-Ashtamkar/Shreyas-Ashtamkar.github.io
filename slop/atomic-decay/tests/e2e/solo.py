@@ -1,3 +1,6 @@
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,tempfile
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -7,27 +10,15 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
     pg.route('**/peerjs*',lambda r:r.abort())
-    pg.add_init_script("if(!localStorage.getItem('ad-settings'))localStorage.setItem('ad-settings',JSON.stringify({menu:'classic'}))")  # this file covers the classic menu; atom.py covers the default one
     pg.goto(B,wait_until='load'); pg.wait_for_timeout(300)
-    # menu defaults
-    print('menu visible',pg.locator('#menu').is_visible(),'level row',pg.locator('#rowLvl').is_visible())
-    pg.screenshot(path=os.path.join(tempfile.gettempdir(),'v2-menu.png'))
+    print('menu visible',pg.locator('#menu').is_visible())
     vis=lambda i:pg.locator(i).is_visible()
     bad=[]
     def ok(c,m):
         print(('OK  ' if c else 'FAIL ')+m)
         if not c: bad.append(m)
-    ok([vis(i) for i in ['#sMode','#rowLvl','#rowWhere','#rowN','#bStart']]==[True,False,False,False,False],'classic: only the mode row at first')
-    ok('last colour left wins' in pg.inner_text('#mClassic .rules').lower(),'classic menu: one-line rules')
-    pg.click('#sMode button[data-v="ai"]')
-    ok(vis('#bStart') and not vis('#rowLvl') and not vis('#rowN') and not vis('#rowGrid'),'classic ai: no level/players/grid rows, straight to setup')
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]')
-    ok(vis('#rowRole') and not vis('#bStart'),'classic online: host/join first')
-    pg.click('#sRole button[data-v="host"]')
-    ok(not any(vis(i) for i in ['#rowFr','#rowAi','#rowLvl2','#rowGrid']) and vis('#rowCode') and pg.inner_text('#bStart')=='CREATE ROOM'.title() or pg.inner_text('#bStart').lower()=='create room','classic host: only the optional code, options live in the lobby')
-    pg.click('#sRole button[data-v="join"]');ok(vis('#rowJoin'),'classic join: code row')
-    # VS CPU setup lobby
-    pg.click('#sMode button[data-v="ai"]');pg.click('#bStart');pg.wait_for_selector('#lobby',state='visible')
+    # VS CPU setup lobby (the menu's Play starts straight away; the lobby is still there underneath)
+    pg.evaluate("CR.openSetup('ai')");pg.wait_for_selector('#lobby',state='visible')
     ok(pg.inner_text('#lbTitle').lower()=='you vs bots' and pg.locator('#lbSeats li').count()==2,'VS CPU lobby: you + 1 CPU')
     ok(not vis('#bAddH') and vis('#bAddC') and not vis('#lbCode') and not vis('#bCopy') and not vis('#bReady'),'VS CPU lobby: only + CPU, no room bits')
     ok(pg.evaluate("CR.setups.ai.grid")=='s','2 players -> small grid by default')
@@ -105,7 +96,7 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(tempfile.gettempdir(),'v2-settings.png')); pg.click('#bSetDone')
     pg.reload(wait_until='load'); pg.wait_for_timeout(300)
     print('persisted look',pg.evaluate("document.documentElement.dataset.look"),'shapes',pg.evaluate("document.documentElement.classList.contains('shapes')"),'speed',pg.evaluate("CR.settings.speed"))
-    pg.click('#sMode button[data-v="friends"]'); pg.click('#sWhere button[data-v="local"]'); pg.click('#bStart'); pg.wait_for_selector('#lobby',state='visible')
+    nav.pass_n_play(pg)
     ok(pg.inner_text('#lbTitle').lower()=='pass n play' and vis('#bAddH') and vis('#bAddC'),'Pass n Play lobby: + Player and + CPU')
     nm=lambda i:pg.input_value(f'#lbSeats li:nth-child({i}) input.nm')
     ok(all(nm(i) for i in (1,2)),'friends get names straight away')
@@ -116,7 +107,7 @@ with sync_playwright() as p:
     while pg.evaluate("CR.setups.local.seats[0].col")!=c0: pg.click('#lbSeats li:nth-child(1) [data-a=col]')
     ok(nm(1)=='Shreyas','back to the old colour: the name comes back with it')
     pg.reload(wait_until='load');pg.wait_for_timeout(300)
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="local"]');pg.click('#bStart');pg.wait_for_selector('#lobby',state='visible')
+    nav.pass_n_play(pg)
     ok(pg.locator('#lbSeats li').count()==3 and nm(1)=='Shreyas','the roster and the colour-to-name mapping survive a reload')
     # a name being typed survives the list changing underneath it (rows update in place)
     pg.click('#lbSeats li:nth-child(2) input.nm');pg.evaluate("document.querySelector('#lbSeats li:nth-child(2) input.nm').__mark=1");pg.keyboard.press('End');pg.keyboard.type('xy')

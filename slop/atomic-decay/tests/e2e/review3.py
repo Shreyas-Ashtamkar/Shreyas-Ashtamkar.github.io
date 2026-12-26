@@ -1,4 +1,7 @@
 """Third review: signalling loss mid-game, relay lifecycle, room-code keyboard, Escape cleanup, invite scoping, heat setting online, honest copy."""
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,json,sys,random
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -10,13 +13,12 @@ def ok(l,c):
 def mk(ctx,name,speed=0.6):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:%s,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=2500;"%(speed,json.dumps(name)))
+    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:%s,haptics:false,name:%s}));window.CR_AWAY_MS=2500;"%(speed,json.dumps(name)))
     pg.goto(B,wait_until='load');return pg
 def host(pg,fr):
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="host"]')
-    pg.click('#bStart');pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
+    nav.host(pg);pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
 def join(pg,code):
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="join"]');pg.fill('#code',code);pg.click('#bJoin');pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
+    nav.join(pg,code);pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
 def start(pgs):
     pgs[0].wait_for_timeout(500)
     for pg in pgs[1:]: pg.click('#bReady')   # guests ready up, then the host starts
@@ -52,7 +54,7 @@ with sync_playwright() as p:
     A.click('#room');A.wait_for_timeout(300)
     ok('in-game room button copies the invite',A.evaluate("navigator.clipboard.readText()").endswith('#'+code)and 'copied' in A.inner_text('#room').lower())
     # ---- P1/P3: the open room keeps its relay; Forget clears every stored password ----
-    H=ctx.new_page();H.errs=[];H.on('pageerror',lambda e:H.errs.append(str(e)));H.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,haptics:false,name:'Hal',menu:'classic',relayUrl:'old.test',relayUser:'hal',relayPass:'pw1'}))")
+    H=ctx.new_page();H.errs=[];H.on('pageerror',lambda e:H.errs.append(str(e)));H.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,haptics:false,name:'Hal',relayUrl:'old.test',relayUser:'hal',relayPass:'pw1'}))")
     H.goto(B,wait_until='load');hc=host(H,1);H.wait_for_function('!!CR.net.peer&&!CR.net.boot',timeout=6000)
     H.evaluate("CR.openSettings()");H.fill('#tRelayUrl','new.test');H.wait_for_timeout(100)
     ok('editing the relay while hosting: told it applies on reopen','reopen' in H.inner_text('#toast').lower())
@@ -103,7 +105,7 @@ with sync_playwright() as p:
     H.click('#bAskYes')
     # ---- P6/P14: an invite's relay applies only to the room it names (with the password saved, so nothing is skipped) ----
     I=ctx.new_page();I.errs=[];I.on('pageerror',lambda e:I.errs.append(str(e)))
-    I.add_init_script("if(location.protocol.startsWith('http')&&!sessionStorage.i){sessionStorage.i=1;localStorage.setItem('ad-settings',JSON.stringify({sound:false,haptics:false,name:'Ivy',menu:'classic'}));localStorage.setItem('ad-relaypw',JSON.stringify({'turn:r.test|u':'pw'}))}")
+    I.add_init_script("if(location.protocol.startsWith('http')&&!sessionStorage.i){sessionStorage.i=1;localStorage.setItem('ad-settings',JSON.stringify({sound:false,haptics:false,name:'Ivy'}));localStorage.setItem('ad-relaypw',JSON.stringify({'turn:r.test|u':'pw'}))}")
     I.goto(B+'?relay=r.test&user=u#ROOMA',wait_until='load');I.wait_for_timeout(400)
     I.evaluate("document.getElementById('code').value='ROOMB';document.getElementById('bJoin').click()");I.wait_for_timeout(600)
     ok('other room: no relay popup, no relay in ICE',not I.locator('#relayAsk').is_visible() and not any('r.test' in str(s.get('urls')) for s in ice(I)))

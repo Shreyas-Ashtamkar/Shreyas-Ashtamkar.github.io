@@ -1,4 +1,7 @@
 """Regression tests for the review findings: stale intents, fast 'Back to lobby', restart during reconnect grace."""
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,json,sys,random
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -10,13 +13,12 @@ def ok(l,c):
 def mk(ctx,name,speed=0.6):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:%s,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=2500;"%(speed,json.dumps(name)))
+    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:%s,haptics:false,name:%s}));window.CR_AWAY_MS=2500;"%(speed,json.dumps(name)))
     pg.goto(B,wait_until='load');return pg
 def host(pg,fr):
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="host"]')
-    pg.click('#bStart');pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
+    nav.host(pg);pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
 def join(pg,code):
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="join"]');pg.fill('#code',code);pg.click('#bJoin');pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
+    nav.join(pg,code);pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
 def start(pgs):
     pgs[0].wait_for_timeout(500)
     for pg in pgs[1:]: pg.click('#bReady')   # guests ready up, then the host starts

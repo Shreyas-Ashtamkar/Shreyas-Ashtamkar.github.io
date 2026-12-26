@@ -1,4 +1,7 @@
 # Relay invites, join failures with Retry, and the host riding out a lost signalling server.
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,sys,json
 from playwright.sync_api import sync_playwright
 B='http://localhost:8766/'
@@ -18,7 +21,7 @@ def mk(c,name,extra=None,url=B):
     pg.add_init_script("if(!sessionStorage.i){sessionStorage.i=1;localStorage.setItem('ad-settings',%s)}"%json.dumps(json.dumps(st)))
     pg.goto(url,wait_until='load');pg.wait_for_timeout(500);return pg
 def host(pg):
-    pg.click('.atom.mode[data-m=online]');pg.wait_for_timeout(400);pg.click('#atRole [data-role=host]')
+    nav.host(pg)
     pg.wait_for_function("CR.net.isHost&&!CR.net.boot&&!!CR.net.peer",timeout=6000);return pg.inner_text('#lbCodeV')
 def ice(pg): return pg.evaluate("(window.__ice&&window.__ice.config&&window.__ice.config.iceServers)||[]")
 with sync_playwright() as p:
@@ -59,10 +62,10 @@ with sync_playwright() as p:
     ok('after reconnecting, a new player can join','DEE' in H.inner_text('#lbSeats').upper())
     # --- join failures say what went wrong and offer Retry with the same code
     E=mk(cA,'Eve')
-    E.click('.atom.mode[data-m=online]');E.wait_for_timeout(400);E.click('#atRole [data-role=join]');E.wait_for_timeout(400);E.fill('#code','LATE7');E.click('#bJoinAt')
+    nav.join(E,'LATE7')
     E.wait_for_selector('#bRetry',timeout=6000)
     ok('room not found: says so, offers Retry','not found' in E.inner_text('#netmsg').lower() and 'LATE7' in E.inner_text('#netmsg'))
-    L=mk(cA,'Lee');L.click('.atom.mode[data-m=online]');L.wait_for_timeout(400);L.click('#atRole [data-role=host]');L.wait_for_function("CR.net.isHost&&!CR.net.boot",timeout=5000)
+    L=mk(cA,'Lee');nav.host(L);L.wait_for_function("CR.net.isHost&&!CR.net.boot",timeout=5000)
     L.click('#lbCodeV');L.keyboard.press('Control+A');L.keyboard.type('LATE7');L.keyboard.press('Enter');L.wait_for_function("CR.net.code==='LATE7'&&!CR.net.boot&&!!CR.net.peer",timeout=6000)
     E.click('#bRetry');E.wait_for_selector('#lobby',state='visible',timeout=6000)
     ok('Retry with the same code joins once the room exists',E.evaluate("CR.net.code")=='LATE7')
@@ -71,7 +74,7 @@ with sync_playwright() as p:
     E.wait_for_function("CR.net.on",timeout=6000)
     ok('host switched rings on: the guest gets them too',E.evaluate("CR.net.rings")==True and L.evaluate("CR.net.rings")==True)
     F=mk(cA,'Fay');F.evaluate("window.__sigFail=1")
-    F.click('.atom.mode[data-m=online]');F.wait_for_timeout(400);F.click('#atRole [data-role=join]');F.wait_for_timeout(400);F.fill('#code','ZZZ11');F.click('#bJoinAt')
+    nav.join(F,'ZZZ11')
     F.wait_for_selector('#bRetry',timeout=6000)
     ok('signalling server down: a different message','room server' in F.inner_text('#netmsg').lower() and 'not found' not in F.inner_text('#netmsg').lower())
     errs=[e for pg in (H,G,G2,K,D,E,L,F) for e in pg.errs]

@@ -1,4 +1,7 @@
 """Fourth review: invite relay URL restored for its own room (P6), Forget drops TURN entries but a live room keeps its ICE list (P12), a late clipboard failure never replaces a waiting prompt (P16)."""
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,json,sys
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -10,13 +13,12 @@ def ok(l,c):
 def mk(ctx,name,extra=''):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify(Object.assign({sound:false,haptics:false,name:%s,menu:'classic'},%s)));window.CR_AWAY_MS=2500;"%(json.dumps(name),extra or '{}'))
+    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify(Object.assign({sound:false,haptics:false,name:%s},%s)));window.CR_AWAY_MS=2500;"%(json.dumps(name),extra or '{}'))
     pg.goto(B,wait_until='load');return pg
 def host(pg):
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="host"]')
-    pg.click('#bStart');pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
+    nav.host(pg);pg.wait_for_selector('#lbCode b');return pg.inner_text('#lbCode b')
 def join(pg,code):
-    pg.click('#sMode button[data-v="friends"]');pg.click('#sWhere button[data-v="online"]');pg.click('#sRole button[data-v="join"]');pg.fill('#code',code);pg.click('#bJoin');pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
+    nav.join(pg,code);pg.wait_for_selector('#lobby:not(.hide)',timeout=6000)
 def retype(pg,code):
     pg.click('#lbCodeV');pg.keyboard.press('Control+A');pg.keyboard.type(code)
 ICE='[{"urls":"turn:x.test","username":"a","credential":"zz"},{"urls":["stun:s.test","turn:y.test"],"username":"b","credential":"yy"},{"urls":"stun:z.test"}]'
@@ -27,7 +29,7 @@ with sync_playwright() as p:
     ctx.grant_permissions(['clipboard-read','clipboard-write'],origin=B.rstrip('/'))
     # ---- P6: back in the invite's own room after another room, the address bar gets its relay back ----
     I=ctx.new_page();I.errs=[];I.on('pageerror',lambda e:I.errs.append(str(e)))
-    I.add_init_script("if(location.protocol.startsWith('http')&&!sessionStorage.i){sessionStorage.i=1;localStorage.setItem('ad-settings',JSON.stringify({sound:false,haptics:false,name:'Ivy',menu:'classic'}));localStorage.setItem('ad-relaypw',JSON.stringify({'turn:r.test|u':'pw'}))}")
+    I.add_init_script("if(location.protocol.startsWith('http')&&!sessionStorage.i){sessionStorage.i=1;localStorage.setItem('ad-settings',JSON.stringify({sound:false,haptics:false,name:'Ivy'}));localStorage.setItem('ad-relaypw',JSON.stringify({'turn:r.test|u':'pw'}))}")
     I.goto(B+'?relay=r.test&user=u#ROOMA',wait_until='load');I.wait_for_timeout(300)
     I.evaluate("document.getElementById('code').value='ROOMB';document.getElementById('bJoin').click()");I.wait_for_timeout(600)
     ok('other room: the address bar drops the relay',I.evaluate("location.search")=='' and I.evaluate("location.hash")=='#ROOMB')

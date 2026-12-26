@@ -1,4 +1,7 @@
 """Online stress: N players, injected latency, frantic clicking. Checks hashes, animation counts, resync/state traffic."""
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,sys,json,random
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -10,7 +13,7 @@ FLYCOUNT="window.__fly=0;new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.for
 def mk(ctx,name):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=4000;window.__lat=%d;"%(json.dumps(name),LAT))
+    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));window.CR_AWAY_MS=4000;window.__lat=%d;"%(json.dumps(name),LAT))
     pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>{"+FLYCOUNT+"});")
     pg.goto(B,wait_until='load');return pg
 def click(pg,sel):pg.click(sel)
@@ -18,11 +21,10 @@ with sync_playwright() as p:
     br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     pgs=[mk(ctx,'P%d'%i) for i in range(N)];A=pgs[0]
-    A.click('#sMode button[data-v="friends"]');A.click('#sWhere button[data-v="online"]');A.click('#sRole button[data-v="host"]')
-    A.click('#bStart');A.wait_for_selector('#lbCode b')
+    nav.host(A);A.wait_for_selector('#lbCode b')
     code=A.inner_text('#lbCode b')
     for g in pgs[1:]:
-        g.click('#sMode button[data-v="friends"]');g.click('#sWhere button[data-v="online"]');g.click('#sRole button[data-v="join"]');g.fill('#code',code);g.click('#bJoin');g.wait_for_timeout(500)
+        nav.join(g,code);g.wait_for_timeout(500)
     A.wait_for_timeout(600)
     for pg in pgs[1:]: pg.click('#bReady')
     pgs[0].click('#bGo')

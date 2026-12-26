@@ -1,3 +1,6 @@
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,tempfile
 import json
 from playwright.sync_api import sync_playwright
@@ -6,7 +9,7 @@ MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')
 def mk(ctx,name):
     pg=ctx.new_page(); pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=1500;"%json.dumps(name))
+    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));window.CR_AWAY_MS=1500;"%json.dumps(name))
     pg.goto(B,wait_until='load'); return pg
 def H(pg): return pg.evaluate("CR.Engine.hash(CR.S)")
 def moves(pg): return pg.evaluate("CR.S.moves")
@@ -25,11 +28,11 @@ with sync_playwright() as p:
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann'); Bp=mk(ctx,'Bob'); Cp=mk(ctx,'Cy')
     # ---- 3-player room ----
-    A.click('#sMode button[data-v="friends"]'); A.click('#sWhere button[data-v="online"]'); A.click('#sRole button[data-v="host"]'); A.click('#bStart'); A.wait_for_selector('#lbCode b')
+    nav.host(A); A.wait_for_selector('#lbCode b')
     code=A.inner_text('#lbCode b'); print('room',code, A.inner_text('#lbSeats').replace('\n',' | ')[:90])
-    Bp.click('#sMode button[data-v="friends"]'); Bp.click('#sWhere button[data-v="online"]'); Bp.click('#sRole button[data-v="join"]'); Bp.fill('#code',code); Bp.click('#bJoin'); settle([A],700)
+    nav.join(Bp,code); settle([A],700)
     print('lobby',A.inner_text('#lbSeats').replace('\n',' | ')[:110])
-    Cp.click('#sMode button[data-v="friends"]'); Cp.click('#sWhere button[data-v="online"]'); Cp.click('#sRole button[data-v="join"]'); Cp.fill('#code',code); Cp.click('#bJoin'); settle([A],1200)
+    nav.join(Cp,code); settle([A],1200)
     pgs=[A,Bp,Cp]
     for pg in pgs[1:]: pg.click('#bReady')
     pgs[0].click('#bGo')

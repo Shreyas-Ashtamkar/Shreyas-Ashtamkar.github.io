@@ -1,5 +1,8 @@
 """UI + lobby behaviour: menu button position, leave confirmation, custom-code placeholder, AI/friends independence,
 ready toggles, no stray script text, clean lobby after a finished game."""
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,json,sys
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -11,17 +14,14 @@ def ok(l,c):
 def mk(ctx,name):
     pg=ctx.new_page();pg.errs=[]
     pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s,menu:'classic'}));window.CR_AWAY_MS=1500;"%json.dumps(name))
+    pg.add_init_script("localStorage.setItem('ad-settings',JSON.stringify({sound:false,speed:0.6,haptics:false,name:%s}));window.CR_AWAY_MS=1500;"%json.dumps(name))
     pg.goto(B,wait_until='load');return pg
 with sync_playwright() as p:
     br=p.chromium.launch();ctx=br.new_context(viewport={'width':420,'height':800});ctx.add_init_script("window.CR_BOT_MS=250")
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     A=mk(ctx,'Ann');Bp=mk(ctx,'Bob')
-    # --- hosting: the menu only asks for an optional code; CPUs, grid and colours live in the lobby
-    A.click('#sMode button[data-v="friends"]');A.click('#sWhere button[data-v="online"]');A.click('#sRole button[data-v="host"]')
-    ok('custom-code placeholder',A.get_attribute('#ccode','placeholder')=='Custom code')
-    ok('no friends/AI/grid rows in the menu',not any(A.locator(i).is_visible() for i in ['#rowFr','#rowAi','#rowLvl2','#rowGrid']))
-    A.click('#bStart');A.wait_for_selector('#lbCode b');code=A.inner_text('#lbCode b')
+    # --- hosting: CPUs, grid and colours live in the lobby
+    nav.host(A);A.wait_for_selector('#lbCode b');code=A.inner_text('#lbCode b')
     A.wait_for_function("!CR.net.boot",timeout=5000)
     ok('host sees lobby (menu hidden)',A.locator('#lobby').is_visible() and not A.locator('#menu').is_visible())
     ok('host alone: Start disabled, no Ready button',A.is_disabled('#bGo') and not A.locator('#bReady').is_visible())
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok('focus moved into lobby',A.evaluate("!!document.activeElement.closest('#lobby')"))
     for _ in range(10): A.keyboard.press('Tab')
     ok('Tab never escapes the lobby',A.evaluate("!!document.activeElement.closest('#lobby')"))
-    Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin')
+    nav.join(Bp,code)
     Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000);A.wait_for_timeout(500)
     ok('guest sees lobby with names',('Ann' in Bp.inner_text('#lbSeats').title()) and 'Bob' in Bp.inner_text('#lbSeats').title())
     ok('guest: Ready button, never Start',Bp.locator('#bReady').is_visible() and not Bp.locator('#bGo').is_visible())
@@ -67,8 +67,8 @@ with sync_playwright() as p:
     A.close();Bp.close()
     # --- real finish: 2 humans, tiny board, play until someone wins
     A=mk(ctx,'Ann');Bp=mk(ctx,'Bob')
-    A.click('#sMode button[data-v="friends"]');A.click('#sWhere button[data-v="online"]');A.click('#sRole button[data-v="host"]');A.click('#bStart');A.wait_for_selector('#lbCode b');code=A.inner_text('#lbCode b')
-    Bp.click('#sMode button[data-v="friends"]');Bp.click('#sWhere button[data-v="online"]');Bp.click('#sRole button[data-v="join"]');Bp.fill('#code',code);Bp.click('#bJoin');Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000)
+    nav.host(A);A.wait_for_selector('#lbCode b');code=A.inner_text('#lbCode b')
+    nav.join(Bp,code);Bp.wait_for_selector('#lobby:not(.hide)',timeout=6000)
     Bp.click('#bReady');A.click('#bGo');A.wait_for_function('CR.net.on',timeout=6000);Bp.wait_for_function('CR.net.on',timeout=6000)
     pgs=[A,Bp];import random;random.seed(5)
     for step in range(900):  # a 3-player game on the medium grid can need ~300 rounds of this loop; it exits as soon as the game ends
@@ -90,11 +90,11 @@ with sync_playwright() as p:
     ok('second round same state on both',A.evaluate("CR.Engine.hash(CR.S)")==Bp.evaluate("CR.Engine.hash(CR.S)"))
     print('errors',[pg.errs for pg in pgs]);ok('no page errors',not any(pg.errs for pg in pgs))
     # a saved online setup where the host and a bot share a colour is corrected, and the fix is saved
-    Cx=ctx.new_page();Cx.add_init_script("localStorage.setItem('ad-setup',JSON.stringify({online:{col:2,cpus:[{k:'c',col:2,lvl:'easy'}]}}));localStorage.setItem('ad-settings',JSON.stringify({sound:false,menu:'classic',name:'Cy'}))")
+    Cx=ctx.new_page();Cx.add_init_script("localStorage.setItem('ad-setup',JSON.stringify({online:{col:2,cpus:[{k:'c',col:2,lvl:'easy'}]}}));localStorage.setItem('ad-settings',JSON.stringify({sound:false,name:'Cy'}))")
     Cx.goto(B,wait_until='load');Cx.wait_for_timeout(300)
     cs=Cx.evaluate("[CR.setups.online.col,CR.setups.online.cpus[0].col]")
     ok('host/bot colour clash fixed on load',cs[0]!=cs[1])
-    Cx.click('#sMode button[data-v="friends"]');Cx.click('#sWhere button[data-v="online"]');Cx.click('#sRole button[data-v="host"]');Cx.click('#bStart')
+    nav.host(Cx)
     Cx.wait_for_function("CR.net.isHost&&!CR.net.boot",timeout=5000)
     seat=Cx.evaluate("CR.net.lob.seats.map(s=>s.c)");saved=Cx.evaluate("(o=>[o.col,o.cpus[0].col])(JSON.parse(localStorage.getItem('ad-setup')).online)")
     ok('lobby shows the corrected colours and they are saved',len(set(seat))==2 and saved==seat)
@@ -102,14 +102,14 @@ with sync_playwright() as p:
     A.close();Bp.close()
     # --- caps: 4 people + 3 CPUs = 7; a 5th person is turned away; each CPU keeps its own level
     ps=[mk(ctx,n) for n in ['Hal','Ida','Jo','Kai','Lu']];A=ps[0]
-    A.click('#sMode button[data-v="friends"]');A.click('#sWhere button[data-v="online"]');A.click('#sRole button[data-v="host"]');A.click('#bStart')
+    nav.host(A)
     A.wait_for_function("CR.net.isHost&&!CR.net.boot",timeout=5000);code=A.inner_text('#lbCodeV')
     while A.locator('#lbSeats li.cpu').count(): A.click('#lbSeats li.cpu [data-a=rm]')   # the room remembers CPUs from last time
     for lv in ['medium','hard','easy']:
         A.click('#bAddC')
         while A.inner_text('#lbSeats li:last-child .lvl').lower()!=lv: A.click('#lbSeats li:last-child .lvl')
     for g in ps[1:]:
-        g.click('#sMode button[data-v="friends"]');g.click('#sWhere button[data-v="online"]');g.click('#sRole button[data-v="join"]');g.fill('#code',code);g.click('#bJoin');g.wait_for_timeout(700)
+        nav.join(g,code);g.wait_for_timeout(700)
     A.wait_for_timeout(500)
     ok('room holds 4 people + 3 CPUs',A.locator('#lbSeats li').count()==7 and A.locator('#lbSeats li.cpu').count()==3)
     ok('5th person is turned away',ps[4].locator('#win').is_visible() and 'full' in ps[4].inner_text('#wTxt').lower())

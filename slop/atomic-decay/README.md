@@ -16,10 +16,8 @@ Single-page game, served as-is by GitHub Pages: `slop/atomic-decay/`.
   `localStorage.setItem('ad-ice', JSON.stringify([{urls:'turn:HOST:PORT', username:'USER', credential:'PASS'}]))`
 
 ## Menu & online rules
-- **Atomic menu (default).** Big on phones (the reactor is ~85% of the screen width). Three icon atoms orbit a decorative core: **Bots** (robot), **Pass n Play** (two people), **Online** (globe). Icons are flat line drawings that hum with a slow vibrate (no spin). **Bots** grows two satellites upward, *You vs Bots* and *Bots vs Bots*, while the reactor glides down; **Pass n Play** opens its lobby straight away; **Online** grows *Host* and *Join* downward while the reactor glides up, and Join grows a room-code field with its own **Join** button. The core takes no taps. **Settings** is a big gear in the top-right corner.
-- **Classic menu** toggle sits bottom-left on the menu screen. It swaps to the original card menu; the choice is saved in settings (`menu: 'atom' | 'classic'`). Both faces drive the same `cfg`, so switching keeps your picks, and the name/room-code inputs and status line move to whichever face is showing.
-- Classic menu: Friends/AI → (Online/Pass n Play → Host/Join) → Set up game / Create room. Every game option lives in the lobby.
-- **Your name lives in Settings only** (Settings is reachable from the menu, the game and every lobby via its gear). It is sent to the room when you join and again whenever you save it; lobby rows show it read-only.
+- **Reactor menu.** One black "plant" the camera pans across, joined by glass pipes with flowing water (`Menu` in `index.html`). Valve = settings (only speed, heat glow and relay) · Play ↓ → **Single player** (one tap starts you vs a bot) or **Multiplayer** → **Pass n Play** (lobby) or **Online** → **Host** / **Join**. Back button or Esc goes up one level. Every game option lives in the lobby.
+- **Your name lives in Settings only** (full Settings is reached from the game and every lobby). It is sent to the room when you join and again whenever you save it; lobby rows show it read-only.
 - **Setup lobby (every mode).** A grid dial on top (small / medium / large / custom with steppers), then one row per player: a colour dot, a name, and for CPUs their own level (easy / medium / hard). Tap a dot to step to the next free colour; two players never share one. **+ Player** and **+ CPU** add rows, × removes one; the list *is* the player count.
   - Grid default follows the table: 2 players → small, 3–4 → medium, 5+ → large. Once the grid is picked by hand it sticks for that lobby.
   - **You vs Bots**: you + 1–7 bots. **Pass n Play**: up to 8 seats, any mix of people and bots (at least one person). Palette: 7 colours + white. Start launches at once.
@@ -51,7 +49,7 @@ Single-page game, served as-is by GitHub Pages: `slop/atomic-decay/`.
 
 ## Tests
 - Engine/AI: `node slop/atomic-decay/tests/engine.test.js`
-- End-to-end (Playwright, mock PeerJS, offline): `slop/atomic-decay/tests/e2e/run.sh` — covers auto-decay online (`decay.py`), the atomic menu (`atom.py`), classic menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.
+- End-to-end (Playwright, mock PeerJS, offline): `slop/atomic-decay/tests/e2e/run.sh` — covers auto-decay online (`decay.py`), the reactor menu (`menu.py`), CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.
 
 ## Play aids
 - **Turn line**: "Your turn" when it's yours; anyone else (person or bot) "… is thinking"; Pass n Play shows whose turn it is. Until a player's first move, a tip says *Tap an empty cell or one you own*; a tap that does nothing explains why.

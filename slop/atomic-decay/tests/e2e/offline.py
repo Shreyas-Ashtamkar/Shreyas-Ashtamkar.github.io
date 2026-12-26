@@ -1,3 +1,6 @@
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import nav
 import os,tempfile
 from playwright.sync_api import sync_playwright
 B=os.environ.get('CR_URL','http://localhost:8766/')
@@ -11,8 +14,8 @@ with sync_playwright() as p:
     ctx.set_offline(True)
     pg.reload(wait_until='load'); pg.wait_for_timeout(500)
     print('offline title:',pg.title(),'menu visible',pg.locator('#menu').is_visible())
-    # default (atomic) menu works offline
-    pg.click('.atom.mode[data-m=bots]'); pg.click('#atRole [data-role=ai]'); pg.click('#bGo'); pg.wait_for_selector('#menu',state='hidden'); pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(1800)
+    # the reactor menu works offline
+    pg.click('#vPlay'); pg.wait_for_timeout(1200); pg.click('[data-go=solo]'); pg.wait_for_timeout(1200); pg.click('#vSolo'); pg.wait_for_selector('#menu',state='hidden'); pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(1800)
     print('offline game moves',pg.evaluate("CR.S.moves"))
     m=ctx.new_page(); r=m.goto(B+'manifest.webmanifest'); print('manifest',r.status,m.evaluate("document.body.innerText.length>50"))
     print('errors',errs)

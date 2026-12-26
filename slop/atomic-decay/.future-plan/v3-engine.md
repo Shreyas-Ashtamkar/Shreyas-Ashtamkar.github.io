@@ -1,6 +1,6 @@
 # Atomic Decay — v3 engine plan (rough, aspirational)
 
-Not built yet. v2 (PR #13) keeps the classic Chain Reaction rules; everything below is a rewrite-level change, so it ships as v3 on its own branch.
+Status (2026-12-26): auto-decay is built; Beam and Graphite are next phase (engine support exists, switched off, with shared charges instead of a per-type inventory). v2 (PR #13) keeps the classic Chain Reaction rules; everything below is a rewrite-level change, so it ships as v3 on its own branch.
 
 ## Why v3, not v2
 - v2 engine is pure + tested + hash-synced online: `cnt/own` typed arrays, `settle/move/forfeit`, FNV hash, `pack/unpack`.

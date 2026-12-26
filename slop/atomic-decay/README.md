@@ -1,6 +1,11 @@
 # Atomic Decay
 
-Chain Reaction v3. A standalone fork of `slop/chain-reaction/` (taken at `5e947f9`): nothing is shared at runtime, and storage keys (`ad-*`), the offline cache (`ad-v*`) and online room ids (`adx-*`) are its own. Fixes do not flow between the two. Rules are still v2's; the v3 plan is in `.future-plan/v3-engine.md`.
+Chain Reaction v3. A standalone fork of `slop/chain-reaction/` (taken at `5e947f9`): nothing is shared at runtime, and storage keys (`ad-*`), the offline cache (`ad-v*`) and online room ids (`adx-*`) are its own. Fixes do not flow between the two. The v3 plan is in `.future-plan/v3-engine.md`.
+
+## Auto-decay (v3)
+- A loaded cell (one orb short of bursting) gets a timer, shown in its corner. Default 2 turns, counted across all players; the lobby's **Decay** dial sets Off or 2–6.
+- At 0 it bursts like a normal explosion, taking its neighbours for its owner. The timer restarts if the cell changes owner or stops being loaded.
+- Beam and Graphite are built into the engine but switched off (next phase). A move is one integer, `kind*N+cell`.
 
 Single-page game, served as-is by GitHub Pages: `slop/atomic-decay/`.
 
@@ -46,7 +51,7 @@ Single-page game, served as-is by GitHub Pages: `slop/atomic-decay/`.
 
 ## Tests
 - Engine/AI: `node slop/atomic-decay/tests/engine.test.js`
-- End-to-end (Playwright, mock PeerJS, offline): `slop/atomic-decay/tests/e2e/run.sh` — covers the atomic menu (`atom.py`), classic menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.
+- End-to-end (Playwright, mock PeerJS, offline): `slop/atomic-decay/tests/e2e/run.sh` — covers auto-decay online (`decay.py`), the atomic menu (`atom.py`), classic menu flow, CPU, undo/hint, 3-player online, lobby/ready/back-to-lobby, rejoin, abandon-on-disconnect, AI seats, custom codes, offline PWA. `tests/e2e/stress.py N LATENCY_MS MOVES` hammers online play with injected latency and checks every client ends with the same hash and the same number of explosion animations.
 
 ## Play aids
 - **Turn line**: "Your turn" when it's yours; anyone else (person or bot) "… is thinking"; Pass n Play shows whose turn it is. Until a player's first move, a tip says *Tap an empty cell or one you own*; a tap that does nothing explains why.

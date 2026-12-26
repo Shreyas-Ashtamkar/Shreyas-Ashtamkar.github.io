@@ -81,6 +81,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--hi);outline-off
 #foot button{border:none;padding:6px 0;color:var(--mut)}
 #foot button:disabled{opacity:.3;cursor:default}
 #foot #bMenu{flex:0 0 100%;text-align:center;margin-top:2px}
+.cell[data-t]::after{content:attr(data-t);position:absolute;right:2px;bottom:1px;z-index:2;font-size:clamp(9px,calc(var(--cell)*.2),13px);line-height:1;padding:1px 3px;border-radius:6px;border:1px solid var(--tc);color:var(--hi);background:color-mix(in srgb,var(--bg) 80%,transparent);pointer-events:none}
+.cell[data-t="1"]::after{background:var(--tc);color:var(--bg);font-weight:700;animation:led .6s ease-in-out infinite}
+#powers{display:flex;gap:10px;align-items:center;justify-content:center;padding-top:6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#powers button{padding:5px 12px}
+#powers button:disabled{opacity:.3;cursor:default}
+#powers button[aria-pressed=true]{background:color-mix(in srgb,var(--cur) 30%,transparent);border-color:var(--cur)}
+#chg{color:var(--cur);min-width:3.2em;text-align:right;letter-spacing:.3em}
+body.watch #powers button{display:none}
+@media (prefers-reduced-motion:reduce){.cell[data-t="1"]::after{animation:none}}
 .cell.tap{background:color-mix(in srgb,var(--cur) 28%,transparent)}
 #foot button:hover:not(:disabled),button:hover{color:var(--hi);border-color:var(--hi)}
 input[type=text],input[type=password]{font:inherit;background:none;border:1px solid var(--line);color:var(--hi);padding:9px;text-align:center;letter-spacing:.3em;text-transform:uppercase;outline:none;width:100%}
@@ -318,6 +327,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
   <div id="tip" aria-live="polite"></div>
   <button id="room" type="button" hidden aria-label="Copy invite link"></button>
   <div id="wrap"><div id="board" role="group" aria-label="Game board. Arrow keys move, Enter places an orb."></div></div>
+  <div id="powers" role="group" aria-label="Powers" hidden><span id="chg"></span><button type="button" id="bBeam" aria-pressed="false" title="Beam: fire one of your cells now">Beam</button><button type="button" id="bGraph" aria-pressed="false" title="Graphite: drain a cell to 1 atom and reset its timer">Graphite</button></div>
   <div id="reacts" role="group" aria-label="Reactions"></div>
   <div id="foot">
     <button id="bUndo">Undo</button>
@@ -348,7 +358,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
       <div class="fld" id="fCode"><span>Room code</span><div class="jrow"><div id="fCodeIn"></div><button type="button" id="bJoinAt" class="pri" disabled>Join</button></div></div>
     </div></div>
     <p id="atHint" aria-live="polite"></p>
-    <p class="rules">Add orbs to empty cells or your own; a full cell bursts into its neighbours and takes them over; the last colour left wins.</p>
+    <p class="rules">Add orbs to empty cells or your own; a full cell bursts into its neighbours and takes them over. A cell one atom short decays when its timer runs out. Last colour left wins.</p>
     <div class="at-fields">
       <div class="fld" id="fName"><span>Your name</span></div>
       <div class="fld" id="fCcode"><span>Custom room code · optional</span></div>
@@ -361,7 +371,7 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
   <button type="button" id="tClassic" class="mtog" role="switch" aria-checked="false"><span class="sw"></span>Classic menu</button>
   <div class="card" id="mClassic">
     <h2>Atomic Decay</h2>
-    <p class="rules">Add orbs to empty cells or your own; a full cell bursts into its neighbours and takes them over; the last colour left wins.</p>
+    <p class="rules">Add orbs to empty cells or your own; a full cell bursts into its neighbours and takes them over. A cell one atom short decays when its timer runs out. Last colour left wins.</p>
     <div class="row"><label>Play with</label><div class="seg" id="sMode"><button data-v="friends">Friends</button><button data-v="ai">Bots</button></div></div>
     <div class="row" id="rowLvl" hidden><label>AI level</label><div class="seg" id="sL"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
     <div class="row" id="rowWhere" hidden><label>How</label><div class="seg" id="sWhere"><button data-v="online">Online</button><button data-v="local">Pass n Play</button></div></div>
@@ -499,39 +509,97 @@ const Engine=(()=>{
     for(let k=0;k<s.n;k++){s.cur=(s.cur+1)%s.n;if(s.alive[s.cur])return true;}
     s.over=true;return false; // nobody left alive
   }
-  function create(R,C,n,gone){
+  const EARN_MOVES=5,EARN_CHAIN=4,MAX_CH=2;
+  const clampDecay=d=>d>=2&&d<=6?d|0:0;
+  function create(R,C,n,gone,rules){
     const g=geo(R,C);
-    const s={R,C,n,cnt:new Uint8Array(g.N),own:new Int8Array(g.N).fill(-1),moved:Array(n).fill(false),alive:Array(n).fill(true),cur:0,over:false,win:-1,moves:0};
+    const s={R,C,n,cnt:new Uint8Array(g.N),own:new Int8Array(g.N).fill(-1),moved:Array(n).fill(false),alive:Array(n).fill(true),cur:0,over:false,win:-1,moves:0,
+      // v3: decay = turns a loaded cell lasts (0 = off); timer = turns left (-1 = none); ch = power charges; prog = placements towards the next charge
+      decay:clampDecay(rules&&rules.decay),powers:!!(rules&&rules.powers),timer:new Int8Array(g.N).fill(-1),ch:new Uint8Array(n),prog:new Uint8Array(n)};
     (gone||[]).forEach(p=>{if(p<n){s.moved[p]=true;s.alive[p]=false;}});
     refresh(s);
     if(s.win>=0||!s.alive.some(Boolean))s.over=true;else if(!s.alive[s.cur])advance(s);
     return s;
   }
-  const clone=s=>({R:s.R,C:s.C,n:s.n,cnt:s.cnt.slice(),own:s.own.slice(),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves});
-  const legal=(s,i)=>!s.over&&i>=0&&i<s.cnt.length&&(s.own[i]===-1||s.own[i]===s.cur);
-  function place(s,i){s.cnt[i]++;s.own[i]=s.cur;s.moved[s.cur]=true;}
+  const clone=s=>({R:s.R,C:s.C,n:s.n,cnt:s.cnt.slice(),own:s.own.slice(),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves,decay:s.decay,powers:s.powers,timer:s.timer.slice(),ch:s.ch.slice(),prog:s.prog.slice()});
+  // A move is one integer: kind*N+cell, where kind 0 = place an orb, 1 = Beam, 2 = Graphite.
+  const kindOf=(s,m)=>Math.floor(m/s.cnt.length),cellOf=(s,m)=>m%s.cnt.length;
+  function legal(s,m){
+    if(s.over||!(m>=0))return false;
+    const k=kindOf(s,m),i=cellOf(s,m);
+    if(k===0)return s.own[i]===-1||s.own[i]===s.cur;
+    if(k>2||!s.powers||!s.ch[s.cur])return false;
+    if(k===1)return s.own[i]===s.cur; // Beam: your own cell, straight to critical mass
+    return s.own[i]>=0&&(s.cnt[i]>1||(s.timer[i]>=0&&s.timer[i]<s.decay)); // Graphite: any occupied cell it would actually change
+  }
+  function apply(s,m){
+    const k=kindOf(s,m),i=cellOf(s,m);
+    if(k===0){s.cnt[i]++;s.own[i]=s.cur;s.moved[s.cur]=true;return;}
+    s.ch[s.cur]--;
+    if(k===1)s.cnt[i]=geo(s.R,s.C).cap[i];
+    else{s.cnt[i]=1;s.timer[i]=-1;}
+  }
   function critical(s){const g=geo(s.R,s.C),o=[];for(let i=0;i<g.N;i++)if(s.cnt[i]>=g.cap[i])o.push(i);return o;}
-  function detonate(s,ex){const g=geo(s.R,s.C);for(const i of ex){s.cnt[i]-=g.cap[i];if(!s.cnt[i])s.own[i]=-1;}}
-  function land(s,ex,p){const g=geo(s.R,s.C);for(const i of ex)for(const j of g.nb[i]){s.cnt[j]++;s.own[j]=p;}}
-  function settle(s){
+  function detonate(s,ex){const g=geo(s.R,s.C);for(const i of ex){s.timer[i]=-1;s.cnt[i]-=g.cap[i];if(!s.cnt[i])s.own[i]=-1;}}
+  function land(s,ex,p){const g=geo(s.R,s.C);for(const i of ex)for(const j of g.nb[i]){s.cnt[j]++;if(s.own[j]!==p)s.timer[j]=-1;s.own[j]=p;}}
+  function* waves(s,p,decay){
     let w=0;
     for(;w<2000;w++){
       if(refresh(s)>=0)break;
       const ex=critical(s);if(!ex.length)break;
-      detonate(s,ex);land(s,ex,s.cur);
+      detonate(s,ex);yield{ex,p,decay}; // the UI animates the flight here, then the orbs land
+      land(s,ex,p);
     }
     refresh(s);return w;
   }
-  function move(s,i){
-    if(!legal(s,i))return -1;
-    place(s,i);const w=settle(s);
-    if(s.win>=0)s.over=true;else advance(s);
-    s.moves++;return w;
+  // Every loaded cell (one orb short of bursting) carries a timer; anything else has none.
+  function arm(s){
+    const g=geo(s.R,s.C);
+    for(let i=0;i<g.N;i++){
+      if(!s.decay||!s.cnt[i]||s.cnt[i]!==g.cap[i]-1)s.timer[i]=-1;
+      else if(s.timer[i]<0)s.timer[i]=s.decay;
+    }
+  }
+  // End of turn: count down the timers armed on earlier turns. Cells at 0 burst, one owner at a time, starting with the player who just moved.
+  function* decayStep(s){
+    let total=0,any=false;
+    for(let i=0;i<s.timer.length;i++)if(s.timer[i]>0&&--s.timer[i]===0)any=true;
+    if(!any)return 0;
+    const g=geo(s.R,s.C);
+    for(let k=0;k<s.n&&refresh(s)<0;k++){
+      const p=(s.cur+k)%s.n,ex=[];
+      for(let i=0;i<g.N;i++)if(s.timer[i]===0&&s.own[i]===p)ex.push(i);
+      if(!ex.length)continue;
+      for(const i of ex)s.cnt[i]=g.cap[i];
+      total+=yield* waves(s,p,true);
+    }
+    return total;
+  }
+  // One whole turn, a wave at a time. Call only with a legal move. Returns the number of waves.
+  function* steps(s,m){
+    const p=s.cur,k=kindOf(s,m);
+    apply(s,m);
+    const w=yield* waves(s,p,false);
+    let d=0;
+    if(refresh(s)<0)d=yield* decayStep(s);
+    arm(s);
+    if(s.powers&&k===0){ // earn a charge: every EARN_MOVES placements, or a chain of EARN_CHAIN waves
+      let got=w>=EARN_CHAIN;
+      if(++s.prog[p]>=EARN_MOVES){s.prog[p]=0;got=true;}
+      if(got&&s.ch[p]<MAX_CH)s.ch[p]++;
+    }
+    if(refresh(s)>=0)s.over=true;else advance(s);
+    s.moves++;return w+d;
+  }
+  function move(s,m){
+    if(!legal(s,m))return -1;
+    const g=steps(s,m);let r=g.next();while(!r.done)r=g.next();
+    return r.value;
   }
   function forfeit(s,p){
     if(s.over||!s.alive[p])return false;
-    for(let i=0;i<s.cnt.length;i++)if(s.own[i]===p){s.cnt[i]=0;s.own[i]=-1;}
-    s.moved[p]=true;refresh(s);
+    for(let i=0;i<s.cnt.length;i++)if(s.own[i]===p){s.cnt[i]=0;s.own[i]=-1;s.timer[i]=-1;}
+    s.ch[p]=0;s.moved[p]=true;refresh(s);
     if(s.win>=0||!s.alive.some(Boolean))s.over=true;else if(s.cur===p)advance(s);
     s.moves++;return true;
   }
@@ -540,11 +608,13 @@ const Engine=(()=>{
     for(let i=0;i<s.cnt.length;i++){mix(s.cnt[i]);mix(s.own[i]+1);}
     mix(s.cur);mix(s.moves);mix(s.moves>>8);
     for(let p=0;p<s.n;p++){mix(s.alive[p]?1:0);mix(s.moved[p]?1:0);}
-    mix(s.over?1:0);mix(s.win+1);mix(s.n);return h.toString(36);
+    mix(s.over?1:0);mix(s.win+1);mix(s.n);
+    mix(s.decay);mix(s.powers?1:0);for(let i=0;i<s.timer.length;i++)mix(s.timer[i]+1);
+    for(let p=0;p<s.n;p++){mix(s.ch[p]);mix(s.prog[p]);}return h.toString(36);
   }
-  const pack=s=>({R:s.R,C:s.C,n:s.n,cnt:Array.from(s.cnt),own:Array.from(s.own),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves});
-  const unpack=o=>({R:o.R,C:o.C,n:o.n,cnt:Uint8Array.from(o.cnt),own:Int8Array.from(o.own),moved:o.moved.slice(),alive:o.alive.slice(),cur:o.cur,over:o.over,win:o.win,moves:o.moves});
-  return{geo,create,clone,orbs,refresh,legal,place,critical,detonate,land,advance,settle,move,forfeit,hash,pack,unpack};
+  const pack=s=>({R:s.R,C:s.C,n:s.n,cnt:Array.from(s.cnt),own:Array.from(s.own),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves,decay:s.decay,powers:s.powers,timer:Array.from(s.timer),ch:Array.from(s.ch),prog:Array.from(s.prog)});
+  const unpack=o=>({R:o.R,C:o.C,n:o.n,cnt:Uint8Array.from(o.cnt),own:Int8Array.from(o.own),moved:o.moved.slice(),alive:o.alive.slice(),cur:o.cur,over:o.over,win:o.win,moves:o.moves,decay:o.decay,powers:o.powers,timer:Int8Array.from(o.timer),ch:Uint8Array.from(o.ch),prog:Uint8Array.from(o.prog)});
+  return{geo,create,clone,orbs,refresh,legal,kindOf,cellOf,critical,detonate,land,advance,arm,steps,move,forfeit,hash,pack,unpack,EARN_MOVES,EARN_CHAIN,MAX_CH};
 })();
 </script>
 
@@ -554,7 +624,17 @@ const AI=(()=>{
   const INF=1e9;
   let deadline=Infinity,aborted=false,rand=Math.random;
   const setRandom=f=>{rand=f||Math.random;};
-  function legalMoves(s){const m=[];for(let i=0;i<s.cnt.length;i++)if(s.own[i]===-1||s.own[i]===s.cur)m.push(i);return m;}
+  function legalMoves(s){
+    const N=s.cnt.length,m=[];for(let i=0;i<N;i++)if(s.own[i]===-1||s.own[i]===s.cur)m.push(i);
+    if(s.powers&&s.ch[s.cur]){
+      const cap=Engine.geo(s.R,s.C).cap;
+      for(let i=0;i<N;i++){
+        if(Engine.legal(s,N+i))m.push(N+i);
+        if(s.cnt[i]>=cap[i]-1&&Engine.legal(s,2*N+i))m.push(2*N+i); // Graphite only matters on loaded cells
+      }
+    }
+    return m;
+  }
   function evaluate(s,me){
     if(s.win>=0)return s.win===me?1e5:-1e5;
     const g=Engine.geo(s.R,s.C),risk=new Array(s.n).fill(0),orbs=new Array(s.n).fill(0),cells=new Array(s.n).fill(0);
@@ -569,13 +649,15 @@ const AI=(()=>{
     for(let p=0;p<s.n;p++){
       if(!s.alive[p])continue;
       const v=orbs[p]+0.6*cells[p]-1.4*risk[p];
-      sc+=p===me?v:-v/(s.n-1);
+      const u=v+2.5*s.ch[p]; // a held charge is worth something, so it isn't spent for nothing
+      sc+=p===me?u:-u/(s.n-1);
     }
     return sc+0.5*loaded;
   }
   function order(s){
     const g=Engine.geo(s.R,s.C);
     return legalMoves(s).map(i=>{
+      if(i>=g.N)return [(i<2*g.N?2:1)+rand()*.3,i];
       const n=s.cnt[i];let k=0;
       if(n+1>=g.cap[i])k+=3;
       if(n===0)k+=(4-g.cap[i])*.5;else k+=.2*n;
@@ -613,7 +695,8 @@ const AI=(()=>{
     deadline=Infinity;aborted=false;
     if(level==='easy'){
       if(rand()<.35)return root(s,1)[0];
-      return ms[(rand()*ms.length)|0];
+      const pl=ms.filter(x=>x<s.cnt.length),pick=pl.length&&rand()<.85?pl:ms; // Easy mostly just places
+      return pick[(rand()*pick.length)|0];
     }
     let best=root(s,1)[0];
     const t=budget||(level==='medium'?400:level==='hint'?600:1000);
@@ -730,6 +813,9 @@ const Snd=(()=>{
   function tick(){noise(.018,{v:.09,f:3800,f2:5200,q:.8});}
   function boom(){tone(95,{d:.7,v:.34,slide:.35,type:'sawtooth',lp:700});tone(48,{d:.9,v:.3,type:'sine'});noise(.8,{v:.24,f:2200,f2:180,q:.6});tone(700,{d:.25,v:.08,slide:.4,type:'sine'});}
   function ping(){tone(880,{d:.12,v:.12,type:'sine'});tone(1320,{t:.06,d:.12,v:.08,type:'sine'});}
+  function beam(){tone(240,{d:.35,v:.2,slide:5,type:'sawtooth',lp:3000});noise(.25,{v:.08,f:900,f2:6000});}
+  function thunk(){tone(130,{d:.16,v:.34,slide:.5,type:'sine'});noise(.06,{v:.1,f:300,f2:150});}
+  function geiger(n){for(let k=0;k<n;k++)noise(.012,{t:k*.05+Math.random()*.03,v:.11,f:3000,f2:4800,q:2});}
   function setTension(x){
     if(!ctx||!master){if(x<=.02)return;if(!on())return;}
     if(!drone){
@@ -746,7 +832,7 @@ const Snd=(()=>{
   const unlock=()=>{if(settings.sound){init();if(ctx&&ctx.state==='suspended')ctx.resume();}};
   addEventListener('pointerdown',unlock,{passive:true});addEventListener('keydown',unlock);
   document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(settings.sound)ctx.resume();});
-  return{place,wave,win,lose,bad,ping,tick,boom,setVol,setTension};
+  return{place,wave,win,lose,bad,ping,tick,boom,beam,thunk,geiger,setVol,setTension};
 })();
 function buzz(w){if(settings.haptics&&navigator.vibrate)try{navigator.vibrate(Math.min(40,8+w*4));}catch(e){}}
 
@@ -820,10 +906,12 @@ function draw(){
   for(let i=0;i<g.N;i++){
     const n=S.cnt[i],o=S.own[i];
     if(n&&n===g.cap[i]-1)loaded++;
+    const t=S.timer[i],dec=t>0&&n?`, decays in ${t}`:'';
+    if(t>0&&n){cells[i].dataset.t=t;cells[i].style.setProperty('--tc',`var(--p${o})`);}else delete cells[i].dataset.t;
     const key=o*16+n+(ringsOn()?1000:0);
-    if(key===keys[i])continue;
-    keys[i]=key;
     const el=cells[i];
+    if(key===keys[i]){if(n)el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}${dec}`);continue;}
+    keys[i]=key;
     if(!n){el.innerHTML='';glowSet(i,-1,0,9,0,0);el.setAttribute('aria-label',`${cellName(i)}, empty`);continue;}
     const pos=LAYOUT[Math.min(n,4)];
     const hot=n>=g.cap[i]-1,rn=Math.random;
@@ -833,8 +921,9 @@ function draw(){
     glowSet(i,o,n,g.cap[i]-n,vd,vp);
     el.innerHTML=`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
       pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
-    el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}`);
+    el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}${dec}`);
   }
+  drawPowers();
   const chips=$('bar').children;
   for(let p=0;p<NP;p++){
     const ch=chips[p];
@@ -852,6 +941,24 @@ function draw(){
   showStatus();
   if(!S.over&&$('menu').classList.contains('hide'))Snd.setTension(Math.min(1,loaded/Math.max(4,g.N*.3)));
 }
+let armed=0; // the power picked for the next tap: 0 = place, 1 = Beam, 2 = Graphite
+const PW=['','Beam','Graphite'];
+function drawPowers(){
+  const el=$('powers');el.hidden=!S.powers;if(!S.powers){armed=0;return;}
+  const watching=!net.on&&G.mode==='watch';
+  // show the charges of whoever is at this device: online that's you, against bots it's you, Pass n Play it's whoever's turn it is
+  const p=net.on?net.me:G.mode==='ai'?0:S.cur,mine=!S.over&&!busy&&!watching&&S.cur===p&&localHuman(),c=S.ch[p];
+  if(!mine||!c)armed=0;
+  $('chg').textContent=watching?'':'●'.repeat(c)+'○'.repeat(Engine.MAX_CH-c);
+  $('chg').style.color=`var(--p${p})`;$('chg').setAttribute('aria-label',`${c} power charge${c===1?'':'s'}`);
+  ['bBeam','bGraph'].forEach((id,k)=>{$(id).disabled=!mine||!c;$(id).setAttribute('aria-pressed',String(armed===k+1));});
+}
+function armPower(k){
+  armed=armed===k?0:k;Snd.tick();buzz(1);drawPowers();
+  clearTimeout(tipHold);tipHold=0;showStatus();
+}
+$('bBeam').onclick=()=>armPower(1);$('bGraph').onclick=()=>armPower(2);
+const tapMove=i=>humanMove(armed*R*C+i);
 function showStatus(){
   let t='';
   if(!S.over){
@@ -863,8 +970,8 @@ function showStatus(){
   if(net.reconn)t='Reconnecting…';
   $('status').textContent=t;
   if(!tipHold){ // first-move guidance until this player has placed an orb
-    const show=!S.over&&localHuman()&&!S.moved[S.cur];
-    $('tip').textContent=show?'Tap an empty cell or one you own':'';$('tip').classList.remove('warn');
+    const first=!S.over&&localHuman()&&!S.moved[S.cur];
+    $('tip').textContent=armed?(armed===1?'Beam: tap one of your cells to fire it':'Graphite: tap a cell to drain it'):first?'Tap an empty cell or one you own':'';$('tip').classList.remove('warn');
   }
 }
 let glowSvg=null,glowLay=null,glowEls=[];
@@ -896,7 +1003,7 @@ const myTurn=()=>net.on?S.cur===net.me:(G.mode==='ai'&&S.cur===0);
 const localHuman=()=>net.on?S.cur===net.me:!isCpu(S.cur);
 let tipHold=0;
 function badTap(i){ // say why a tap did nothing
-  const o=S.own[i],t=o>=0&&o!==S.cur?`That cell is ${pname(o)}’s. Tap an empty cell or one of yours.`:'Tap an empty cell or one of yours.';
+  const o=S.own[i],t=armed===1?'Beam only fires your own cells.':armed===2?'Graphite needs a cell with 2+ atoms or a running timer.':o>=0&&o!==S.cur?`That cell is ${pname(o)}’s. Tap an empty cell or one of yours.`:'Tap an empty cell or one of yours.';
   $('tip').textContent=t;$('tip').classList.add('warn');announce(t);
   clearTimeout(tipHold);tipHold=setTimeout(()=>{tipHold=0;showStatus();},2400);
 }
@@ -910,7 +1017,7 @@ function newGame(){
   [R,C]=net.on?[net.R,net.C]:dims();
   NP=net.on?net.n:G.seats.length;
   applyCols(net.on?net.cols:G.seats.map(x=>x.col));
-  S=Engine.create(R,C,NP,net.on?[...net.gone]:[]);
+  S=Engine.create(R,C,NP,net.on?[...net.gone]:[],net.on?net.rules:G.rules);armed=0;
   history=[];log=[];busy=false;net.pending=[];net.hashes={};net.opt=null;
   buildBoard();buildChips();
   document.body.classList.toggle('online',net.on);document.body.classList.toggle('watch',!net.on&&G.mode==='watch');applySettings();
@@ -933,26 +1040,29 @@ function flights(ex,p){
   return out;
 }
 const waveMs=()=>Math.round(270*(net.on?1:settings.speed)); // online games use one fixed speed so every client finishes a chain at about the same time
-async function play(i){
-  if(busy||S.over||!Engine.legal(S,i))return;
-  const my=session,p=S.cur,pre=!net.on&&G.mode==='watch'?Array.from({length:S.n},(_,q)=>Engine.orbs(S,q)):null;
-  busy=true;aiTok++;
-  if(net.on&&net.isHost)send({t:'ev',q:S.moves,k:'m',i,p});
+async function play(m){
+  if(busy||S.over||!Engine.legal(S,m))return;
+  const my=session,p=S.cur,i=Engine.cellOf(S,m),kind=Engine.kindOf(S,m),pre=!net.on&&G.mode==='watch'?Array.from({length:S.n},(_,q)=>Engine.orbs(S,q)):null;
+  busy=true;aiTok++;armed=0;
+  if(net.on&&net.isHost)send({t:'ev',q:S.moves,k:'m',i:m,p});
   if(!net.on)history.push({s:Engine.clone(S),n:log.length});
-  Engine.place(S,i);Snd.place(Engine.geo(R,C).cap[i],p);draw();
-  let w=0;
-  while(w<2000){
-    if(Engine.refresh(S)>=0)break;
-    const ex=Engine.critical(S);if(!ex.length)break;
-    w++;Engine.detonate(S,ex);
-    const fl=flights(ex,p);draw();Snd.wave(w,ex.length);buzz(w);
+  const had=S.ch[p],turn=Engine.steps(S,m);
+  if(kind===1){Snd.beam();announce(`${pname(p)} fires a Beam at ${cellName(i)}`);}
+  else if(kind===2){Snd.thunk();announce(`${pname(p)} drops Graphite on ${cellName(i)}`);}
+  else Snd.place(Engine.geo(R,C).cap[i],p);
+  let st=turn.next(),n=0,decayed=false;draw(); // the move is on the board (and any first burst has left its cell)
+  while(!st.done){
+    const{ex,p:q,decay}=st.value;n++;
+    if(decay&&!decayed){decayed=true;Snd.geiger(6);announce('Decay');}
+    const fl=flights(ex,q);draw();Snd.wave(n,ex.length);buzz(n);
     await sleep(waveMs());
     if(my!==session)return;
-    Engine.land(S,ex,p);fl.forEach(f=>f.remove());draw();
+    fl.forEach(f=>f.remove());st=turn.next();draw();
   }
-  Engine.refresh(S);S.moves++;log.push({p,i,w});
+  const w=st.value;log.push({p,i:m,w});
+  if(S.ch[p]>had)toast(`${pname(p)} earned a power charge`,1400);
+  if(S.timer.some(t=>t===1))Snd.geiger(3);
   if(pre)tallyMove(p,pre,w);
-  if(S.win>=0)S.over=true;else Engine.advance(S);
   busy=false;draw();eventDone();
   if(S.over){
     if(net.on&&!net.isHost&&net.rb){} // the host already said no: the snapshot decides, never a local win
@@ -961,17 +1071,17 @@ async function play(i){
   } // our own unconfirmed winning move: wait for the host before showing a result or saving stats
   else{announceTurn();maybeCpu();drain();}
 }
-function humanMove(i){
+function humanMove(m){
   if(busy||S.over||isCpu(S.cur))return;
-  if(!Engine.legal(S,i)){Snd.bad();if(localHuman())badTap(i);return;}
+  if(!Engine.legal(S,m)){Snd.bad();if(localHuman())badTap(Engine.cellOf(S,m));return;}
   if(net.on){
     if(S.cur!==net.me)return;
     if(!net.isHost){ // optimistic: play our own move now and tell the host. The host's numbered event is only the ack; a mismatch, a rejection or silence rolls us back to its snapshot.
       if(net.opt)return; // one unacknowledged move at a time
-      net.opt={q:S.moves,i,t:Date.now()};send({t:'move',i,q:S.moves});buzz(1);
+      net.opt={q:S.moves,i:m,t:Date.now()};send({t:'move',i:m,q:S.moves});buzz(1);
     }
   }
-  play(i);
+  play(m);
 }
 /* Bots vs Bots record, kept per colour: wins, atoms captured, atoms lost, biggest chain */
 const bvb=()=>{const o=store.get('ad-bvb',null)||{};for(const k of ['w','cap','lost','chain'])if(!o[k]||typeof o[k]!=='object')o[k]={};o.games=o.games|0;return o;};
@@ -1040,18 +1150,19 @@ async function hint(){
   if(net.on||busy||S.over||isCpu(S.cur))return;
   const my=session,m=await aiPick('hint');
   if(my!==session||busy||S.over||m==null)return;
-  const el=cells[m];el.classList.add('hint');setTimeout(()=>el.classList.remove('hint'),2000);
-  setCursor(m,false);
+  const i=Engine.cellOf(S,m),k=Engine.kindOf(S,m),el=cells[i];el.classList.add('hint');setTimeout(()=>el.classList.remove('hint'),2000);
+  if(k)toast(`Hint: ${PW[k]} on ${cellName(i)}`,2200);
+  setCursor(i,false);
 }
 function setCursor(i,focus){
   cells[cursor].tabIndex=-1;cursor=i;cells[i].tabIndex=0;if(focus!==false)cells[i].focus();
 }
-$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c){setCursor(+c.dataset.i,false);humanMove(+c.dataset.i);}});
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c){setCursor(+c.dataset.i,false);tapMove(+c.dataset.i);}});
 $('board').addEventListener('keydown',e=>{
   const r=Math.floor(cursor/C),c=cursor%C;
   const mv={ArrowUp:r>0?cursor-C:null,ArrowDown:r<R-1?cursor+C:null,ArrowLeft:c>0?cursor-1:null,ArrowRight:c<C-1?cursor+1:null};
   if(e.key in mv){e.preventDefault();if(mv[e.key]!==null)setCursor(mv[e.key]);}
-  else if(e.key==='Enter'||e.key===' '){e.preventDefault();humanMove(cursor);}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();tapMove(cursor);}
 });
 
 /* ================= online (WebRTC via PeerJS; the host is the single source of truth) ================= */
@@ -1130,7 +1241,8 @@ const sane=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
 const setRoom=c=>{net.code=c;try{const keep=!net.isHost&&inv&&invLink&&(!invLink.code||invLink.code===c);window.history.replaceState(null,'',location.pathname+(keep?invSearch:'')+'#'+c);}catch(e){}};
 const saveSess=()=>{if(net.isHost||!net.code||!net.token)return;try{sessionStorage.setItem('ad-sess',JSON.stringify({code:net.code,pi:net.me,token:net.token}));}catch(e){}};
 const rcode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
-const validIdx=i=>Number.isInteger(i)&&i>=0&&i<R*C;
+const validIdx=m=>Number.isInteger(m)&&m>=0&&m<3*R*C; // place, Beam or Graphite
+const cleanRules=r=>({decay:r&&r.decay>=2&&r.decay<=6?r.decay|0:0,powers:!!(r&&r.powers)});
 const validP=p=>Number.isInteger(p)&&p>=0&&p<NP;
 const clampi=(v,a,b)=>Math.min(b,Math.max(a,v|0));
 function send(m,except){
@@ -1281,6 +1393,7 @@ function fixOnlineCols(st){ // the host's colour is a plain number on the setup,
   const h={col:st.col};uniqCols([h,...st.cpus],LIM.on.pal);st.col=h.col;
 }
 function uniqCols(list,pal){const used=[];list.forEach(x=>{if(!(x.col>=0&&x.col<pal)||used.includes(x.col))x.col=freeCol(used,pal);used.push(x.col);});}
+const DECAYS=[0,2,3,4,5,6];
 const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
   local:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'h',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
   watch:{seats:[{k:'c',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
@@ -1292,6 +1405,7 @@ const setups=(()=>{ // remembered between visits, checked on load
     const r=raw[m],o=out[m];if(!r||typeof r!=='object')continue;
     if(['s','m','l','x'].includes(r.grid))o.grid=r.grid;
     o.cols=clampi(r.cols??6,4,10);o.rows=clampi(r.rows??9,5,14);
+    if(DECAYS.includes(r.decay))o.decay=r.decay;
     if(m==='online'){o.col=clampi(r.col,0,LIM.on.pal-1);o.cpus=(Array.isArray(r.cpus)?r.cpus:[]).slice(0,LIM.on.bots).map(x=>({...seat(x),k:'c'}));}
     else if(Array.isArray(r.seats)&&r.seats.length){
       let ss=r.seats.slice(0,LIM.seats).map(seat);
@@ -1300,6 +1414,7 @@ const setups=(()=>{ // remembered between visits, checked on load
       if(ss.length>=2&&ss.some(x=>x.k==='h'))o.seats=ss;
     }
   }
+  for(const o of Object.values(out)){o.decay??=2;o.powers=false;} // Beam and Graphite are the next phase: built into the engine, switched off
   out.roster={}; // Pass n Play: each colour remembers the friend who plays it
   if(raw.roster&&typeof raw.roster==='object')for(let c=0;c<LIM.pal;c++){const v=clean(raw.roster[c]);if(v)out.roster[c]=v;}
   uniqCols(out.ai.seats,LIM.pal);uniqCols(out.local.seats,LIM.pal);uniqCols(out.watch.seats,LIM.pal);fixOnlineCols(out.online);
@@ -1331,7 +1446,7 @@ function openSetup(m){
 }
 function startLocal(){
   const st=setups[lob.mode];if(!st)return;
-  G={mode:lob.mode,seats:st.seats.map((x,i)=>({...x,name:x.k==='c'?'':lob.mode==='local'?rosterName(x.col):(i===0?settings.name||'':'')}))};
+  G={mode:lob.mode,rules:{decay:st.decay,powers:st.powers},seats:st.seats.map((x,i)=>({...x,name:x.k==='c'?'':lob.mode==='local'?rosterName(x.col):(i===0?settings.name||'':'')}))};
   cfg.grid=st.grid;cfg.cols=st.cols;cfg.rows=st.rows;
   saveSetups();Snd.boom();buzz(6);newGame();
 }
@@ -1360,7 +1475,7 @@ function renderLobby(){
   let rows=[],grid=null,canH=false,canC=false,showH=false,showC=false;
   if(local){
     const st=setups[lob.mode],ss=st.seats,n=ss.length,hum=ss.filter(x=>x.k==='h').length,[gr,gc]=gridDims(st);
-    grid={g:st.grid,R:gr,C:gc,ed:true,cols:st.cols,rows:st.rows};
+    grid={g:st.grid,R:gr,C:gc,ed:true,cols:st.cols,rows:st.rows,decay:st.decay,powers:st.powers};
     const pnp=lob.mode==='local',watch=lob.mode==='watch';
     rows=ss.map((x,i)=>({k:x.k,col:x.col,lvl:x.lvl,me:lob.mode==='ai'&&i===0,
       name:x.k==='c'?'':pnp?(setups.roster[x.col]||''):(settings.name||''), // PnP names belong to colours; yours comes from Settings
@@ -1370,7 +1485,7 @@ function renderLobby(){
     showH=lob.mode==='local';canH=n<LIM.seats;showC=true;canC=n<LIM.seats;
   }else if(L){
     const me=host?0:net.me;
-    grid={g:L.g,R:L.R,C:L.C,ed:host&&!net.started,cols:setups.online.cols,rows:setups.online.rows};
+    grid={g:L.g,R:L.R,C:L.C,ed:host&&!net.started,cols:setups.online.cols,rows:setups.online.rows,decay:L.decay,powers:L.powers};
     rows=L.seats.map((x,i)=>({k:x.k,col:x.c,name:x.k==='c'?'':x.n,lvl:x.l,me:i===me,
       ph:x.k==='c'?x.n:(x.n||'Player '+(i+1)),
       edName:false,edCol:(x.k==='h'&&i===me)||(host&&x.k==='c'),edLvl:host&&x.k==='c',rm:host&&x.k==='c',
@@ -1400,10 +1515,19 @@ function renderLobby(){
 }
 function drawGrid(gd){
   const el=$('lbRods');
-  const html=gd?`<div class="rod"><button type="button" class="dial" data-k="grid"${gd.ed?'':' disabled'} aria-label="Grid ${gd.C} by ${gd.R}${gd.ed?'. Activate to change.':''}">${gridSvg(gd.R,gd.C)}</button><span class="cap"><span>Grid</span><b>${gd.g==='x'?'Custom ':''}${gd.C}×${gd.R}</b></span></div>`:'';
-  if(el.dataset.h!==html){const f=el.contains(document.activeElement);el.dataset.h=html;el.innerHTML=html;if(f)el.querySelector('.dial')?.focus();}
+  const html=gd?`<div class="rod"><button type="button" class="dial" data-k="grid"${gd.ed?'':' disabled'} aria-label="Grid ${gd.C} by ${gd.R}${gd.ed?'. Activate to change.':''}">${gridSvg(gd.R,gd.C)}</button><span class="cap"><span>Grid</span><b>${gd.g==='x'?'Custom ':''}${gd.C}×${gd.R}</b></span></div>`+
+    ruleDial('decay','Decay',gd.decay||'–',gd.decay?`${gd.decay} turns`:'Off',gd.ed):'';
+  if(el.dataset.h!==html){const f=el.contains(document.activeElement)&&document.activeElement.dataset.k;el.dataset.h=html;el.innerHTML=html;if(f)el.querySelector(`[data-k="${f}"]`)?.focus();}
   $('lbCustom').hidden=!(gd&&gd.ed&&gd.g==='x');
   if(gd){$('lbC').textContent=gd.cols;$('lbR').textContent=gd.rows;}
+}
+const ruleDial=(k,label,face,value,ed)=>`<div class="rod"><button type="button" class="dial" data-k="${k}"${ed?'':' disabled'} aria-label="${label}: ${value}${ed?'. Activate to change.':''}"><span aria-hidden="true" style="font-size:19px">${face}</span></button><span class="cap"><span>${label}</span><b>${value}</b></span></div>`;
+function ruleStep(k,dir){
+  const on=lob.mode==='online';if(on&&(!net.isHost||net.started))return;
+  const st=setups[lob.mode];if(!st)return;
+  if(k!=='decay')return;st.decay=DECAYS[(DECAYS.indexOf(st.decay)+dir+DECAYS.length)%DECAYS.length];
+  Snd.tick();buzz(1);
+  if(on)roomChanged();else{saveSetups();renderLobby();}
 }
 function drawSeats(rows,local){
   const ul=$('lbSeats'),f=document.activeElement,keep=ul.contains(f)&&f.closest('li')?{i:f.closest('li').dataset.i,a:f.dataset.a,v:f.value,s:f.selectionStart,e:f.selectionEnd}:null;
@@ -1498,8 +1622,8 @@ function addSeat(k){
 $('lbSeats').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)seatAct(+b.closest('li').dataset.i,b.dataset.a);});
 $('lbSeats').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.a==='name')seatName(+t.closest('li').dataset.i,t.value);});
 $('bAddH').onclick=()=>addSeat('h');$('bAddC').onclick=()=>addSeat('c');
-$('lbRods').addEventListener('click',e=>{const b=e.target.closest('[data-k=grid]');if(b&&!b.disabled)gridStep(1);});
-$('lbRods').addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];const b=e.target.closest('[data-k=grid]');if(!b||!d||b.disabled)return;e.preventDefault();gridStep(d);});
+$('lbRods').addEventListener('click',e=>{const b=e.target.closest('.dial');if(!b||b.disabled)return;if(b.dataset.k==='grid')gridStep(1);else ruleStep(b.dataset.k,1);});
+$('lbRods').addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];const b=e.target.closest('.dial');if(!b||!d||b.disabled)return;e.preventDefault();if(b.dataset.k==='grid')gridStep(d);else ruleStep(b.dataset.k,d);});
 $('lbCustom').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b)return;
   const on=lob.mode==='online';if(on&&(!net.isHost||net.started))return;
@@ -1561,7 +1685,7 @@ function lobbyBroadcast(){ // the host's room, as everyone sees it
   const h=1+net.conns.length;
   const seats=[{n:net.names[0]||myName(),c:st.col,k:'h',r:true},...net.conns.map(c=>({n:c.name||'',c:c.col,k:'h',r:!!c.ready})),
     ...st.cpus.map((x,k)=>({n:'Bot '+(k+1),c:x.col,k:'c',l:x.lvl}))];
-  net.lob={seats,h,R:net.R,C:net.C,g:st.grid};
+  net.lob={seats,h,R:net.R,C:net.C,g:st.grid,decay:st.decay,powers:st.powers};
   send(Object.assign({t:'lobby'},net.lob));renderLobby();
 }
 function roomRefresh(){ // signalling status changed: re-send the lobby only while it's the lobby; a running game is left alone (the peers are still connected)
@@ -1580,7 +1704,8 @@ function startOnline(){ // only the host's Start button gets here, once every gu
   for(let k=0;k<ai;k++){net.ai.add(h+k);net.lvls[h+k]=st.cpus[k].lvl;net.names.push('Bot '+(k+1));net.cols.push(st.cpus[k].col);}
   [net.R,net.C]=gridDims(st);
   net.rings=settings.rings==='on'; // online the rings are off unless the host switches them on
-  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first,cols:net.cols,rings:net.rings});
+  net.rules=cleanRules(setups.online);
+  send({t:'start',R:net.R,C:net.C,n:net.n,names:net.names,first:net.first,cols:net.cols,rings:net.rings,rules:net.rules});
   Snd.boom();newGame();
 }
 function backToLobby(){
@@ -1737,14 +1862,14 @@ function guestData(c,m){
       net.R=R2;net.C=C2;lob.mode='online';
       const seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,LIM.on.seats).map(x=>({n:clean(x&&x.n),c:clampi(x&&x.c,0,LIM.on.pal-1),k:x&&x.k==='c'?'c':'h',l:LEVELS.includes(x&&x.l)?x.l:'medium',r:!!(x&&x.r)}));
       if(seats[net.me])nameEcho(seats[net.me].n);
-      net.lob={seats,h:clampi(m.h,1,LIM.on.people),R:R2,C:C2,g:['s','m','l','x'].includes(m.g)?m.g:'m'};
+      net.lob={seats,h:clampi(m.h,1,LIM.on.people),R:R2,C:C2,g:['s','m','l','x'].includes(m.g)?m.g:'m',...cleanRules(m)};
       showLobby();renderLobby();break;}
     case 'full':hostLeft('Room is full');break;
     case 'names':net.names=cleanNames(m.names);if(net.on)draw();nameEcho(net.names[net.me]);break;
     case 'start':
       net.n=clampi(m.n,2,LIM.on.seats);net.R=clampi(m.R,5,14);net.C=clampi(m.C,4,10);net.first=clampi(m.first,0,LIM.on.seats-1);
       net.cols=Array.isArray(m.cols)?cleanCols(m.cols,net.n):[...Array(net.n).keys()];
-      net.names=cleanNames(m.names);net.rings=!!m.rings;net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
+      net.names=cleanNames(m.names);net.rings=!!m.rings;net.rules=cleanRules(m.rules);net.started=true;net.on=true;$('bAgain').style.display='';newGame();break;
     case 'state':rtries=0;rsince=0;net.reconn=false;net.started=true;net.on=true;$('bAgain').style.display='';loadState(m);break;
     case 'deny':hostLeft('Could not rejoin');break;
     case 'bye':hostLeft('Host left');break;
@@ -1965,7 +2090,7 @@ $('bSetX').onclick=()=>closeSettings();
 $('bLog').onclick=()=>{
   const ol=$('logList');ol.innerHTML='';
   log.forEach(e=>{const li=document.createElement('li');
-    li.textContent=e.left?`${pname(e.p)} left the game`:`${pname(e.p)} → ${cellName(e.i)}${e.w?` · chain ×${e.w}`:''}`;ol.appendChild(li);});
+    const k=e.left?0:Math.floor(e.i/(R*C));li.textContent=e.left?`${pname(e.p)} left the game`:`${pname(e.p)} → ${k?PW[k]+' ':''}${cellName(e.i%(R*C))}${e.w?` · chain ×${e.w}`:''}`;ol.appendChild(li);});
   if(!log.length){const li=document.createElement('li');li.textContent='No moves yet';ol.appendChild(li);}
   closeSettings(()=>open('log'));
 };

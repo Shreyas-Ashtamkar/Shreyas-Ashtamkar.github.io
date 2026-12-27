@@ -3,15 +3,15 @@
 A turn-based board game for 2–4 players. Put marbles ("particles") into cells; a full cell bursts, sends one to each neighbour and captures it. The reactor heats up, tiles melt into plasma, and the last player with atoms wins.
 
 ## Rules
-1. On your turn, place one particle in an empty cell or in one of yours. You may also use the laser and graphite first; only placing ends the turn.
+1. On your turn, place one particle in an empty cell or in one of yours. First you may use **one** power; only placing ends the turn.
 2. A cell needs as many particles as it has neighbours (shared sides). Full, it bursts: one particle to each neighbour, which becomes yours.
-3. One particle short, a cell is **activated**. It bursts by itself on the third of its owner's turns after that, before they play.
-4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. The gauge stays still during a chain and updates when it ends. If it reads above 30%, **every** tile that splits in the next chain (a move, a decay burst or a laser) turns into **plasma** (developer options can check it live, or at the chain's end, instead).
-5. Plasma can't be played on and absorbs particles. It fades to black with a faint purple glow and is playable again on the 8th turn after it melted (all players' turns counted). If every tile is plasma, nobody wins. After a chain, plasma more than 2 layers deep turns back into tiles.
-6. **Laser:** bursts one of your atoms and always leaves plasma. Earned by a burst from your own tap; hold 1. After firing, you wait 10 of your moves to fire again (you can still earn the next one meanwhile). It sits under a cover: one tap opens it, the next arms it.
-7. **Graphite:** a rod on one wall absorbs one particle. Earned every 2nd own turn; hold 2. Atoms behind a standing rod add no pressure. Not usable above 75% pressure (developer options can lock the laser there too).
+3. One particle short, a cell is **activated**. Its owner has 4 turns to use it; left unused, it bursts by itself. It blinks faster as that nears.
+4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 50% on boards up to 36 cells, 65% up to 56, 80% up to 90, 90% beyond.
+5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
+6. **Energizer:** bursts one of your atoms and leaves plasma. Earned by a burst from your own tap; hold 1. After firing you wait 5 of your turns.
+7. **Control rod:** on a wall clear of the board's edge and of other rods (corners too). It absorbs one particle. An atom with a rod on its cell never bursts by itself. A second rod on the same wall **reinforces** it (3 particles). The Energizer breaks a plain rod and flies on; a reinforced one stops it, and breaks. Earned every 2nd own turn; hold 1. Locked above 75% pressure.
 
-Boards: square, hexagon, triangle (beta), pentagon (beta). Columns and rows are chosen on the setup screens (online: by the host, in the room).
+Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, the Energizer and control rods can each be switched off. Online, the host chooses.
 
 ## Play
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.

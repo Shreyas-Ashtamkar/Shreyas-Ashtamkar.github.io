@@ -3,6 +3,8 @@ const fs=require('fs'),path=require('path'),A=require('assert');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const {makeBoard,Engine,RULES,SIZES,fit}=new Function(src+';return{makeBoard,Engine,RULES,SIZES,fit}')();
 A.equal(RULES.pressAt,0);
+const STD={...RULES};
+RULES.plasmaAbove=30;
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1],[1,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
 for(const[t,n,q]of[['sq',30,4],['hex',35,6],['tri',42,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
@@ -19,9 +21,9 @@ put(S,12,0,3);let T=go(S,'place',12);A.deepEqual(N(T,[7,13,17,11,12]),[1,1,1,1,0
 S=mk();G.press(S);A.equal(S.heat,0,'lone activated atoms press on nobody');put(S,1,0,1);G.press(S);A.equal(S.heat,100/30,'1 of 30 cells');put(S,1,0,2);S.c[20].m=S.c[21].m=2;G.press(S);A(Math.abs(S.heat-200/28)<1e-9,'2 of 28, plasma left out');
 S=G.fresh(2);S.moved=[3,3];put(S,12,0,3);put(S,13,1,1);put(S,29,1,1);G.press(S);const pr=S.heat;A.equal(pr,100/30);RULES.plasmaAbove=pr;T=G.play(S,{t:'place',i:12}).S;A.equal(T.c[12].m,0,'at the line is not above it');RULES.plasmaAbove=3;T=G.play(S,{t:'place',i:12}).S;A(T.c[12].m>0);RULES.plasmaAbove=30;A(T.c.every(c=>!(c.m&&c.n)));
 // activation: nothing happens by itself before it; then two own turns, bursting on the third, before or after playing
-for(const after of[0,1]){RULES.decayAfter=after;S=G.fresh(2);S.moved=[3,3];put(S,12,0,2);put(S,22,0,1);put(S,29,1,1);S.c[29].n=0;S.c[29].o=-1;put(S,4,1,1);S.c[4].n=0;S.c[4].o=-1;put(S,27,1,1);let R=G.play(S,{t:'place',i:12}),own=0,log=[];
+for(const after of[0,1]){RULES.decayTurns=2;RULES.decayAfter=after;S=G.fresh(2);S.moved=[3,3];put(S,12,0,2);put(S,22,0,1);put(S,29,1,1);S.c[29].n=0;S.c[29].o=-1;put(S,4,1,1);S.c[4].n=0;S.c[4].o=-1;put(S,27,1,1);let R=G.play(S,{t:'place',i:12}),own=0,log=[];
   const mine=[5,15,2],his=[19,9,28];A(!R.fr.some(f=>f.decay>=0));for(let q=0;q<3;q++){R=G.play(R.S,{t:'place',i:his[q]});if(R.fr.some(f=>f.decay===0))log.push('before'+(q+1));if(log.length)break;R=G.play(R.S,{t:'place',i:mine[q]});if(R.fr.some(f=>f.decay===0))log.push('after'+(q+1));}
-  A.deepEqual(log,[after?'after3':'before3']);}RULES.decayAfter=0;
+  A.deepEqual(log,[after?'after2':'before3']);}RULES.decayAfter=0;RULES.decayTurns=4;
 S=mk();put(S,12,0,1);T=S;T=G.play(T,{t:'place',i:22}).S;for(let q=0;q<2;q++)T=G.play(T,{t:'place',i:T.cur?4:20}).S;A.equal(T.c[12].n,1);A.equal(T.c[12].t,-1);
 // later ideas work when switched on
 RULES.rodMelts=5;S=mk();S.w[3]=1;S.heat=60;A(!G.legal(S,{t:'wall',e:B.eid['0_1']}));put(S,1,0,2);G.press(S);A.equal(S.w[3],0);RULES.rodMelts=0;
@@ -49,11 +51,12 @@ S=mk();for(const i of[7,17,11,8,18,14])S.c[i].m=5;put(S,12,0,3);put(S,13,0,1);r=
 RULES.plasmaBounce=0;
 // late melting: every tile that split goes after the chain, refilled or not
 RULES.meltLate=1;RULES.plasmaAbove=-1;S=mk();put(S,12,0,3);put(S,13,1,3);r=run(S,'place',12);const k1=r.fr.findIndex(f=>f.melted&&f.melted.length),k2=r.fr.map(f=>!!(f.hot&&f.hot.length)).lastIndexOf(true);A(k1>k2&&k2>=1);A(r.S.c.every(c=>!(c.m&&c.n)));A(r.S.c[13].m>0);A(r.S.c[12].m>0);A.equal(r.S.late.length,0);RULES.meltLate=0;RULES.plasmaAbove=30;
-S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[0,2],[0,2]],'turns give rods, never lasers');
+S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[0,1],[0,1]],'turns give rods, never lasers');
 // a player leaving: their atoms go, the turn moves on, and the last one standing wins
 {const F=G.fresh(3);F.moved=[3,3,3];put(F,0,0,1);put(F,14,1,1);put(F,29,2,1);let T=G.play(F,{t:'quit',p:0}).S;A(T.out[0]);A.equal(T.c[0].n,0);A.equal(T.cur,1);A.equal(T.win,-1);T=G.play(T,{t:'quit',p:2}).S;A.equal(T.win,1);}
 // atom kinds: every cell records one; a kind nobody has designed says so
 {const F=G.fresh(2);A.equal(F.c[0].k,0);F.c[0].k=1;A.throws(()=>G.need(F,0),/unimplemented: atom kind 1/);A(!G.legal(F,{t:'nonsense',i:3}));}
+Object.assign(RULES,STD);
 // whole games between bots finish on every board, and replaying the moves through JSON gives the same state (that is what online relies on)
 for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t),g=Engine(b),h=Engine(makeBoard(t));let S=g.fresh(P),R=h.fresh(P),k=0;
   while(S.win<0&&k++<3000){const m=g.bot(S);A(m&&g.legal(S,m),t+' bot move');S=g.play(S,m,true).S;R=h.play(R,JSON.parse(JSON.stringify(m))).S;if(k%9===0)R=JSON.parse(JSON.stringify(R));A.equal(JSON.stringify(R),JSON.stringify(S),t+' replay at move '+k);}
@@ -72,18 +75,38 @@ RULES.pressAt=0;
   RULES.plasmaAbove=100;let R=G.play(mk2(),{t:'place',i:12});const end=R.S.heat;A(end>0);A.equal(R.S.c[12].m,0);
   RULES.plasmaAbove=end-1;R=G.play(mk2(),{t:'place',i:12});A(R.S.c[12].m>0,'above the line at turn end: the burst tile melts');const now=R.S.heat,F=JSON.parse(JSON.stringify(R.S));G.press(F);A.equal(F.heat,now);RULES.plasmaAbove=30;RULES.pressAt=0;}
 // above the lock line: no graphite; the laser only if the option says so
-{const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,1]];put(F,0,0,1);F.heat=80;A(!G.legal(F,{t:'wall',e:B.eid['0_1']}));A(G.legal(F,{t:'laser',i:0}));RULES.lockLaser=1;A(!G.legal(F,{t:'laser',i:0}));RULES.lockLaser=0;F.heat=75;A(G.legal(F,{t:'wall',e:B.eid['0_1']}));}
+{const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,1]];put(F,0,0,1);F.heat=80;A(!G.legal(F,{t:'wall',e:B.eid['12_13']}));put(F,12,0,1);A(G.legal(F,{t:'laser',i:0}));RULES.lockLaser=1;A(!G.legal(F,{t:'laser',i:0}));RULES.lockLaser=0;F.heat=75;A(G.legal(F,{t:'wall',e:B.eid['12_13']}));}
 // the gauge holds still through a chain, and every tile that splits while it reads high melts
 for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;for(let n=0;n<8;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<400){const R=g.play(S,g.bot(S));let gauge=S.heat;
-  for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(gauge>RULES.plasmaAbove){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}}else if(f.post)gauge=f.post.heat;}S=R.S;}}A(hot>0);}
+  for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(gauge>g.above()){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}}else if(f.post)gauge=f.post.heat;}S=R.S;}}A(hot>0);}
 // every grid size on offer: a full rectangle of convex cells, connected, neighbours = sides shared with other cells
 {const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
  for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]),id=ty+' '+c+'x'+r;A.deepEqual(b.size,[c,r],id);A.equal(b.N,c*r,id);
   A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,id+' fills its rectangle');const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');
   b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,d]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,d,0],[y,d,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-d)-(d-y)*(e-a)>=-1e-6,id+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,id+' cell '+i);});}}
  A.deepEqual(fit('pent',[99,5]),[8,6]);A.deepEqual(fit('tri',['x',null]),[7,6]);}
-// after firing, a player waits 10 of their own moves; the other player's laser is untouched
-{const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0],[1,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0}).S;A.equal(T.lw[0],10);A.equal(T.lw[1],0);const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur)});
-  for(let k=1;k<=10;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
-  T.ch[0][0]=1;A.equal(T.lw[0],0);A(can(T),'free again after 10 moves');}
+// after firing, a player waits 5 of their own moves; the other player's laser is untouched
+{const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0],[1,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0}).S;A.equal(T.lw[0],5);A.equal(T.lw[1],0);const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur)});
+  for(let k=1;k<=5;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
+  T.ch[0][0]=1;A.equal(T.lw[0],0);A(can(T),'free again after 5 moves');}
+// N = the owner's turns to use an activated atom: left unused, it bursts before their next one
+for(const N of[1,4]){RULES.decayTurns=N;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,29,1,1);let R=G.play(F,{t:'place',i:12}),used=0;const mine=[0,4,25,21,2],his=[29,28,19,9,24];
+  for(let q=0;q<6;q++){R=G.play(R.S,{t:'place',i:his[q%5]});if(R.fr.some(f=>f.decay===0))break;used++;R=G.play(R.S,{t:'place',i:mine[q%5]});}A.equal(used,N,'turns to use it at '+N);}RULES.decayTurns=4;
+// control rods: clear of the rim and of each other; a second rod reinforces; one power a turn
+{const id=(a,b)=>B.eid[a+'_'+b],F=G.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,1]];put(F,12,0,1);put(F,29,1,1);A(!G.fits(F,id(0,1)),'rim');A(G.fits(F,id(12,13)));
+  let T=go(F,'wall',id(12,13));A(!G.fits(T,id(12,17)),'corner to corner');A(G.fits(T,id(12,13)),'the same wall');T.ch[0]=[1,1];A(!G.legal(T,{t:'laser',i:12}),'one power a turn');A(!G.legal(T,{t:'wall',e:id(12,13)}));
+  T=go(T,'place',0);A.equal(T.used,false);T=go(T,'place',29);T.ch[0]=[1,1];T=go(T,'wall',id(12,13));A.equal(T.w[id(12,13)],3);A(T.r[id(12,13)]);T.used=false;T.ch[0]=[1,1];A(!G.legal(T,{t:'wall',e:id(12,13)}),'already reinforced');}
+// the Energizer breaks a plain rod and its particle flies on; a reinforced rod stops that particle, and goes
+for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0],[1,0]];put(F,12,0,2);put(F,29,1,1);const e=B.eid['12_13'];F.w[e]=hard?3:1;F.r[e]=hard;const T=go(F,'laser',12);A.equal(T.w[e],0);A.equal(T.r[e],0);A.equal(T.c[13].n,hard?0:1);}
+// a rod on any side of a cell holds its atom: no countdown until the rod is gone
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);F.c[12].t=1;put(F,29,1,1);F.cur=1;const e=B.eid['12_13'];F.w[e]=1;let T=go(F,'place',29);A(!G.play(F,{t:'place',i:29}).fr.some(f=>f.decay===0));A.equal(T.c[12].t,1);F.w[e]=0;A(G.play(F,{t:'place',i:29}).fr.some(f=>f.decay===0));}
+// option: under high pressure an activated atom gets fewer turns
+{RULES.rushAbove=1;RULES.rushBy=2;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,13,1,2);put(F,29,1,1);const T=go(F,'place',12);A.equal(T.c[12].t,3);RULES.rushAbove=0;}
+// switched off: no plasma from anything, nothing to earn
+{const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0],[0,0]]);}A(S.win>=0);}
+ const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:P.fresh(2).w.length&&B.eid['12_13']}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12}).S.c[12].m,0);}
+// bigger boards start plasma later, and the custom level moves it
+RULES.plasmaAbove=50;
+A.deepEqual([[5,6],[6,8],[8,10],[9,12]].map(z=>Engine(makeBoard('sq',z)).above()),[50,65,80,90]);
+A.deepEqual(['stable','active','volatile','critical'].map(level=>Engine(makeBoard('sq',null,{level})).above()),[70,50,35,20]);
 console.log('engine ok');

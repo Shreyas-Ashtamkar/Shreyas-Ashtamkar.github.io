@@ -22,7 +22,7 @@ with sync_playwright() as p:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)
         if not (pg.is_visible('#game') and pg.evaluate('AD.B.type')==board): pg.screenshot(path='/tmp/ad-fail.png'); ok(False,'start did not open '+board)
         for turn in range(6):
-            try: pg.wait_for_function('!AD.busy && AD.S.cur===0',timeout=20000)
+            try: pg.wait_for_function('!AD.busy && (AD.S.cur===0||AD.S.win>=0)',timeout=20000)
             except Exception: print(board,turn,pg.evaluate("[AD.S.turn,AD.S.cur,AD.S.win,AD.busy,AD.S.out.join(),AD.S.c.map(c=>c.o+':'+c.n+':'+c.m).join(' ')]"),errs); pg.screenshot(path='/tmp/ad-fail.png'); raise
             if pg.evaluate('AD.S.win>=0'): break
             i=pg.evaluate("AD.S.c.map((c,i)=>i).find(i=>AD.G.legal(AD.S,{t:'place',i}))"); n=pg.evaluate('AD.S.turn'); tap(pg,i); pg.wait_for_function('AD.S.turn>%d||AD.S.win>=0'%n,timeout=20000)

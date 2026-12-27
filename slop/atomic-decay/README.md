@@ -11,7 +11,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 6. **Laser:** bursts one of your atoms and always leaves plasma. Earned by a burst from your own tap; hold 1. It sits under a cover: one tap opens it, the next arms it.
 7. **Graphite:** a rod on one wall absorbs one particle. Earned every 2nd own turn; hold 2. Atoms behind a standing rod add no pressure. Not usable above 75% pressure (developer options can lock the laser there too).
 
-Boards: square, hexagon, triangle (beta), pentagon (beta).
+Boards: square, hexagon, triangle (beta), pentagon (beta). Columns and rows are chosen on the setup screens (online: by the host, in the room).
 
 ## Play
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.

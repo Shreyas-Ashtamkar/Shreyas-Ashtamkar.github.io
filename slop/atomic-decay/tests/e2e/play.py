@@ -39,6 +39,9 @@ with sync_playwright() as p:
     pg.click('#again'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); tap(pg,29); pg.wait_for_function('!AD.busy&&AD.S.cur===0')
     pg.click('#undo'); ok(pg.evaluate('AD.S.cur')==1 and pg.evaluate('AD.S.c[29].n')==0,'pass and play: undo steps back one move')
     pg.click('#again'); ok(pg.evaluate('AD.S.turn')==0,'restart'); pg.click('#exit')
-    pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
+    pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); 
+    pg.locator('#right .pick [data-ax="0"][data-d="1"]').click(); pg.locator('#right .pick [data-ax="1"][data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-console')).sizes.sq")==[6,7],'grid size set on the setup screen')
+    pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
+    start(pg); ok(pg.evaluate('AD.B.size')==[6,7] and pg.evaluate('AD.S.c.length')==42,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=52.5,'cells no bigger than 52px'); pg.click('#exit')
     pg.reload(); ok(pg.evaluate("document.getElementById('mHuman').getAttribute('aria-pressed')")=='true','settings remembered')
     ok(errs==[],'no page errors %s'%errs); br.close()

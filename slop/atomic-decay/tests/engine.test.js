@@ -1,7 +1,7 @@
 // Run: node slop/atomic-decay/tests/engine.test.js  (loads the engine straight out of index.html)
 const fs=require('fs'),path=require('path'),A=require('assert');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const {makeBoard,Engine,RULES}=new Function(src+';return{makeBoard,Engine,RULES}')();
+const {makeBoard,Engine,RULES,SIZES,fit}=new Function(src+';return{makeBoard,Engine,RULES,SIZES,fit}')();
 A.equal(RULES.pressAt,0);
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1],[1,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
@@ -76,4 +76,10 @@ RULES.pressAt=0;
 // the gauge holds still through a chain, and every tile that splits while it reads high melts
 for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;for(let n=0;n<8;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<400){const R=g.play(S,g.bot(S));let gauge=S.heat;
   for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(gauge>RULES.plasmaAbove){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}}else if(f.post)gauge=f.post.heat;}S=R.S;}}A(hot>0);}
+// every grid size on offer: a full rectangle of convex cells, connected, neighbours = sides shared with other cells
+{const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
+ for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]),id=ty+' '+c+'x'+r;A.deepEqual(b.size,[c,r],id);A.equal(b.N,c*r,id);
+  A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,id+' fills its rectangle');const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');
+  b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,d]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,d,0],[y,d,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-d)-(d-y)*(e-a)>=-1e-6,id+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,id+' cell '+i);});}}
+ A.deepEqual(fit('pent',[99,5]),[8,6]);A.deepEqual(fit('tri',['x',null]),[7,6]);}
 console.log('engine ok');

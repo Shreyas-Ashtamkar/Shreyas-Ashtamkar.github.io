@@ -197,5 +197,13 @@ test('v3 AI: every level returns a legal move with charges in hand', () => {
   }
 });
 
+test('atom kinds: cells record their kind, it travels with the split, and undesigned kinds say so', () => {
+  const s = Engine.create(9, 6, 2); Engine.move(s, 0); Engine.move(s, 40); Engine.move(s, 0);
+  assert.strictEqual(Engine.cap(s, 0), 2); assert.strictEqual(s.atom[1], 0);
+  s.atom[20] = 1; s.cnt[20] = 1; s.own[20] = 0;
+  assert.throws(() => Engine.cap(s, 20), /unimplemented: atom kind 1/);
+  const u = Engine.unpack(JSON.parse(JSON.stringify(Engine.pack(s)))); assert.strictEqual(u.atom[20], 1); assert.strictEqual(Engine.hash(u), Engine.hash(s));
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

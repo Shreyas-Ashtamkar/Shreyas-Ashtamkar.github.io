@@ -299,6 +299,11 @@ button,input[type=text],input[type=password]{border-radius:999px}
 #foot{flex-wrap:nowrap;gap:5px;font-size:10px;letter-spacing:.06em;padding-top:4px;width:100%}
 #foot button,#foot button#bMenu{flex:0 1 auto;white-space:nowrap;margin:0;padding:7px 8px;border:1px solid var(--line)}
 @media (max-width:380px){#foot{gap:3px;letter-spacing:0}#foot button,#foot button#bMenu{padding:7px 5px}}
+#turnBox{flex:none;height:90px;overflow:hidden;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:center;gap:6px}
+#turnBox #status{max-width:100%;white-space:nowrap;overflow:hidden;line-height:22px}
+#turnBox #bar{gap:4px 12px;font-size:12px}
+#turnBox .chip .nm{max-width:7ch}
+#tip{flex:none;height:30px;line-height:15px;overflow:hidden}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -448,6 +453,18 @@ button,input[type=text],input[type=password]{border-radius:999px}
 <script id="engine">
 const Engine=(()=>{
   const cache={};
+  /* ---- atom kinds: everything that differs from one kind of atom to another lives here ----
+     Each cell records its kind (s.atom). Only 'basic' exists. To add a kind, add an entry, then fill in every UNIMPLEMENTED below. */
+  const UNIMPLEMENTED=what=>{throw new Error('unimplemented: '+what);};
+  const ATOMS=[{
+    id:'basic',
+    critical:neighbours=>neighbours, // particles at which it splits: 2 in a corner, 3 on an edge, 4 inside
+    emit:neighbours=>neighbours,     // where the split particles fly: one to each neighbour
+    halfLife:null,                   // turns a loaded atom lasts; null = the lobby's Decay setting
+  }];
+  const atomAt=(s,i)=>ATOMS[s.atom[i]]||UNIMPLEMENTED('atom kind '+s.atom[i]);
+  const cap=(s,i)=>atomAt(s,i).critical(geo(s.R,s.C).nb[i].length);
+  const halfLife=(s,i)=>atomAt(s,i).halfLife??s.decay;
   function geo(R,C){
     const k=R+'x'+C;if(cache[k])return cache[k];
     const N=R*C,nb=new Array(N),cap=new Uint8Array(N);
@@ -474,13 +491,13 @@ const Engine=(()=>{
     const g=geo(R,C);
     const s={R,C,n,cnt:new Uint8Array(g.N),own:new Int8Array(g.N).fill(-1),moved:Array(n).fill(false),alive:Array(n).fill(true),cur:0,over:false,win:-1,moves:0,
       // v3: decay = turns a loaded cell lasts (0 = off); timer = turns left (-1 = none); ch = power charges; prog = placements towards the next charge
-      decay:clampDecay(rules&&rules.decay),powers:!!(rules&&rules.powers),timer:new Int8Array(g.N).fill(-1),ch:new Uint8Array(n),prog:new Uint8Array(n)};
+      decay:clampDecay(rules&&rules.decay),powers:!!(rules&&rules.powers),timer:new Int8Array(g.N).fill(-1),atom:new Uint8Array(g.N),ch:new Uint8Array(n),prog:new Uint8Array(n)};
     (gone||[]).forEach(p=>{if(p<n){s.moved[p]=true;s.alive[p]=false;}});
     refresh(s);
     if(s.win>=0||!s.alive.some(Boolean))s.over=true;else if(!s.alive[s.cur])advance(s);
     return s;
   }
-  const clone=s=>({R:s.R,C:s.C,n:s.n,cnt:s.cnt.slice(),own:s.own.slice(),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves,decay:s.decay,powers:s.powers,timer:s.timer.slice(),ch:s.ch.slice(),prog:s.prog.slice()});
+  const clone=s=>({R:s.R,C:s.C,n:s.n,cnt:s.cnt.slice(),own:s.own.slice(),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves,decay:s.decay,powers:s.powers,timer:s.timer.slice(),atom:s.atom.slice(),ch:s.ch.slice(),prog:s.prog.slice()});
   // A move is one integer: kind*N+cell, where kind 0 = place an orb, 1 = Beam, 2 = Graphite.
   const kindOf=(s,m)=>Math.floor(m/s.cnt.length),cellOf=(s,m)=>m%s.cnt.length;
   function legal(s,m){
@@ -489,18 +506,18 @@ const Engine=(()=>{
     if(k===0)return s.own[i]===-1||s.own[i]===s.cur;
     if(k>2||!s.powers||!s.ch[s.cur])return false;
     if(k===1)return s.own[i]===s.cur; // Beam: your own cell, straight to critical mass
-    return s.own[i]>=0&&(s.cnt[i]>1||(s.timer[i]>=0&&s.timer[i]<s.decay)); // Graphite: any occupied cell it would actually change
+    return s.own[i]>=0&&(s.cnt[i]>1||(s.timer[i]>=0&&s.timer[i]<halfLife(s,i))); // Graphite: any occupied cell it would actually change
   }
   function apply(s,m){
     const k=kindOf(s,m),i=cellOf(s,m);
-    if(k===0){s.cnt[i]++;s.own[i]=s.cur;s.moved[s.cur]=true;return;}
+    if(k===0){if(!s.cnt[i])s.atom[i]=0;s.cnt[i]++;s.own[i]=s.cur;s.moved[s.cur]=true;return;} // choosing which kind to place is unimplemented: it is always 'basic'
     s.ch[s.cur]--;
-    if(k===1)s.cnt[i]=geo(s.R,s.C).cap[i];
+    if(k===1)s.cnt[i]=cap(s,i);
     else{s.cnt[i]=1;s.timer[i]=-1;}
   }
-  function critical(s){const g=geo(s.R,s.C),o=[];for(let i=0;i<g.N;i++)if(s.cnt[i]>=g.cap[i])o.push(i);return o;}
-  function detonate(s,ex){const g=geo(s.R,s.C);for(const i of ex){s.timer[i]=-1;s.cnt[i]-=g.cap[i];if(!s.cnt[i])s.own[i]=-1;}}
-  function land(s,ex,p){const g=geo(s.R,s.C);for(const i of ex)for(const j of g.nb[i]){s.cnt[j]++;if(s.own[j]!==p)s.timer[j]=-1;s.own[j]=p;}}
+  function critical(s){const g=geo(s.R,s.C),o=[];for(let i=0;i<g.N;i++)if(s.cnt[i]>=cap(s,i))o.push(i);return o;}
+  function detonate(s,ex){const g=geo(s.R,s.C);for(const i of ex){s.timer[i]=-1;s.cnt[i]-=cap(s,i);if(!s.cnt[i])s.own[i]=-1;}}
+  function land(s,ex,p){const g=geo(s.R,s.C);for(const i of ex)for(const j of atomAt(s,i).emit(g.nb[i])){if(s.cnt[j]&&s.atom[j]!==s.atom[i])UNIMPLEMENTED('two atom kinds meeting in one cell');s.atom[j]=s.atom[i];s.cnt[j]++;if(s.own[j]!==p)s.timer[j]=-1;s.own[j]=p;}}
   function* waves(s,p,decay){
     let w=0;
     for(;w<2000;w++){
@@ -515,8 +532,8 @@ const Engine=(()=>{
   function arm(s){
     const g=geo(s.R,s.C);
     for(let i=0;i<g.N;i++){
-      if(!s.decay||!s.cnt[i]||s.cnt[i]!==g.cap[i]-1)s.timer[i]=-1;
-      else if(s.timer[i]<0)s.timer[i]=s.decay;
+      if(!s.decay||!s.cnt[i]||s.cnt[i]!==cap(s,i)-1)s.timer[i]=-1;
+      else if(s.timer[i]<0)s.timer[i]=halfLife(s,i);
     }
   }
   // End of turn: count down the timers armed on earlier turns. Cells at 0 burst, one owner at a time, starting with the player who just moved.
@@ -529,7 +546,7 @@ const Engine=(()=>{
       const p=(s.cur+k)%s.n,ex=[];
       for(let i=0;i<g.N;i++)if(s.timer[i]===0&&s.own[i]===p)ex.push(i);
       if(!ex.length)continue;
-      for(const i of ex)s.cnt[i]=g.cap[i];
+      for(const i of ex)s.cnt[i]=cap(s,i);
       total+=yield* waves(s,p,true);
     }
     return total;
@@ -568,12 +585,12 @@ const Engine=(()=>{
     mix(s.cur);mix(s.moves);mix(s.moves>>8);
     for(let p=0;p<s.n;p++){mix(s.alive[p]?1:0);mix(s.moved[p]?1:0);}
     mix(s.over?1:0);mix(s.win+1);mix(s.n);
-    mix(s.decay);mix(s.powers?1:0);for(let i=0;i<s.timer.length;i++)mix(s.timer[i]+1);
+    mix(s.decay);mix(s.powers?1:0);for(let i=0;i<s.timer.length;i++){mix(s.timer[i]+1);mix(s.atom[i]);}
     for(let p=0;p<s.n;p++){mix(s.ch[p]);mix(s.prog[p]);}return h.toString(36);
   }
-  const pack=s=>({R:s.R,C:s.C,n:s.n,cnt:Array.from(s.cnt),own:Array.from(s.own),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves,decay:s.decay,powers:s.powers,timer:Array.from(s.timer),ch:Array.from(s.ch),prog:Array.from(s.prog)});
-  const unpack=o=>({R:o.R,C:o.C,n:o.n,cnt:Uint8Array.from(o.cnt),own:Int8Array.from(o.own),moved:o.moved.slice(),alive:o.alive.slice(),cur:o.cur,over:o.over,win:o.win,moves:o.moves,decay:o.decay,powers:o.powers,timer:Int8Array.from(o.timer),ch:Uint8Array.from(o.ch),prog:Uint8Array.from(o.prog)});
-  return{geo,create,clone,orbs,refresh,legal,kindOf,cellOf,critical,detonate,land,advance,arm,steps,move,forfeit,hash,pack,unpack,EARN_MOVES,EARN_CHAIN,MAX_CH};
+  const pack=s=>({R:s.R,C:s.C,n:s.n,cnt:Array.from(s.cnt),own:Array.from(s.own),moved:s.moved.slice(),alive:s.alive.slice(),cur:s.cur,over:s.over,win:s.win,moves:s.moves,decay:s.decay,powers:s.powers,timer:Array.from(s.timer),atom:Array.from(s.atom),ch:Array.from(s.ch),prog:Array.from(s.prog)});
+  const unpack=o=>({R:o.R,C:o.C,n:o.n,cnt:Uint8Array.from(o.cnt),own:Int8Array.from(o.own),moved:o.moved.slice(),alive:o.alive.slice(),cur:o.cur,over:o.over,win:o.win,moves:o.moves,decay:o.decay,powers:o.powers,timer:Int8Array.from(o.timer),atom:Uint8Array.from(o.atom),ch:Uint8Array.from(o.ch),prog:Uint8Array.from(o.prog)});
+  return{geo,cap,halfLife,ATOMS,create,clone,orbs,refresh,legal,kindOf,cellOf,critical,detonate,land,advance,arm,steps,move,forfeit,hash,pack,unpack,EARN_MOVES,EARN_CHAIN,MAX_CH};
 })();
 </script>
 
@@ -586,10 +603,9 @@ const AI=(()=>{
   function legalMoves(s){
     const N=s.cnt.length,m=[];for(let i=0;i<N;i++)if(s.own[i]===-1||s.own[i]===s.cur)m.push(i);
     if(s.powers&&s.ch[s.cur]){
-      const cap=Engine.geo(s.R,s.C).cap;
       for(let i=0;i<N;i++){
         if(Engine.legal(s,N+i))m.push(N+i);
-        if(s.cnt[i]>=cap[i]-1&&Engine.legal(s,2*N+i))m.push(2*N+i); // Graphite only matters on loaded cells
+        if(s.cnt[i]>=Engine.cap(s,i)-1&&Engine.legal(s,2*N+i))m.push(2*N+i); // Graphite only matters on loaded cells
       }
     }
     return m;
@@ -601,8 +617,8 @@ const AI=(()=>{
     for(let i=0;i<g.N;i++){
       const n=s.cnt[i];if(!n)continue;const o=s.own[i];
       orbs[o]+=n;cells[o]++;
-      if(o===me&&n===g.cap[i]-1)loaded+=g.cap[i]===2?1.2:1;
-      for(const j of g.nb[i]){const x=s.own[j];if(x>=0&&x!==o&&s.cnt[j]>=g.cap[j]-1){risk[o]+=n+1;break;}}
+      if(o===me&&n===Engine.cap(s,i)-1)loaded+=Engine.cap(s,i)===2?1.2:1;
+      for(const j of g.nb[i]){const x=s.own[j];if(x>=0&&x!==o&&s.cnt[j]>=Engine.cap(s,j)-1){risk[o]+=n+1;break;}}
     }
     let sc=0;
     for(let p=0;p<s.n;p++){
@@ -618,8 +634,8 @@ const AI=(()=>{
     return legalMoves(s).map(i=>{
       if(i>=g.N)return [(i<2*g.N?2:1)+rand()*.3,i];
       const n=s.cnt[i];let k=0;
-      if(n+1>=g.cap[i])k+=3;
-      if(n===0)k+=(4-g.cap[i])*.5;else k+=.2*n;
+      if(n+1>=Engine.cap(s,i))k+=3;
+      if(n===0)k+=(4-Engine.cap(s,i))*.5;else k+=.2*n;
       return [k+rand()*.3,i];
     }).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
   }
@@ -855,7 +871,7 @@ function buildChips(){
 function size(){
   if(!R)return;
   const r=$('wrap').getBoundingClientRect();
-  const w=Math.min(r.width-4,640),h=r.height-4; // as big as the space allows
+  const w=Math.min(r.width*.87,520),h=r.height-8; // a little in from the edges
   const s=Math.max(26,Math.floor(Math.min(w/C,h/R)));
   document.documentElement.style.setProperty('--cell',s+'px');
 }
@@ -866,7 +882,7 @@ function draw(){
   const g=Engine.geo(R,C);let loaded=0;
   for(let i=0;i<g.N;i++){
     const n=S.cnt[i],o=S.own[i];
-    if(n&&n===g.cap[i]-1)loaded++;
+    if(n&&n===Engine.cap(S,i)-1)loaded++;
     const t=S.timer[i],dec=t>0&&n?`, decays in ${t}`:'';
     const due=t===1&&n>0; // bursts at the end of this turn: the glow blinks
     const key=o*16+n+(ringsOn()?1000:0)+(due?2000:0);
@@ -875,11 +891,11 @@ function draw(){
     keys[i]=key;
     if(!n){el.innerHTML='';glowSet(i,-1,0,9,0,0);el.setAttribute('aria-label',`${cellName(i)}, empty`);continue;}
     const pos=LAYOUT[Math.min(n,4)];
-    const hot=n>=g.cap[i]-1,rn=Math.random;
+    const hot=n>=Engine.cap(S,i)-1,rn=Math.random;
     // per-atom randomness: spin direction/speed/phase and vibration speed/phase; only hot (one step from bursting) atoms vibrate and spin faster
     const vd=(.15+rn()*.12).toFixed(2),vp=(rn()*.3).toFixed(2);
     const mv=`--pc:var(--p${o});--sd:${(hot?1.3+rn()*.7:6+rn()*3).toFixed(2)}s;--sr:${rn()<.5?'reverse':'normal'};--sp:-${(rn()*8).toFixed(2)}s;--vd:${vd}s;--vp:-${vp}s;--va:3.5`;
-    glowSet(i,o,n,g.cap[i]-n,vd,vp,due);
+    glowSet(i,o,n,Engine.cap(S,i)-n,vd,vp,due);
     el.innerHTML=`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
       pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*13}%);top:calc(50% + ${y*13}%)"></span>`).join('')+'</div>';
     el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}${dec}`);
@@ -1011,7 +1027,7 @@ async function play(m){
   const had=S.ch[p],turn=Engine.steps(S,m);
   if(kind===1){Snd.beam();announce(`${pname(p)} fires a Beam at ${cellName(i)}`);}
   else if(kind===2){Snd.thunk();announce(`${pname(p)} drops Graphite on ${cellName(i)}`);}
-  else Snd.place(Engine.geo(R,C).cap[i],p);
+  else Snd.place(Engine.cap(S,i),p);
   let st=turn.next(),n=0,decayed=false;draw(); // the move is on the board (and any first burst has left its cell)
   while(!st.done){
     const{ex,p:q,decay}=st.value;n++;
@@ -1346,7 +1362,7 @@ REACTS.forEach(e=>{const b=document.createElement('button');b.type='button';b.te
 
 /* ---- lobby (shared by host and guests) ---- */
 /* ---- game setup: every mode configures its game in the lobby ---- */
-const autoGrid=n=>n<=2?'s':n<=4?'m':'l'; // default grid grows with the table
+const autoGrid=n=>n<=4?'m':'l'; // 6×9 is the normal board; big tables get a bigger one
 const gridDims=st=>st.grid==='x'?[st.rows,st.cols]:PRESETS[st.grid];
 const freeCol=(used,n)=>{for(let c=0;c<n;c++)if(!used.includes(c))return c;return 0;};
 const nextCol=(cur,used,n)=>{for(let k=1;k<=n;k++){const c=(cur+k)%n;if(!used.includes(c))return c;}return cur;};
@@ -1356,18 +1372,18 @@ function fixOnlineCols(st){ // the host's colour is a plain number on the setup,
 }
 function uniqCols(list,pal){const used=[];list.forEach(x=>{if(!(x.col>=0&&x.col<pal)||used.includes(x.col))x.col=freeCol(used,pal);used.push(x.col);});}
 const DECAYS=[0,2,3,4,5,6];
-const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
-  local:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'h',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
-  watch:{seats:[{k:'c',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'s',cols:6,rows:9},
-  online:{col:0,cpus:[],grid:'s',cols:6,rows:9}};
+const SETUP0={ai:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'m',cols:6,rows:9},
+  local:{seats:[{k:'h',col:0,name:'',lvl:'medium'},{k:'h',col:1,name:'',lvl:'medium'}],grid:'m',cols:6,rows:9},
+  watch:{seats:[{k:'c',col:0,name:'',lvl:'medium'},{k:'c',col:1,name:'',lvl:'medium'}],grid:'m',cols:6,rows:9},
+  online:{col:0,cpus:[],grid:'m',cols:6,rows:9}};
 const setups=(()=>{ // remembered between visits, checked on load
   const raw=store.get('ad-setup',{})||{},out=JSON.parse(JSON.stringify(SETUP0));
   const seat=x=>({k:x&&x.k==='c'?'c':'h',col:clampi(x&&x.col,0,LIM.pal-1),name:clean(x&&x.name),lvl:LEVELS.includes(x&&x.lvl)?x.lvl:'medium'});
   for(const m of ['ai','local','watch','online']){
     const r=raw[m],o=out[m];if(!r||typeof r!=='object')continue;
-    if(['s','m','l','x'].includes(r.grid))o.grid=r.grid;
+    if(raw.v>=4&&['s','m','l','x'].includes(r.grid))o.grid=r.grid; // older saves held the old default
     o.cols=clampi(r.cols??6,4,10);o.rows=clampi(r.rows??9,5,14);
-    if(raw.v===3&&DECAYS.includes(r.decay))o.decay=r.decay;
+    if(raw.v>=3&&DECAYS.includes(r.decay))o.decay=r.decay;
     if(m==='online'){o.col=clampi(r.col,0,LIM.on.pal-1);o.cpus=(Array.isArray(r.cpus)?r.cpus:[]).slice(0,LIM.on.bots).map(x=>({...seat(x),k:'c'}));}
     else if(Array.isArray(r.seats)&&r.seats.length){
       let ss=r.seats.slice(0,LIM.seats).map(seat);
@@ -1382,7 +1398,7 @@ const setups=(()=>{ // remembered between visits, checked on load
   uniqCols(out.ai.seats,LIM.pal);uniqCols(out.local.seats,LIM.pal);uniqCols(out.watch.seats,LIM.pal);fixOnlineCols(out.online);
   return out;
 })();
-const saveSetups=()=>store.set('ad-setup',{...setups,v:3});
+const saveSetups=()=>store.set('ad-setup',{...setups,v:4});
 const FUN=['Nova','Quark','Pixel','Blaze','Echo','Flux','Volt','Comet','Zephyr','Orbit','Ember','Frost','Sparky','Ziggy','Mango','Pebble','Rocket','Tango','Willow','Kiwi','Bolt','Luna','Atlas','Juno','Rex','Taz','Boson','Gizmo','Dash','Nimbus'];
 function rosterName(col){ // the saved friend for this colour, or a fresh random name that is then saved with it
   const r=setups.roster;

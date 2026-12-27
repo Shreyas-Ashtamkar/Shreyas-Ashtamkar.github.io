@@ -2,6 +2,9 @@
 
 Chain Reaction v3. A standalone fork of `slop/chain-reaction/` (taken at `5e947f9`): nothing is shared at runtime, and storage keys (`ad-*`), the offline cache (`ad-v*`) and online room ids (`adx-*`) are its own. Fixes do not flow between the two. The v3 plan is in `.future-plan/v3-engine.md`.
 
+## Atom kinds
+`ATOMS` in the engine holds everything that differs per kind (critical mass, where split particles go, half-life). Only `basic` exists; each cell records its kind in `s.atom`. Anything another kind would need that has no design yet throws `unimplemented: …` (mixing kinds in a cell; choosing which kind to place is not offered). AI, rendering and sounds ask `Engine.cap(s,i)`.
+
 ## Auto-decay (v3)
 - A loaded cell (one orb short of bursting) gets a timer. No numbers: on its last turn its glow blinks (even with heat glow off). Default 3 turns, counted across all players; the lobby's **Decay** dial sets Off or 2–6.
 - At 0 it bursts like a normal explosion, taking its neighbours for its owner. The timer restarts if the cell changes owner or stops being loaded.
@@ -19,7 +22,7 @@ Single-page game, served as-is by GitHub Pages: `slop/atomic-decay/`.
 - **Reactor menu.** One black "plant" the camera pans across, joined by glass pipes with flowing water (`Menu` in `index.html`). Valve = settings (only speed, heat glow and relay) · Play ↓ → **Single player** (one tap starts you vs a bot) or **Multiplayer** → **Pass n Play** (lobby) or **Online** → **Host** / **Join**. Back button or Esc goes up one level. Every game option lives in the lobby.
 - **Your name lives in Settings only** (full Settings is reached from the game and every lobby). It is sent to the room when you join and again whenever you save it; lobby rows show it read-only.
 - **Setup lobby (every mode).** A grid dial on top (small / medium / large / custom with steppers), then one row per player: a colour dot, a name, and for CPUs their own level (easy / medium / hard). Tap a dot to step to the next free colour; two players never share one. **+ Player** and **+ CPU** add rows, × removes one; the list *is* the player count.
-  - Grid default follows the table: 2 players → small, 3–4 → medium, 5+ → large. Once the grid is picked by hand it sticks for that lobby.
+  - Grid default follows the table: up to 4 players → 6×9, 5+ → 7×11. Once the grid is picked by hand it sticks for that lobby.
   - **You vs Bots**: you + 1–7 bots. **Pass n Play**: up to 8 seats, any mix of people and bots (at least one person). Palette: 7 colours + white. Start launches at once.
   - **Bots vs Bots**: 2–8 bots, each with its own colour and level. Start runs a match you only watch: board taps do nothing; Undo, Hint and Restart are hidden. The winner shows for ~3 s, then it returns to the lobby, which keeps a record per colour (in localStorage, with Reset): a wins table and three achievements: 💥 **Destroyer** (most enemy atoms captured), 🩹 **Most destroyed** (most atoms lost), ⛓ **Chain master** (biggest chain: most explosion waves from one move).
   - **Pass n Play roster**: names belong to colours. + Player picks the next free colour and brings that colour's saved friend, or a random name that is then saved with it. Rename a row to rename that colour's friend; tap a dot and the row takes the new colour's friend. The roster is saved with the setup in localStorage, so the same friends come back next time.

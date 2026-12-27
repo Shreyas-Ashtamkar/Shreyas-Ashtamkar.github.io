@@ -44,7 +44,7 @@ with sync_playwright() as p:
     # ---- 2. fast guest presses Back to lobby while a slow host is still animating ----
     A=mk(ctx,'Ann',speed=1.6);Bp=mk(ctx,'Bob',speed=0.6);code=host(A,1);join(Bp,code);start([A,Bp])
     random.seed(11)
-    for step in range(400):
+    for step in range(1500):
         if Bp.evaluate("CR.S.over"):break
         for pg in (A,Bp):
             st=pg.evaluate("[CR.S.cur===CR.net.me&&!CR.S.over&&!CR.busy,[...Array(CR.S.R*CR.S.C).keys()].filter(i=>CR.Engine.legal(CR.S,i))]")

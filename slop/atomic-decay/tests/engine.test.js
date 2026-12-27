@@ -2,6 +2,7 @@
 const fs=require('fs'),path=require('path'),A=require('assert');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const {makeBoard,Engine,RULES}=new Function(src+';return{makeBoard,Engine,RULES}')();
+A.equal(RULES.pressAt,2);RULES.pressAt=0; // the older cases below were written for the before-tap check; turn end has its own at the bottom
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1],[1,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
 for(const[t,n,q]of[['sq',30,4],['hex',35,6],['tri',42,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
@@ -30,8 +31,8 @@ S=mk();put(S,12,0,3);r=run(S,'place',12);A(!r.fr.earned);A.equal(r.S.ch[0][0],1)
 S=mk();put(S,12,0,3);put(S,20,0,1);r=run(go(S,'laser',20),'place',12);A(!r.fr.earned);A.equal(r.S.ch[0][0],0);A.equal(r.S.fired,false);
 S=mk();S.ch=[[0,0],[0,0]];put(S,22,0,1);put(S,12,1,3);S.c[12].t=1;r=run(S,'place',22);A(r.fr.some(f=>f.decay===1));A(!r.fr.earned);A.equal(r.S.ch[1][0],0,'decay earns nothing');
 // laser: own atoms only, plasma, turn goes on, neighbours need fewer, nothing on empty cells
-S=mk();A(!G.legal(S,{t:'laser',i:12}));put(S,12,1,1);A(!G.legal(S,{t:'laser',i:12}));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);A.equal(T.c[12].m,5);A.equal(T.c[7].o,0);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));A(!G.legal(T,{t:'laser',i:7}));T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
-let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,6,'five turns after the one it was made in');
+S=mk();A(!G.legal(S,{t:'laser',i:12}));put(S,12,1,1);A(!G.legal(S,{t:'laser',i:12}));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);A.equal(T.c[12].m,RULES.plasmaTurns-1);A.equal(T.c[7].o,0);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));A(!G.legal(T,{t:'laser',i:7}));T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
+let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,8,'eight turns, counting the one that made it');
 S=mk();const e=B.eid['12_13'];A(!G.legal(S,{t:'wall',e}));put(S,12,0,3);T=go(S,'wall',e);A.equal(T.cur,0);T=go(T,'place',12);A.equal(T.c[13].n,0);A.equal(T.w[e],0);A.equal(T.c[7].n,1);
 RULES.plasmaCloses=1;S=mk();S.c[1].m=5;put(S,0,-1,0);put(S,15,1,1);A.equal(G.need(S,0),1);T=go(S,'place',0);A.equal(T.c[0].n,0);A.equal(T.c[5].n,1);A.equal(T.c[1].n,0);
 S=mk();for(const i of[1,6,10])S.c[i].m=5;A.deepEqual([G.need(S,0),G.need(S,5)],[2,2]);S.cur=1;A(!G.play(S,{t:'place',i:0}).fr.capped);RULES.plasmaCloses=0;
@@ -63,7 +64,13 @@ for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t
 {const F=G.fresh(2);F.moved=[3,3];F.c.forEach((c,i)=>c.m=i===12?0:3);put(F,12,0,3);F.ch[0]=[1,0];const T=G.play(F,{t:'laser',i:12}).S;A.equal(T.win,2);A(T.out.every(Boolean));}
 // when pressure is checked: before the tap, live, or after the chain
 {const run=at=>{RULES.pressAt=at;RULES.plasmaAbove=4;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,1);put(F,29,1,1);G.press(F);A(F.heat<4);return G.play(F,{t:'place',i:12}).S.c[12].m;};A.equal(run(0),0,'calm before the tap: nothing melts');RULES.pressAt=0;RULES.plasmaAbove=30;}
-// a melted tile is playable again on the 6th turn after the one that melted it
-{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);F.ch[0]=[1,0];let T=G.play(F,{t:'laser',i:12}).S,turns=0;const free=[4,25];while(T.c[12].m){const i=T.cur?free[1]:free[0];T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;turns++;}A.equal(turns,6);}
+// a melted tile is playable again on the 8th turn after the one that melted it
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);F.ch[0]=[1,0];let T=G.play(F,{t:'laser',i:12}).S,turns=0;const free=[4,25];while(T.c[12].m){const i=T.cur?free[1]:free[0];T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;turns++;}A.equal(turns,8);}
 RULES.pressAt=0;
+// turn end: the pressure left when the chain is over decides, and the gauge shows the board as it now stands
+{RULES.pressAt=2;const mk2=()=>{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,1);put(F,29,1,1);put(F,24,1,1);put(F,28,1,2);G.press(F);return F;};
+  RULES.plasmaAbove=100;let R=G.play(mk2(),{t:'place',i:12});const end=R.S.heat;A(end>0);A.equal(R.S.c[12].m,0);
+  RULES.plasmaAbove=end-1;R=G.play(mk2(),{t:'place',i:12});A(R.S.c[12].m>0,'above the line at turn end: the burst tile melts');const now=R.S.heat,F=JSON.parse(JSON.stringify(R.S));G.press(F);A.equal(F.heat,now);RULES.plasmaAbove=30;}
+// above the lock line: no graphite; the laser only if the option says so
+{const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,1]];put(F,0,0,1);F.heat=80;A(!G.legal(F,{t:'wall',e:B.eid['0_1']}));A(G.legal(F,{t:'laser',i:0}));RULES.lockLaser=1;A(!G.legal(F,{t:'laser',i:0}));RULES.lockLaser=0;F.heat=75;A(G.legal(F,{t:'wall',e:B.eid['0_1']}));}
 console.log('engine ok');

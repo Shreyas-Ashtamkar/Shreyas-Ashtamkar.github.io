@@ -236,13 +236,16 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 /* ---- reactor menu: one big "plant" the camera pans across, white line art on black ---- */
 #menu{display:block;padding:0;overflow:hidden;background:#000;color:#fff}
 #menu.hide{display:none}
-#world{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform 1.1s cubic-bezier(.65,0,.25,1)}
+#world{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform 1.2s cubic-bezier(.65,0,.3,1) .25s}
 #pipes{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
 #pipes path{fill:none;stroke-linejoin:round}
 #pipes .wall{stroke:#fff;stroke-width:14}
 #pipes .hollow{stroke:#000;stroke-width:10}
 #pipes .water{stroke:#1b6fc4;stroke-width:8;opacity:.55}
 #pipes .flow{stroke:#8fd4ff;stroke-width:4;stroke-linecap:round;stroke-dasharray:10 18;animation:flow 1s linear infinite}
+#pipes mask path{stroke:#fff;stroke-width:12;stroke-dasharray:1 2;stroke-dashoffset:1;transition:stroke-dashoffset .9s ease-in}
+#pipes mask path.on{stroke-dashoffset:0;transition:stroke-dashoffset 1.1s cubic-bezier(.3,0,.5,1) var(--wait,0s)}
+#pipes.snap mask path{transition:none}
 @keyframes flow{to{stroke-dashoffset:-28}}
 .scene{position:absolute;left:0;top:0;width:0;height:0}
 .vessel{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px 6px;background:#000;border:3px solid #fff;border-radius:50% 50% 14px 14px/22% 22% 14px 14px;color:#fff;letter-spacing:.14em;font-size:12px;text-transform:uppercase;text-align:center}
@@ -255,7 +258,6 @@ button.vessel:hover,button.vessel:focus-visible{border-color:#fff;color:#fff;box
 #menu h1{position:absolute;margin:0;font-size:19px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;text-align:center;white-space:nowrap;transform:translateX(-50%)}
 .ctl{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;padding:4px;letter-spacing:.2em}
 .ctl:hover{color:#fff}
-#vSettings{flex-direction:row}
 #vSettings svg{width:64px;height:64px;transition:transform .7s cubic-bezier(.4,0,.2,1)}
 #vSettings.spin svg{transform:rotate(360deg)}
 #vPlay svg{animation:nod 1.6s ease-in-out infinite}
@@ -266,7 +268,20 @@ button.vessel:hover,button.vessel:focus-visible{border-color:#fff;color:#fff;box
 #netmsg{position:absolute;transform:translateX(-50%);width:min(340px,92vw);text-align:center}
 #bUp{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));z-index:3;padding:8px 12px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;border-color:#fff;color:#fff;background:#000}
 #set.mini .card>:not(.keep):not(.lbHead):not(#bSetDone){display:none}
-@media (prefers-reduced-motion:reduce){#world{transition:none}#pipes .flow,#vPlay svg{animation:none}#vSettings svg{transition:none}}
+@media (prefers-reduced-motion:reduce){#pipes mask path{transition:none!important}#world{transition:none}#pipes .flow,#vPlay svg{animation:none}#vSettings svg{transition:none}}
+/* ---- the core: rounded vessel wall, one round channel per cell, no grid lines ---- */
+#board{padding:calc(var(--cell)*.18);border:3px solid var(--cur);border-radius:calc(var(--cell)*min(var(--gc,6)*.25,1.3));background:var(--bg);box-shadow:0 0 0 5px var(--bg),0 0 0 6px color-mix(in srgb,var(--hi) 55%,transparent),0 0 26px -4px var(--cur)}
+.cell{border:0}
+#glow{left:calc(var(--cell)*.18);top:calc(var(--cell)*.18)}
+.cell::before{content:'';position:absolute;inset:9%;border-radius:50%;border:1px solid color-mix(in srgb,var(--hi) 16%,transparent);background:color-mix(in srgb,var(--hi) 4%,transparent)}
+.cell.hint::before,.cell.tap::before{border-color:var(--cur)}
+.cell .o{width:23%;height:23%}
+/* every screen wears the same look as the plant: round controls, vessel-walled panels */
+button,input[type=text],input[type=password]{border-radius:999px}
+.seat{border-radius:999px}
+.overlay .card{margin:auto;padding:26px 18px;border:3px solid var(--hi);border-radius:44px;background:var(--bg);box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 5px color-mix(in srgb,var(--hi) 40%,transparent)}
+#foot{gap:8px}
+#foot button{border:1px solid var(--line);padding:6px 12px}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -296,7 +311,7 @@ button.vessel:hover,button.vessel:focus-visible{border-color:#fff;color:#fff;box
     <section class="scene" data-s="intake" aria-label="Main menu">
       <h1 data-at="title">Atomic Decay</h1>
       <div class="vessel" data-at="intake">
-        <button type="button" class="ctl" id="vSettings"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" style="stroke-width:3.4"/><circle r="4.5"/><path d="M0-4.5V-19M0 4.5V19M-4.5 0H-19M4.5 0H19"/></svg><span>← Settings</span></button>
+        <button type="button" class="ctl" id="vSettings"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" style="stroke-width:3.4"/><circle r="4.5"/><path d="M0-4.5V-19M0 4.5V19M-4.5 0H-19M4.5 0H19"/></svg><span>Settings</span></button>
         <button type="button" class="ctl" id="vPlay"><span>Play</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12.5l7 7 7-7"/></svg></button>
       </div>
     </section>
@@ -801,7 +816,7 @@ const LAYOUT={1:[[0,0]],2:[[-1,0],[1,0]],3:[[-1,.6],[1,.6],[0,-.9]],4:[[-1,-1],[
 const cellName=i=>String.fromCharCode(65+i%C)+(Math.floor(i/C)+1);
 function buildBoard(){
   const b=$('board');b.innerHTML='';cells=[];keys=[];cursor=0;
-  b.style.gridTemplateColumns=`repeat(${C},var(--cell))`;
+  b.style.gridTemplateColumns=`repeat(${C},var(--cell))`;b.style.setProperty('--gc',C);
   initGlow();
   for(let i=0;i<R*C;i++){
     const d=document.createElement('div');d.className='cell';d.dataset.i=i;
@@ -820,8 +835,8 @@ function buildChips(){
 function size(){
   if(!R)return;
   const r=$('wrap').getBoundingClientRect();
-  const w=Math.min(r.width-8,640),h=r.height-8;
-  const s=Math.max(26,Math.floor(Math.min(w/C,h/R)));
+  const w=Math.min(r.width-22,640),h=r.height-22; // room for the vessel wall
+  const s=Math.max(26,Math.floor(Math.min(w/(C+.36),h/(R+.36))));
   document.documentElement.style.setProperty('--cell',s+'px');
 }
 addEventListener('resize',size);
@@ -845,7 +860,7 @@ function draw(){
     const mv=`--pc:var(--p${o});--sd:${(hot?1.3+rn()*.7:6+rn()*3).toFixed(2)}s;--sr:${rn()<.5?'reverse':'normal'};--sp:-${(rn()*8).toFixed(2)}s;--vd:${vd}s;--vp:-${vp}s;--va:3.5`;
     glowSet(i,o,n,g.cap[i]-n,vd,vp,due);
     el.innerHTML=`<div class="orbs${n===1?' one':''}${hot?' hot':''}" style="${mv}">`+
-      pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*17}%);top:calc(50% + ${y*17}%)"></span>`).join('')+'</div>';
+      pos.map(([x,y])=>`<span class="o p${o}" style="left:calc(50% + ${x*13}%);top:calc(50% + ${y*13}%)"></span>`).join('')+'</div>';
     el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}${dec}`);
   }
   drawPowers();
@@ -955,7 +970,7 @@ function newGame(){
 function flights(ex,p){
   const g=Engine.geo(R,C),out=[];
   for(const i of ex){
-    const a=cells[i],s=a.offsetWidth*.34;
+    const a=cells[i],s=a.offsetWidth*.23;
     for(const j of g.nb[i]){
       const b=cells[j],d=document.createElement('div');d.className=`fly p${p}`;
       d.style.cssText=`--pc:var(--p${p});width:${s}px;height:${s}px;left:${a.offsetLeft+a.offsetWidth/2-s/2}px;top:${a.offsetTop+a.offsetHeight/2-s/2}px`;
@@ -2069,50 +2084,64 @@ const Menu=(()=>{
     spot('title',W/2,H*.07);spot('msg',W*1.5,H*3.68);
     const out=online.y+online.h*.42,inn=online.y+online.h*.68,edge=online.r+4;
     spot('out',edge,out-22);spot('in',edge,inn+12);
-    const paths=[];
-    const pipe=(...pts)=>paths.push('M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'));
-    const x0=W/2-S*.38;
-    pipe([x0,-H*.1],[x0,H*.2],[intake.x,H*.2],[intake.x,intake.y+4]); // water in: down, right, down
-    for(const v of[single,multi])pipe([intake.x,intake.b],[intake.x,H*1.13],[v.x,H*1.13],[v.x,v.y+4]);
-    for(const v of[single,multi])pipe([v.x,v.b],[v.x,H*1.72],[W/2,H*1.72],[W/2,H*1.93]); // the two outlets meet in a T
-    for(const v of[solo])pipe([W/2,H*1.93],[v.x,H*1.93],[v.x,v.y+4]);
-    const mx=W*1.5;
-    pipe([W/2,H*1.93],[mx,H*1.93],[mx,H*2.14]);
-    for(const v of[pass,online])pipe([mx,H*2.14],[v.x,H*2.14],[v.x,v.y+4]);
-    const tx=(pass.x+online.x)/2;
-    for(const v of[pass,online])pipe([v.x,v.b],[v.x,H*2.72],[tx,H*2.72],[tx,H*2.92]);
-    pipe([solo.x,solo.b],[solo.x,H*3.1]);
-    for(const v of[host,join])pipe([tx,H*2.92],[tx,H*3.13],[v.x,H*3.13],[v.x,v.y+4]);
-    pipe([online.r,out],[W*2.3,out]);   // online only: a line out of the plant...
-    pipe([W*2.3,inn],[online.r,inn]);   // ...and one back in
-    $('pipes').innerHTML=['wall','hollow','water','flow'].map(c=>paths.map(d=>`<path class="${c}" d="${d}"/>`).join('')).join('');
+    const walls=[],water={}; // water is grouped by leg of the journey, so each leg can fill on its own
+    const pipe=(leg,...pts)=>{const d='M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');walls.push(d);(water[leg]=water[leg]||[]).push(d);};
+    const x0=W/2-S*.38,mx=W*1.5,tx=(pass.x+online.x)/2;
+    pipe('in',[x0,-H*.1],[x0,H*.2],[intake.x,H*.2],[intake.x,intake.y+4]); // water in: down, right, down
+    for(const v of[single,multi])pipe('choose',[intake.x,intake.b],[intake.x,H*1.13],[v.x,H*1.13],[v.x,v.y+4]);
+    // every vessel's outlet meets its neighbour's in a T; only the one you pick fills
+    pipe('solo',[single.x,single.b],[single.x,H*1.72],[W/2,H*1.72],[W/2,H*1.93],[solo.x,H*1.93],[solo.x,solo.y+4]);
+    for(const v of[pass,online])pipe('multi',[multi.x,multi.b],[multi.x,H*1.72],[W/2,H*1.72],[W/2,H*1.93],[mx,H*1.93],[mx,H*2.14],[v.x,H*2.14],[v.x,v.y+4]);
+    pipe('multi',[online.r,out],[W*2.3,out]);   // online only: a line out of the plant...
+    pipe('multi',[W*2.3,inn],[online.r,inn]);   // ...and one back in
+    for(const v of[host,join])pipe('online',[online.x,online.b],[online.x,H*2.72],[tx,H*2.72],[tx,H*3.13],[v.x,H*3.13],[v.x,v.y+4]);
+    pipe('pass',[pass.x,pass.b],[pass.x,H*2.72],[tx,H*2.72],[tx,H*3.6]);
+    pipe('run',[solo.x,solo.b],[solo.x,H*3.6]);
+    const path=(c,d)=>`<path class="${c}" d="${d}"/>`,on=legs();
+    const area=`maskUnits="userSpaceOnUse" x="${-2*W}" y="${-H}" width="${6*W}" height="${8*H}"`;
+    $('pipes').innerHTML=['wall','hollow'].map(c=>walls.map(d=>path(c,d)).join('')).join('')+
+      Object.entries(water).map(([leg,ds])=>`<mask id="m-${leg}" ${area}>`+ds.map(d=>`<path data-leg="${leg}" class="${on.includes(leg)?'on':''}" pathLength="1" d="${d}"/>`).join('')+
+        `</mask><g mask="url(#m-${leg})">`+['water','flow'].map(c=>ds.map(d=>path(c,d)).join('')).join('')+'</g>').join('');
     place(W,H);
+  }
+  // which legs hold water: the way from the inlet to where you are
+  const LEGS={intake:[],choose:['in','choose'],solo:['in','choose','solo'],multi:['in','choose','multi'],online:['in','choose','multi','online']};
+  let extra=null; // the leg running on past the last vessel, into a lobby or a game
+  const legs=()=>extra?[...LEGS[cur],extra]:LEGS[cur];
+  function fill(snap){
+    const on=legs();$('pipes').classList.toggle('snap',!!snap);
+    $('pipes').querySelectorAll('mask path').forEach(p=>{
+      const leg=p.dataset.leg;p.style.setProperty('--wait',leg==='choose'&&!p.classList.contains('on')?'.25s':'0s');
+      p.classList.toggle('on',on.includes(leg));
+    });
   }
   function place(W=$('menu').clientWidth,H=$('menu').clientHeight){
     const[x,y]=AT[cur];world.style.transform=`translate(${-x*W}px,${-y*H}px)`;
   }
-  function show(name=cur){
-    cur=name;clearTimeout(moveT);
+  function show(name=cur,flowing){
+    cur=name;extra=null;clearTimeout(moveT);world.inert=false;
+    fill(!flowing);
     world.querySelectorAll('.scene').forEach(el=>{el.inert=el.dataset.s!==cur;});
     $('bUp').hidden=!UP[cur];
     $('menu').scrollTop=$('menu').scrollLeft=0;place();
   }
-  const go=name=>{Snd.tick();buzz(1);netMsg('');show(name);};
+  const go=name=>{Snd.tick();buzz(1);netMsg('');show(name,true);};
   const later=(fn,ms)=>{clearTimeout(moveT);moveT=setTimeout(fn,reduced()?0:ms);};
+  function runOn(leg,x,y,then){ // water leaves the vessel, the camera follows it down, then the next thing opens
+    Snd.tick();buzz(1);extra=leg;fill();world.inert=true;
+    const W=$('menu').clientWidth,H=$('menu').clientHeight;world.style.transform=`translate(${-x*W}px,${-y*H}px)`;
+    later(()=>{world.inert=false;extra=null;fill(true);place();then();},1300);
+  }
   world.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);});
   $('vPlay').onclick=()=>go('choose');
   $('vSettings').onclick=()=>{
     const b=$('vSettings');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');Snd.tick();buzz(2);
     later(()=>{b.classList.remove('spin');openSettings(true);},650);
   };
-  $('vSolo').onclick=()=>{ // one tap: you against bots, with the saved setup
+  $('vSolo').onclick=()=>runOn('run',-1,2.6,()=>{ // one tap: you against bots, with the saved setup
     lob.mode='ai';netReset();uniqCols(setups.ai.seats,LIM.pal);applyCols(null);startLocal();
-  };
-  $('vPass').onclick=()=>{ // follow the water down, then set up the table
-    Snd.tick();buzz(1);
-    const W=$('menu').clientWidth,H=$('menu').clientHeight;world.style.transform=`translate(${-W}px,${-2.45*H}px)`;
-    later(()=>{place();openSetup('local');},600);
-  };
+  });
+  $('vPass').onclick=()=>runOn('pass',1,2.6,()=>openSetup('local'));
   $('vHost').onclick=()=>{Snd.boom();buzz(6);host();};
   $('bUp').onclick=()=>go(UP[cur]);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&UP[cur]&&!$('menu').classList.contains('hide')&&['ask','set','log','relayAsk','lobby'].every(id=>$(id).classList.contains('hide')))go(UP[cur]);});

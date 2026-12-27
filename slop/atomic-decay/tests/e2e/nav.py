@@ -1,6 +1,6 @@
 """Get around the reactor menu from any test."""
 def _scene(pg,name):
-    if pg.evaluate("CR.Menu.scene")!=name: pg.evaluate("n=>CR.Menu.show(n)",name); pg.wait_for_timeout(1200)  # the camera glides
+    if pg.evaluate("CR.Menu.scene")!=name: pg.evaluate("n=>CR.Menu.show(n)",name); pg.wait_for_timeout(1800)  # the camera glides
 def host(pg,code=None):
     _scene(pg,'online'); pg.click('#vHost')
     if code:  # a custom room code is typed in the lobby

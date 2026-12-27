@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.reload(wait_until='load'); pg.wait_for_timeout(500)
     print('offline title:',pg.title(),'menu visible',pg.locator('#menu').is_visible())
     # the reactor menu works offline
-    pg.click('#vPlay'); pg.wait_for_timeout(1200); pg.click('[data-go=solo]'); pg.wait_for_timeout(1200); pg.click('#vSolo'); pg.wait_for_selector('#menu',state='hidden'); pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(1800)
+    pg.click('#vPlay'); pg.wait_for_timeout(1900); pg.click('[data-go=solo]'); pg.wait_for_timeout(1900); pg.click('#vSolo'); pg.wait_for_selector('#menu',state='hidden'); pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(1800)
     print('offline game moves',pg.evaluate("CR.S.moves"))
     m=ctx.new_page(); r=m.goto(B+'manifest.webmanifest'); print('manifest',r.status,m.evaluate("document.body.innerText.length>50"))
     print('errors',errs)

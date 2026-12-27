@@ -38,7 +38,7 @@ with sync_playwright() as p:
             i=pg.evaluate("AD.S.c.map((c,i)=>i).find(i=>AD.G.legal(AD.S,{t:'place',i}))"); n=pg.evaluate('AD.S.turn'); tap(pg,i); pg.wait_for_function('AD.S.turn>%d||AD.S.win>=0'%n,timeout=20000)
         pg.wait_for_function('!AD.busy',timeout=20000)
         ok('thinking' not in pg.inner_text('#game').lower(),board+': bot game plays, no "thinking"')
-        pg.screenshot(path='/tmp/ad-%s.png'%board); pg.click('#exit')
+        pg.screenshot(path='/tmp/ad-%s.png'%board); pg.click('#oback' if pg.is_visible('#over') else '#exit')  # a bot can win inside six turns
     pg.click('[data-b=sq]'); pg.click('#mHuman'); start(pg)
     pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];S.ch=[[1,1],[1,1]];Object.assign(S.c[0],{o:0,n:1});Object.assign(S.c[29],{o:1,n:1});AD.S=S})()")
     pg.evaluate("document.getElementById('beam').click()"); ok(pg.get_attribute('#beam','aria-pressed')=='false','Energizer cannot be armed with its cover shut')

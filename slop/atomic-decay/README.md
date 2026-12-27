@@ -6,7 +6,7 @@ Chain Reaction v3. A standalone fork of `slop/chain-reaction/` (taken at `5e947f
 `ATOMS` in the engine holds everything that differs per kind (critical mass, where split particles go, half-life). Only `basic` exists; each cell records its kind in `s.atom`. Anything another kind would need that has no design yet throws `unimplemented: …` (mixing kinds in a cell; choosing which kind to place is not offered). AI, rendering and sounds ask `Engine.cap(s,i)`.
 
 ## Auto-decay (v3)
-- A loaded cell (one orb short of bursting) gets a timer. No numbers: on its last turn its glow blinks (even with heat glow off). Default 3 turns, counted across all players; the lobby's **Decay** dial sets Off or 2–6.
+- A loaded cell (one orb short of bursting) gets a timer. No numbers: on its last turn its glow blinks (even with heat glow off). Default 3 turns, counted on the owner's own turns only (the burst comes after their move); the lobby's **Decay** dial sets Off or 2–6.
 - At 0 it bursts like a normal explosion, taking its neighbours for its owner. The timer restarts if the cell changes owner or stops being loaded.
 - Beam and Graphite are built into the engine but switched off (next phase). A move is one integer, `kind*N+cell`.
 

@@ -460,7 +460,7 @@ const Engine=(()=>{
     id:'basic',
     critical:neighbours=>neighbours, // particles at which it splits: 2 in a corner, 3 on an edge, 4 inside
     emit:neighbours=>neighbours,     // where the split particles fly: one to each neighbour
-    halfLife:null,                   // turns a loaded atom lasts; null = the lobby's Decay setting
+    halfLife:null,                   // owner's turns a loaded atom lasts; null = the lobby's Decay setting
   }];
   const atomAt=(s,i)=>ATOMS[s.atom[i]]||UNIMPLEMENTED('atom kind '+s.atom[i]);
   const cap=(s,i)=>atomAt(s,i).critical(geo(s.R,s.C).nb[i].length);
@@ -536,20 +536,13 @@ const Engine=(()=>{
       else if(s.timer[i]<0)s.timer[i]=halfLife(s,i);
     }
   }
-  // End of turn: count down the timers armed on earlier turns. Cells at 0 burst, one owner at a time, starting with the player who just moved.
+  // End of turn: only the mover's atoms count down (those armed on an earlier turn), so T means T of the owner's own turns. Cells at 0 burst after the move has settled.
   function* decayStep(s){
-    let total=0,any=false;
-    for(let i=0;i<s.timer.length;i++)if(s.timer[i]>0&&--s.timer[i]===0)any=true;
-    if(!any)return 0;
-    const g=geo(s.R,s.C);
-    for(let k=0;k<s.n&&refresh(s)<0;k++){
-      const p=(s.cur+k)%s.n,ex=[];
-      for(let i=0;i<g.N;i++)if(s.timer[i]===0&&s.own[i]===p)ex.push(i);
-      if(!ex.length)continue;
-      for(const i of ex)s.cnt[i]=cap(s,i);
-      total+=yield* waves(s,p,true);
-    }
-    return total;
+    const g=geo(s.R,s.C),p=s.cur,ex=[];
+    for(let i=0;i<g.N;i++)if(s.own[i]===p&&s.timer[i]>0&&--s.timer[i]===0)ex.push(i);
+    if(!ex.length)return 0;
+    for(const i of ex)s.cnt[i]=cap(s,i);
+    return yield* waves(s,p,true);
   }
   // One whole turn, a wave at a time. Call only with a legal move. Returns the number of waves.
   function* steps(s,m){
@@ -884,7 +877,7 @@ function draw(){
     const n=S.cnt[i],o=S.own[i];
     if(n&&n===Engine.cap(S,i)-1)loaded++;
     const t=S.timer[i],dec=t>0&&n?`, decays in ${t}`:'';
-    const due=t===1&&n>0; // bursts at the end of this turn: the glow blinks
+    const due=t===1&&n>0; // bursts at the end of its owner's next turn: the glow blinks
     const key=o*16+n+(ringsOn()?1000:0)+(due?2000:0);
     const el=cells[i];
     if(key===keys[i]){if(n)el.setAttribute('aria-label',`${cellName(i)}, ${pname(o)}, ${n} orb${n>1?'s':''}${dec}`);continue;}

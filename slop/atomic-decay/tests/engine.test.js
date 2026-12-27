@@ -144,19 +144,23 @@ test('hash covers non-board state (alive, moved, over, win, cur)', () => {
 
 // ---- v3: decay timers and powers
 const D = (n = 2, decay = 2) => Engine.create(9, 6, n, [], { decay, powers: true });
-test('decay: a loaded cell gets a timer, and bursts when it runs out', () => {
-  const s = D(2, 2); Engine.move(s, 0);                 // corner with 1 orb is loaded
-  assert.strictEqual(s.timer[0], 2);
-  Engine.move(s, 30); assert.strictEqual(s.timer[0], 1);
-  Engine.move(s, 32);                                   // timer hits 0
-  assert.strictEqual(s.cnt[0], 0); assert.strictEqual(s.own[1], 0); assert.strictEqual(s.own[6], 0);
+test('decay: counts only the owner\'s turns, and bursts after their move', () => {
+  const s = D(2, 3); Engine.move(s, 0);                 // corner with 1 orb is loaded
+  assert.strictEqual(s.timer[0], 3);
+  for (const [mine, theirs, left] of [[20, 30, 2], [22, 32, 1]]) {
+    Engine.move(s, theirs); assert.strictEqual(s.timer[0], left + 1, 'the opponent\'s turn does not count');
+    Engine.move(s, mine); assert.strictEqual(s.timer[0], left);
+  }
+  Engine.move(s, 34); assert.strictEqual(s.cnt[0], 1);
+  Engine.move(s, 24);                                   // third own turn: the move lands, then the atom bursts
+  assert.strictEqual(s.cnt[24], 1); assert.strictEqual(s.cnt[0], 0); assert.strictEqual(s.own[1], 0); assert.strictEqual(s.own[6], 0);
 });
 test('decay: off by default, nothing gets a timer', () => {
   const s = Engine.create(9, 6, 2); Engine.move(s, 0); Engine.move(s, 30); Engine.move(s, 32);
   assert.strictEqual(s.cnt[0], 1); assert.ok(s.timer.every(t => t === -1));
 });
 test('decay: captures enemies and can win the game', () => {
-  const s = Engine.create(9, 6, 2, [], { decay: 2 }); Engine.move(s, 0); Engine.move(s, 1); Engine.move(s, 40);
+  const s = Engine.create(9, 6, 2, [], { decay: 2 }); [0, 1, 40, 1, 42].forEach(m => Engine.move(s, m));
   assert.strictEqual(s.own[1], 0); assert.strictEqual(s.win, 0); assert.strictEqual(s.over, true);
 });
 test('powers: a charge every 5 placements, at most 2', () => {

@@ -10,7 +10,7 @@ Status (2026-12-26): auto-decay is built; Beam and Graphite are next phase (engi
 - Chain Reaction → **Atomic Decay** (title, manifest, SW cache prefix, README, folder `slop/atomic-decay/`). Done as a standalone fork; `chain-reaction/` stays live as its own game, no redirect.
 
 ## Rules (draft)
-1. **Decay timer**: a cell that reaches critical mass ("activated") has `T` turns (global turn count, configurable 2–6) before it self-decays: it detonates on its own, same as a chain step. Timer shown on the cell (ring / number).
+1. **Decay timer**: a cell that reaches critical mass ("activated") has `T` turns (the owner's own turns, configurable 2–6) before it self-decays: it detonates on its own, same as a chain step. Timer shown on the cell (ring / number).
 2. Timer starts when the cell becomes *loaded* (cnt = cap−1) or when activated — decide by playtest. Default: starts when loaded.
 3. A cell's timer resets if its orb count changes owner or drops.
 4. **Powers** (each player starts with 0; earn one every N moves or by chains ≥ k; max 1–2 held; one use per turn instead of placing an orb):

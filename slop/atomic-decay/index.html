@@ -292,6 +292,13 @@ button,input[type=text],input[type=password]{border-radius:999px}
 .overlay .card{margin:auto;padding:26px 18px;border:3px solid var(--hi);border-radius:44px;background:var(--bg);box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 5px color-mix(in srgb,var(--hi) 40%,transparent)}
 #foot{gap:8px}
 #foot button{border:1px solid var(--line);padding:6px 12px}
+#app{padding:8px 8px 6px}
+#turnBox{width:100%;max-width:640px;flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:8px 14px;border-radius:14px}
+#turnBox #status{order:0;font-size:14px}
+#turnBox #bar{min-height:18px}
+#foot{flex-wrap:nowrap;gap:5px;font-size:10px;letter-spacing:.06em;padding-top:4px;width:100%}
+#foot button,#foot button#bMenu{flex:0 1 auto;white-space:nowrap;margin:0;padding:7px 8px;border:1px solid var(--line)}
+@media (max-width:380px){#foot{gap:3px;letter-spacing:0}#foot button,#foot button#bMenu{padding:7px 5px}}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -848,11 +855,12 @@ function buildChips(){
 function size(){
   if(!R)return;
   const r=$('wrap').getBoundingClientRect();
-  const w=Math.min(r.width*.8,420),h=r.height*.9; // deliberately smaller than the space, so the board breathes
-  const s=Math.max(26,Math.floor(Math.min(w/C,h/R,52)));
+  const w=Math.min(r.width-4,640),h=r.height-4; // as big as the space allows
+  const s=Math.max(26,Math.floor(Math.min(w/C,h/R)));
   document.documentElement.style.setProperty('--cell',s+'px');
 }
 addEventListener('resize',size);
+if(window.ResizeObserver)new ResizeObserver(()=>size()).observe($('wrap')); // the turn box grows with names and players: refit the board to what is left
 
 function draw(){
   const g=Engine.geo(R,C);let loaded=0;

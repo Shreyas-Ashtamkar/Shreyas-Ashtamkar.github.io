@@ -59,7 +59,7 @@ with sync_playwright() as p:
         txt=pg.evaluate("document.body.innerText")
         ok(f'{nm}: no stray script text',"use strict" not in txt and "const $=" not in txt and len(txt)<400)
     ys=lambda pg,i:pg.evaluate("document.getElementById('%s').getBoundingClientRect().top"%i)
-    ok('Menu sits below Settings',ys(A,'bMenu')>ys(A,'bSet'))
+    ok('footer is one row, Menu included',abs(ys(A,'bMenu')-ys(A,'bSet'))<2)
     # --- leave confirmation
     A.click('#bMenu');A.wait_for_timeout(200)
     ok('Menu asks before leaving a live game',A.locator('#ask').is_visible() and 'lose' in A.inner_text('#askB').lower())

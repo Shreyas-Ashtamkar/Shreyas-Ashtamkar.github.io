@@ -918,6 +918,7 @@ function glowSet(i,o,n,steps,vd,vp,due){ // 1, 2, 3 steps from bursting = a roun
   const g=document.createElementNS(NS,'g');g.setAttribute('class','gc'+(steps===1?' hot':'')+(due?' due':''));
   g.setAttribute('style',`--vd:${vd}s;--vp:-${vp}s;--va:3.5`);
   g.innerHTML=`<circle cx="${c*100+50}" cy="${r*100+50}" r="${GLOW_R[k]}" fill="url(#gr${o}_${k})"/>`;
+  if(due)g.innerHTML+=g.innerHTML+g.innerHTML; // stacked, so the warning is much brighter than the ordinary heat glow
   glowLay.appendChild(g);glowEls[i]=g;
 }
 function ringsOn(){ // Auto: on against bots, off online and in Pass n Play. Online, the host's choice holds for everyone.

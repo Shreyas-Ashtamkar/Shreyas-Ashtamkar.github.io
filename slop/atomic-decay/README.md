@@ -18,6 +18,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
 ## Play
+- **Lessons** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device.
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.
 - **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped player has 30 s to reconnect; after that, or if they leave, their atoms are removed.
 - **Developer options** (main menu): the balance numbers, saved on the phone.
@@ -26,13 +27,14 @@ Board shape and size (very small to very large, or custom columns, rows and plas
 Single page, no build: `python3 -m http.server` in this folder, then open http://localhost:8000. GitHub Pages serves `slop/atomic-decay/` as is.
 
 ## Code
-- `index.html`: `<script id="engine">` is the pure rules (`RULES`, `BOARDS`, `Engine`); the second script is the page and online play.
+- `index.html`: `<script id="engine">` is the pure rules (`RULES`, `BOARDS`, `Engine`); `<script id="lessons">` is the levels and lessons; the last script is the page and online play.
 - Online is peer to peer (PeerJS). The host checks every move; only moves travel, each with a hash of the resulting state, and a mismatch resends the whole state.
 - Atom kinds: only `basic` (`ATOMS`). Anything another kind would need throws `unimplemented: …`.
 - `sw.js`: offline play and install.
 
 ## Tests
 - `node tests/engine.test.js`: rules, and bot games on every board.
+- `node tests/lessons.test.js`: every lesson's answer still wins (`--search` also counts winning first moves).
 - `sh tests/e2e/run.sh`: Playwright at phone size, with a stand-in for PeerJS (needs `pip install playwright`).
 
 ## Not done yet

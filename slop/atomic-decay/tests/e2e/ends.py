@@ -49,13 +49,13 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/ad-number.png'); ctx.close()
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human',glow:false}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#dev'); ok(pg.is_disabled('[data-count=glow]') and pg.get_attribute('[data-count=num]','aria-pressed')=='true','glow off: number is on by itself'); ctx.close()
-    # the laser wait shows on the cover, and Undo gives it back
+    # the count on the Energizer goes down, and Undo gives it back
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
-    pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];[[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));S.ch[0]=[1,0];AD.S=S})()")
-    pg.click('#lid'); pg.wait_for_timeout(400); pg.click('#beam'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.lw[0]===8')
-    ok(pg.inner_text('#lid')=='Wait 8' and pg.locator('#lid').is_disabled(),'cover shows the moves left')
-    pg.screenshot(path='/tmp/ad-wait.png'); pg.click('#undo'); ok(pg.evaluate('AD.S.lw[0]===0&&AD.S.ch[0][0]===1') and pg.inner_text('#lid')=='Lift','undo gives the laser back'); ctx.close()
+    pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];[[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));S.ch[0]=[1,0,0,0];AD.S=S})()")
+    pg.click('#lid'); pg.wait_for_timeout(400); pg.click('#beam'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.ch[0][0]===0')
+    ok(pg.inner_text('#beam .badge')=='0' and pg.locator('#lid').is_disabled(),'no shots left: cover locked')
+    pg.screenshot(path='/tmp/ad-wait.png'); pg.click('#undo'); ok(pg.evaluate('AD.S.ch[0][0]===1') and pg.inner_text('#lid')=='Lift','undo gives the shot back'); ctx.close()
     # three players: a knock-out gets a notice and play goes on (online endings are in online.py)
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human',people:3}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')

@@ -1,213 +1,60 @@
-// Run: node slop/atomic-decay/tests/engine.test.js
-// Loads the Engine and AI straight out of ../index.html so there is a single source of truth.
-const fs = require('fs'), path = require('path'), assert = require('assert');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const grab = re => { const m = html.match(re); if (!m) throw new Error('block not found: ' + re); return m[1]; };
-const Engine = new Function(grab(/<script id="engine">([\s\S]*?)<\/script>/) + ';return Engine')();
-const AI = new Function('Engine', grab(/<script type="text\/plain" id="ai-src">([\s\S]*?)<\/script>/) + '\nreturn AI;')(Engine);
-
-let pass = 0, fail = 0;
-const test = (name, fn) => { try { fn(); pass++; console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n     ' + e.message); } };
-let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-AI.setRandom(rnd); // seeded: AI tie-breaks are reproducible, so tests don't flake
-
-test('8 players: turns cycle through all eight, colours are only seats', () => {
-  const s = Engine.create(11, 7, 8), seen = [];
-  for (let k = 0; k < 8; k++) { seen.push(s.cur); assert.strictEqual(Engine.move(s, k * 9), 0); }
-  assert.deepStrictEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7]); assert.strictEqual(s.cur, 0); assert.strictEqual(s.over, false);
-  const u = Engine.unpack(Engine.pack(s)); assert.strictEqual(Engine.hash(u), Engine.hash(s));
-});
-test('critical mass = neighbour count', () => {
-  const g = Engine.geo(9, 6);
-  assert.strictEqual(g.cap[0], 2); assert.strictEqual(g.cap[5], 2); assert.strictEqual(g.cap[3], 3);
-  assert.strictEqual(g.cap[6 * 4 + 2], 4); assert.strictEqual(g.cap[g.N - 1], 2);
-});
-test('placing below critical mass does not explode, turn advances', () => {
-  const s = Engine.create(9, 6, 2);
-  assert.strictEqual(Engine.move(s, 0), 0);
-  assert.strictEqual(s.cnt[0], 1); assert.strictEqual(s.own[0], 0); assert.strictEqual(s.cur, 1);
-});
-test('cannot play on an opponent cell', () => {
-  const s = Engine.create(9, 6, 2); Engine.move(s, 0);
-  assert.strictEqual(Engine.legal(s, 0), false); assert.strictEqual(Engine.move(s, 0), -1);
-});
-test('corner explosion spreads to neighbours and empties the cell', () => {
-  const s = Engine.create(9, 6, 2);
-  Engine.move(s, 0); Engine.move(s, 35); Engine.move(s, 0);
-  assert.strictEqual(s.cnt[0], 0); assert.strictEqual(s.own[0], -1);
-  assert.strictEqual(s.cnt[1], 1); assert.strictEqual(s.cnt[6], 1);
-  assert.strictEqual(s.own[1], 0); assert.strictEqual(s.own[6], 0);
-});
-test('explosion converts enemy orbs', () => {
-  const s = Engine.create(9, 6, 3);
-  Engine.move(s, 0); Engine.move(s, 1); Engine.move(s, 40); Engine.move(s, 0);
-  assert.strictEqual(s.own[1], 0); assert.strictEqual(s.cnt[1], 2);
-});
-test('no win until everyone has moved', () => {
-  const s = Engine.create(5, 4, 2);
-  Engine.move(s, 0); assert.strictEqual(s.win, -1); assert.strictEqual(s.over, false);
-});
-test('win when every opponent orb is captured', () => {
-  const s = Engine.create(5, 4, 2);
-  Engine.move(s, 0); Engine.move(s, 1); Engine.move(s, 0);
-  assert.strictEqual(s.win, 0); assert.strictEqual(s.over, true);
-});
-test('forfeit clears orbs, passes the turn and can end the game', () => {
-  const s = Engine.create(9, 6, 3);
-  Engine.move(s, 0); Engine.move(s, 10); Engine.move(s, 20);
-  assert.ok(Engine.forfeit(s, 0)); assert.strictEqual(s.cnt[0], 0); assert.strictEqual(s.alive[0], false);
-  assert.strictEqual(s.cur, 1);
-  Engine.forfeit(s, 2); assert.strictEqual(s.win, 1); assert.strictEqual(s.over, true);
-});
-test('create() honours gone players (rematch after someone left)', () => {
-  const s = Engine.create(9, 6, 3, [0]);
-  assert.strictEqual(s.alive[0], false); assert.strictEqual(s.cur, 1); assert.strictEqual(s.over, false);
-});
-test('create() with only one player left is already over, with that player as winner', () => {
-  const s = Engine.create(9, 6, 3, [0, 2]);
-  assert.strictEqual(s.win, 1); assert.strictEqual(s.over, true); assert.strictEqual(Engine.legal(s, 0), false);
-  assert.strictEqual(Engine.move(s, 0), -1);
-});
-test('create() with nobody left is over (no winner) and does not hang', () => {
-  const s = Engine.create(9, 6, 2, [0, 1]);
-  assert.strictEqual(s.over, true); assert.strictEqual(s.win, -1);
-});
-test('last alive player forfeiting ends the game instead of hanging', () => {
-  const s = Engine.create(9, 6, 2);
-  Engine.move(s, 0); Engine.move(s, 10);
-  assert.ok(Engine.forfeit(s, 1)); assert.strictEqual(s.win, 0); assert.strictEqual(s.over, true);
-  const t = Engine.create(9, 6, 2); t.alive[1] = false; t.moved[1] = true; // only player 0 alive, not yet 'over'
-  assert.ok(Engine.forfeit(t, 0)); assert.strictEqual(t.over, true); assert.strictEqual(t.win, -1);
-});
-test('advance() terminates when nobody is alive', () => {
-  const s = Engine.create(5, 4, 3); s.alive.fill(false);
-  assert.strictEqual(Engine.advance(s), false); assert.strictEqual(s.over, true);
-});
-test('pack/unpack round-trip keeps the hash', () => {
-  const s = Engine.create(9, 6, 2); for (let i = 0; i < 8; i++) Engine.move(s, i * 5 % 54);
-  assert.strictEqual(Engine.hash(Engine.unpack(JSON.parse(JSON.stringify(Engine.pack(s))))), Engine.hash(s));
-});
-test('hash changes when the position changes', () => {
-  const a = Engine.create(9, 6, 2), b = Engine.clone(a); Engine.move(b, 3);
-  assert.notStrictEqual(Engine.hash(a), Engine.hash(b));
-});
-test('random games: orbs are conserved, games finish, replays are deterministic', () => {
-  for (let g = 0; g < 200; g++) {
-    const R = 5 + (rnd() * 6 | 0), C = 4 + (rnd() * 5 | 0), n = 2 + (rnd() * 3 | 0);
-    const s = Engine.create(R, C, n), t = Engine.create(R, C, n), seq = [];
-    let placed = 0;
-    for (let k = 0; k < 5000 && !s.over; k++) {
-      const ms = []; for (let i = 0; i < R * C; i++) if (Engine.legal(s, i)) ms.push(i);
-      const i = ms[rnd() * ms.length | 0];
-      assert.ok(Engine.move(s, i) >= 0); seq.push(i); placed++;
-      let tot = 0; for (let j = 0; j < s.cnt.length; j++) tot += s.cnt[j];
-      assert.strictEqual(tot, placed, 'orbs not conserved');
-    }
-    assert.ok(s.over, `game ${g} (${R}x${C}, ${n}p) did not finish within the move limit`);
-    seq.forEach(i => Engine.move(t, i));
-    assert.strictEqual(Engine.hash(s), Engine.hash(t));
-  }
-});
-test('AI: every level returns a legal move', () => {
-  const s = Engine.create(9, 6, 3);
-  [0, 7, 20, 33, 41].forEach(i => Engine.move(s, i));
-  for (const lv of ['easy', 'medium', 'hard', 'hint']) {
-    const m = AI.choose(Engine.clone(s), lv, 60);
-    assert.ok(m !== null && Engine.legal(s, m), lv + ' -> ' + m);
-  }
-});
-test('AI: hard respects its time budget', () => {
-  const s = Engine.create(11, 7, 2); for (let i = 0; i < 12; i++) Engine.move(s, [0, 76, 10, 66, 35, 41, 5, 71, 22, 54, 30, 47][i]);
-  const t0 = Date.now(); AI.choose(s, 'hard', 150); const dt = Date.now() - t0;
-  assert.ok(dt < 600, 'took ' + dt + 'ms');
-});
-test('AI: hard (fixed depth 3, seeded) beats a seeded random player in >=5 of 6 games', () => {
-  let wins = 0;
-  for (let g = 0; g < 6; g++) {
-    const s = Engine.create(5, 4, 2), ai = g % 2;
-    for (let k = 0; k < 200 && !s.over; k++) {
-      let m; if (s.cur === ai) m = AI.choose(s, 'hard', 0, { maxDepth: 3 });
-      else { const ms = []; for (let i = 0; i < s.cnt.length; i++) if (Engine.legal(s, i)) ms.push(i); m = ms[rnd() * ms.length | 0]; }
-      Engine.move(s, m);
-    }
-    if (s.win === ai) wins++;
-  }
-  assert.ok(wins >= 5, 'hard won ' + wins + '/6');
-});
-test('hash covers non-board state (alive, moved, over, win, cur)', () => {
-  const base = Engine.create(9, 6, 3), h0 = Engine.hash(base);
-  for (const [k, f] of Object.entries({
-    alive: s => { s.alive[1] = false; }, moved: s => { s.moved[2] = true; },
-    over: s => { s.over = true; }, win: s => { s.win = 0; }, cur: s => { s.cur = 1; },
-  })) { const s = Engine.clone(base); f(s); assert.notStrictEqual(Engine.hash(s), h0, k + ' not in hash'); }
-});
-
-// ---- v3: decay timers and powers
-const D = (n = 2, decay = 2) => Engine.create(9, 6, n, [], { decay, powers: true });
-test('decay: counts only the owner\'s turns, and bursts after their move', () => {
-  const s = D(2, 3); Engine.move(s, 0);                 // corner with 1 orb is loaded
-  assert.strictEqual(s.timer[0], 3);
-  for (const [mine, theirs, left] of [[20, 30, 2], [22, 32, 1]]) {
-    Engine.move(s, theirs); assert.strictEqual(s.timer[0], left + 1, 'the opponent\'s turn does not count');
-    Engine.move(s, mine); assert.strictEqual(s.timer[0], left);
-  }
-  Engine.move(s, 34); assert.strictEqual(s.cnt[0], 1);
-  Engine.move(s, 24);                                   // third own turn: the move lands, then the atom bursts
-  assert.strictEqual(s.cnt[24], 1); assert.strictEqual(s.cnt[0], 0); assert.strictEqual(s.own[1], 0); assert.strictEqual(s.own[6], 0);
-});
-test('decay: off by default, nothing gets a timer', () => {
-  const s = Engine.create(9, 6, 2); Engine.move(s, 0); Engine.move(s, 30); Engine.move(s, 32);
-  assert.strictEqual(s.cnt[0], 1); assert.ok(s.timer.every(t => t === -1));
-});
-test('decay: captures enemies and can win the game', () => {
-  const s = Engine.create(9, 6, 2, [], { decay: 2 }); [0, 1, 40, 1, 42].forEach(m => Engine.move(s, m));
-  assert.strictEqual(s.own[1], 0); assert.strictEqual(s.win, 0); assert.strictEqual(s.over, true);
-});
-test('powers: a charge every 5 placements, at most 2', () => {
-  const s = D(2, 0), a = [20, 22, 24, 26, 20, 22, 24, 26, 32, 34, 20, 22, 24, 26, 32], b = [2, 3, 8, 9, 14, 2, 3, 8, 9, 14, 38, 39, 44, 45, 50];
-  const seen = []; for (let k = 0; k < 15; k++) { Engine.move(s, a[k]); seen.push(s.ch[0]); Engine.move(s, b[k]); }
-  assert.strictEqual(seen[3], 0); assert.strictEqual(seen[4], 1); assert.strictEqual(seen[9], 2); assert.strictEqual(Math.max(...seen), 2);
-});
-test('powers: Beam fires your own cell, Graphite drains a cell, both cost a charge', () => {
-  const N = 54, s = D(2, 4); Engine.move(s, 20); Engine.move(s, 40); Engine.move(s, 20);
-  assert.strictEqual(Engine.legal(s, N + 40), false, 'no charge, no power');
-  s.ch[1] = 2; assert.strictEqual(Engine.legal(s, N + 20), false, 'not your cell');
-  Engine.move(s, 2 * N + 20); assert.strictEqual(s.cnt[20], 1); assert.strictEqual(s.own[20], 0); assert.strictEqual(s.ch[1], 1);
-  Engine.move(s, 0); Engine.move(s, N + 40);
-  assert.strictEqual(s.cnt[40], 0); assert.strictEqual(s.own[34], 1); assert.strictEqual(s.ch[1], 0);
-});
-test('powers: off means power moves are illegal', () => {
-  const s = Engine.create(9, 6, 2); Engine.move(s, 0); s.ch[1] = 1; assert.strictEqual(Engine.legal(s, 54), false);
-});
-test('v3 random games finish, replay identically and survive pack/unpack mid-game', () => {
-  for (let g = 0; g < 300; g++) {
-    const R = 5 + (rnd() * 6 | 0), C = 4 + (rnd() * 5 | 0), n = 2 + (rnd() * 7 | 0), rules = { decay: 2 + (rnd() * 5 | 0), powers: true };
-    const s = Engine.create(R, C, n, [], rules), seq = [];
-    let t = Engine.create(R, C, n, [], rules);
-    for (let k = 0; k < 5000 && !s.over; k++) {
-      const ms = []; for (let m = 0; m < 3 * R * C; m++) if (Engine.legal(s, m)) ms.push(m);
-      assert.ok(ms.length, 'live player with no move');
-      const m = ms[rnd() * ms.length | 0]; assert.ok(Engine.move(s, m) >= 0); seq.push(m);
-      Engine.move(t, m); if (k % 7 === 0) t = Engine.unpack(JSON.parse(JSON.stringify(Engine.pack(t))));
-      assert.strictEqual(Engine.hash(t), Engine.hash(s));
-    }
-    assert.ok(s.over, `game ${g} (${R}x${C}, ${n}p, decay ${rules.decay}) did not finish`);
-  }
-});
-test('v3 AI: every level returns a legal move with charges in hand', () => {
-  const s = D(3, 3); [0, 7, 20, 33, 41, 12].forEach(i => Engine.move(s, i)); s.ch.fill(2);
-  for (const lv of ['easy', 'medium', 'hard', 'hint']) {
-    const m = AI.choose(Engine.clone(s), lv, 60); assert.ok(m !== null && Engine.legal(s, m), lv + ' -> ' + m);
-  }
-});
-
-test('atom kinds: cells record their kind, it travels with the split, and undesigned kinds say so', () => {
-  const s = Engine.create(9, 6, 2); Engine.move(s, 0); Engine.move(s, 40); Engine.move(s, 0);
-  assert.strictEqual(Engine.cap(s, 0), 2); assert.strictEqual(s.atom[1], 0);
-  s.atom[20] = 1; s.cnt[20] = 1; s.own[20] = 0;
-  assert.throws(() => Engine.cap(s, 20), /unimplemented: atom kind 1/);
-  const u = Engine.unpack(JSON.parse(JSON.stringify(Engine.pack(s)))); assert.strictEqual(u.atom[20], 1); assert.strictEqual(Engine.hash(u), Engine.hash(s));
-});
-
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+// Run: node slop/atomic-decay/tests/engine.test.js  (loads the engine straight out of index.html)
+const fs=require('fs'),path=require('path'),A=require('assert');
+const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
+const {makeBoard,Engine,RULES}=new Function(src+';return{makeBoard,Engine,RULES}')();
+const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1],[1,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
+// boards: right number of cells and sides, neighbours both ways, each board connected
+for(const[t,n,q]of[['sq',30,4],['hex',35,6],['tri',42,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
+// every board is a full rectangle, and a cell needs exactly as many particles as it has sides shared with other cells
+const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
+for(const t of['sq','hex','tri','pent']){const b=makeBoard(t),g=Engine(b),F=g.fresh(2);A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,t+' fills its rectangle');
+  b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,c]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,c,0],[y,c,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-c)-(c-y)*(e-a)>=-1e-6,t+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,t+' cell '+i);A.equal(g.need(F,i),p.length-rim);});}
+{const b=makeBoard('tri'),g=Engine(b),F=g.fresh(2);A.deepEqual([1,8,9].map(i=>g.need(F,i)),[2,3,3]);}
+// plasma depth: the corner may have two layers round it; with a third it returns. A whole board of plasma can't happen.
+{const near=n=>{const F=G.fresh(2);for(let i=0;i<30;i++)if((i/5|0)+i%5<=n)F.c[i].m=5;return F;};let F=near(2);G.limit(F);A.equal(F.c[0].m,5);F=near(3);G.limit(F);A.equal(F.c[0].m,0);A.equal(F.c[1].m,5);F=near(99);G.limit(F);A(F.c.some(c=>!c.m));}
+let S=mk();A.deepEqual([12,2,0].map(i=>G.need(S,i)),[4,3,2]);
+put(S,12,0,3);let T=go(S,'place',12);A.deepEqual(N(T,[7,13,17,11,12]),[1,1,1,1,0]);A.equal(T.c[12].m,0,'cool reactor: no plasma');
+// pressure: atoms with an activated neighbour / all atoms; plasma strictly above the line
+S=mk();G.press(S);A.equal(S.heat,0,'lone activated atoms press on nobody');put(S,1,0,1);G.press(S);A.equal(S.heat,100/30,'1 of 30 cells');put(S,1,0,2);S.c[20].m=S.c[21].m=2;G.press(S);A(Math.abs(S.heat-200/28)<1e-9,'2 of 28, plasma left out');
+S=G.fresh(2);S.moved=[3,3];put(S,12,0,3);put(S,13,1,1);put(S,29,1,1);G.press(S);const pr=S.heat;A.equal(pr,100/30);RULES.plasmaAbove=pr;T=G.play(S,{t:'place',i:12}).S;A.equal(T.c[12].m,0,'at the line is not above it');RULES.plasmaAbove=3;T=G.play(S,{t:'place',i:12}).S;A(T.c[12].m>0);RULES.plasmaAbove=30;A(T.c.every(c=>!(c.m&&c.n)));
+// activation: nothing happens by itself before it; then two own turns, bursting on the third, before or after playing
+for(const after of[0,1]){RULES.decayAfter=after;S=G.fresh(2);S.moved=[3,3];put(S,12,0,2);put(S,22,0,1);put(S,29,1,1);S.c[29].n=0;S.c[29].o=-1;put(S,4,1,1);S.c[4].n=0;S.c[4].o=-1;put(S,27,1,1);let R=G.play(S,{t:'place',i:12}),own=0,log=[];
+  const mine=[5,15,2],his=[19,9,28];A(!R.fr.some(f=>f.decay>=0));for(let q=0;q<3;q++){R=G.play(R.S,{t:'place',i:his[q]});if(R.fr.some(f=>f.decay===0))log.push('before'+(q+1));if(log.length)break;R=G.play(R.S,{t:'place',i:mine[q]});if(R.fr.some(f=>f.decay===0))log.push('after'+(q+1));}
+  A.deepEqual(log,[after?'after3':'before3']);}RULES.decayAfter=0;
+S=mk();put(S,12,0,1);T=S;T=G.play(T,{t:'place',i:22}).S;for(let q=0;q<2;q++)T=G.play(T,{t:'place',i:T.cur?4:20}).S;A.equal(T.c[12].n,1);A.equal(T.c[12].t,-1);
+// later ideas work when switched on
+RULES.rodMelts=5;S=mk();S.w[3]=1;S.heat=60;A(!G.legal(S,{t:'wall',e:B.eid['0_1']}));put(S,1,0,2);G.press(S);A.equal(S.w[3],0);RULES.rodMelts=0;
+// laser earned by one own burst; not in a turn that fired it; never above 1; not by a chain
+S=mk();S.ch[0]=[0,0];put(S,12,0,3);let r=run(S,'place',12);A(r.fr.earned);A.equal(r.S.ch[0][0],1);
+S=mk();put(S,12,0,3);r=run(S,'place',12);A(!r.fr.earned);A.equal(r.S.ch[0][0],1);
+S=mk();put(S,12,0,3);put(S,20,0,1);r=run(go(S,'laser',20),'place',12);A(!r.fr.earned);A.equal(r.S.ch[0][0],0);A.equal(r.S.fired,false);
+S=mk();S.ch=[[0,0],[0,0]];put(S,22,0,1);put(S,12,1,3);S.c[12].t=1;r=run(S,'place',22);A(r.fr.some(f=>f.decay===1));A(!r.fr.earned);A.equal(r.S.ch[1][0],0,'decay earns nothing');
+// laser: own atoms only, plasma, turn goes on, neighbours need fewer, nothing on empty cells
+S=mk();A(!G.legal(S,{t:'laser',i:12}));put(S,12,1,1);A(!G.legal(S,{t:'laser',i:12}));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);A.equal(T.c[12].m,5);A.equal(T.c[7].o,0);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));A(!G.legal(T,{t:'laser',i:7}));T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
+let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,6,'five turns after the one it was made in');
+S=mk();const e=B.eid['12_13'];A(!G.legal(S,{t:'wall',e}));put(S,12,0,3);T=go(S,'wall',e);A.equal(T.cur,0);T=go(T,'place',12);A.equal(T.c[13].n,0);A.equal(T.w[e],0);A.equal(T.c[7].n,1);
+RULES.plasmaCloses=1;S=mk();S.c[1].m=5;put(S,0,-1,0);put(S,15,1,1);A.equal(G.need(S,0),1);T=go(S,'place',0);A.equal(T.c[0].n,0);A.equal(T.c[5].n,1);A.equal(T.c[1].n,0);
+S=mk();for(const i of[1,6,10])S.c[i].m=5;A.deepEqual([G.need(S,0),G.need(S,5)],[2,2]);S.cur=1;A(!G.play(S,{t:'place',i:0}).fr.capped);RULES.plasmaCloses=0;
+RULES.plasmaBounce=0;
+// plasma absorbs: the cell still needs 4, and the particle sent into it is gone
+S=mk();S.c[13].m=5;put(S,12,0,3);r=run(S,'place',12);A.deepEqual(N(r.S,[7,13,17,11,12]),[1,0,1,1,0]);A(r.fr.find(f=>f.fl).fl.some(f=>f.b===13&&f.burn));A(!r.fr.some(f=>f.put>=0),'no full atom shown before the split');
+// bouncing: the particle comes home; a cell walled in by plasma stops after one split; a cell that melted takes nothing back
+RULES.plasmaBounce=1;S=mk();S.c[13].m=5;put(S,12,0,3);r=run(S,'place',12);A.deepEqual(N(r.S,[7,13,17,11,12]),[1,0,1,1,1]);A.equal(r.S.c[12].o,0);S=mk();for(const i of[7,13,17,11])S.c[i].m=5;put(S,12,0,3);r=run(S,'place',12);A.equal(r.S.c[12].n,3);A(!r.fr.capped);RULES.plasmaAbove=-1;S=mk();S.c[13].m=5;put(S,12,0,3);r=run(S,'place',12);A.equal(r.S.c[12].n,0);A(r.S.c[12].m>0);RULES.plasmaAbove=30;
+// deflecting: up is 7, right 13, down 17, left 11. Plasma on the right sends it down; a second plasma pushes it on; a rod there takes it
+RULES.plasmaBounce=2;S=mk();S.c[13].m=5;put(S,12,0,3);r=run(S,'place',12);A.deepEqual(N(r.S,[7,13,17,11,12]),[1,0,2,1,0]);A.equal(r.fr.find(f=>f.fl).fl.find(f=>f.b===13).c,17);
+S=mk();S.c[13].m=S.c[17].m=5;put(S,12,0,3);r=run(S,'place',12);A.deepEqual(N(r.S,[7,11]),[1,3]);
+S=mk();S.c[13].m=5;put(S,12,0,3);S.w[B.eid['12_17']]=2;r=run(S,'place',12);A.equal(r.S.c[17].n,0);A.equal(r.S.w[B.eid['12_17']],0);
+S=mk();for(const i of[7,17,11,8,18,14])S.c[i].m=5;put(S,12,0,3);put(S,13,0,1);r=run(S,'place',12);A(!r.fr.capped,'a cut-off pair stops');
+RULES.plasmaBounce=0;
+// late melting: tiles go after the chain, never one that holds atoms
+RULES.meltLate=1;RULES.plasmaAbove=-1;S=mk();put(S,12,0,3);put(S,13,1,3);r=run(S,'place',12);const k1=r.fr.findIndex(f=>f.melted&&f.melted.length),k2=r.fr.map(f=>!!(f.hot&&f.hot.length)).lastIndexOf(true);A(k1>k2&&k2>=1);A(r.S.c.every(c=>!(c.m&&c.n)));A(r.S.c[13].m>0);A.equal(r.S.late.length,0);RULES.meltLate=0;RULES.plasmaAbove=30;
+S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[0,2],[0,2]],'turns give rods, never lasers');
+// a player leaving: their atoms go, the turn moves on, and the last one standing wins
+{const F=G.fresh(3);F.moved=[3,3,3];put(F,0,0,1);put(F,14,1,1);put(F,29,2,1);let T=G.play(F,{t:'quit',p:0}).S;A(T.out[0]);A.equal(T.c[0].n,0);A.equal(T.cur,1);A.equal(T.win,-1);T=G.play(T,{t:'quit',p:2}).S;A.equal(T.win,1);}
+// atom kinds: every cell records one; a kind nobody has designed says so
+{const F=G.fresh(2);A.equal(F.c[0].k,0);F.c[0].k=1;A.throws(()=>G.need(F,0),/unimplemented: atom kind 1/);A(!G.legal(F,{t:'nonsense',i:3}));}
+// whole games between bots finish on every board, and replaying the moves through JSON gives the same state (that is what online relies on)
+for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t),g=Engine(b),h=Engine(makeBoard(t));let S=g.fresh(P),R=h.fresh(P),k=0;
+  while(S.win<0&&k++<3000){const m=g.bot(S);A(m&&g.legal(S,m),t+' bot move');S=g.play(S,m,true).S;R=h.play(R,JSON.parse(JSON.stringify(m))).S;if(k%9===0)R=JSON.parse(JSON.stringify(R));A.equal(JSON.stringify(R),JSON.stringify(S),t+' replay at move '+k);}
+  A(S.win>=0,t+' with '+P+' players did not finish');}
+console.log('engine ok');

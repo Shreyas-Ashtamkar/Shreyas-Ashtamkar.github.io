@@ -1,5 +1,5 @@
 // Atomic Decay service worker: offline play + installable. Bump V to force a refresh of the shell.
-const V = 'ad-v1';
+const V = 'ad-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -1,5 +1,7 @@
 # Atomic Decay — v3 engine plan (rough, aspirational)
 
+**Superseded (2026-12-27):** the game now follows the cockpit design; its rules are in ../README.md. Kept for history.
+
 Status (2026-12-26): auto-decay is built; Beam and Graphite are next phase (engine support exists, switched off, with shared charges instead of a per-type inventory). v2 (PR #13) keeps the classic Chain Reaction rules; everything below is a rewrite-level change, so it ships as v3 on its own branch.
 
 ## Why v3, not v2

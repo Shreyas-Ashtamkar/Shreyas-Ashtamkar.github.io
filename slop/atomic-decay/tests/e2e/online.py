@@ -1,0 +1,54 @@
+# Two and three phones through a stand-in for PeerJS: join by code, the host's options travel, moves stay identical, rejoin, leaving.
+import os,sys,random
+from playwright.sync_api import sync_playwright
+B=os.environ.get('AD_URL','http://localhost:8766/')
+MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')).read()
+def ok(c,label):
+    print(('OK  ' if c else 'BAD ')+label); c or sys.exit(1)
+errs=[]
+def mk(ctx,name,extra=''):
+    pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
+    pg.add_init_script("window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
+    pg.goto(B); return pg
+def online(pg):
+    pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)
+def join(pg,code):
+    online(pg); pg.click('#joinKey'); pg.fill('#jcode',code); pg.click('#jform button[type=submit]'); pg.wait_for_selector('#myname',timeout=8000)
+state=lambda pg:pg.evaluate('JSON.stringify(AD.S)')
+def settle(pgs,q):
+    for pg in pgs: pg.wait_for_function('AD.net.q>=%d&&!AD.busy&&!AD.net.queue.length'%q,timeout=30000)
+def play(pgs,turns):
+    for t in range(turns):
+        host=pgs[0]
+        if host.evaluate('AD.net.L.win>=0'): return
+        cur=host.evaluate('AD.net.L.cur'); pg=next(x for x in pgs if x.evaluate('AD.net.me')==cur); q=host.evaluate('AD.net.q')
+        m=pg.evaluate("(()=>{const L=AD.S.c.map((c,i)=>({t:'place',i})).filter(m=>AD.G.legal(AD.S,m));return L[%d%%L.length]})()"%random.randrange(1000))
+        n=pg.evaluate("(i=>{const r=document.getElementById('cv').getBoundingClientRect(),b=AD.B,k=r.width/(b.W+24);return[r.left+(b.pos[i].x+12)*k,r.top+(b.pos[i].y+12)*k]})(%d)"%m['i']); pg.mouse.click(*n)
+        settle(pgs,q+1)
+        ok(len({state(x) for x in pgs})==1,'turn %d identical'%t) if t%5==0 else (len({state(x) for x in pgs})==1 or ok(False,'differ at %d'%t))
+def startGame(host,guests):
+    for g in guests: g.click('#rme')
+    host.click('#rme'); host.wait_for_function("!document.querySelector('#wellR .start').classList.contains('locked')",timeout=8000)
+    host.click('#wellR .cover'); host.wait_for_timeout(450); host.click('#wellR .go')
+    for pg in [host]+guests: pg.wait_for_function('AD.net.on',timeout=8000)
+random.seed(4)
+with sync_playwright() as p:
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':412,'height':775})
+    ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
+    # separate storage per phone is not possible in one context, so each page seeds it before loading
+    A=mk(ctx,'Ann','{"plasmaAbove":45,"decayTurns":2}'); online(A); code=A.inner_text('#code'); ok(len(code)==7,'host gets a room code')
+    Bp=mk(ctx,'Bob'); join(Bp,code); A.wait_for_function('AD.net.seats.length===2&&AD.net.seats[1].sync',timeout=8000)
+    ok(Bp.evaluate('[AD.RULES.plasmaAbove,AD.RULES.decayTurns]')==[45,2],'guest holds the host\'s developer options')
+    ok(A.evaluate("document.querySelector('#wellR .start').classList.contains('locked')"),'start locked until everyone is ready')
+    A.screenshot(path='/tmp/ad-room.png'); startGame(A,[Bp]); play([A,Bp],16)
+    ok(Bp.locator('#again').is_hidden() and Bp.locator('#undo').is_hidden(),'no undo or rematch for a guest')
+    q=A.evaluate('AD.net.q'); Bp.evaluate("AD.net.conn.send({t:'move',q:999,m:{t:'place',i:0}});AD.net.conn.send({t:'move',q:%d,m:{t:'quit',p:0}})"%q); A.wait_for_timeout(400); ok(A.evaluate('AD.net.q')==q,'stale and forged moves are ignored')
+    Bp.evaluate('AD.net.conn.close()'); Bp.wait_for_function('AD.net.conn&&AD.net.conn.open',timeout=15000); Bp.wait_for_timeout(800); ok(state(A)==state(Bp) and not A.evaluate('AD.net.L.out[1]'),'a dropped guest reconnects into the same game')
+    if A.evaluate('AD.net.L.win<0'): play([A,Bp],4)
+    A.click('#exit'); Bp.wait_for_selector('#myname',timeout=8000); ok(not Bp.evaluate('AD.net.on') and A.evaluate('AD.net.seats.length')==2,'host exit brings everyone back to the room')
+    A.wait_for_timeout(1200)
+    C=mk(ctx,'Cat'); join(C,code); A.wait_for_function('AD.net.seats.length===3&&AD.net.seats.every(s=>s.sync)',timeout=8000); A.wait_for_timeout(500)
+    startGame(A,[Bp,C]); play([A,Bp,C],9)
+    C.click('#exit'); A.wait_for_function('AD.net.L.out[2]',timeout=10000); Bp.wait_for_function('AD.S.out[2]&&!AD.busy',timeout=10000); A.wait_for_function('!AD.busy'); ok(state(A)==state(Bp),'a player who leaves is wiped out, the rest play on'); play([A,Bp],4)
+    A.click('#exit'); A.wait_for_timeout(1200); A.locator('#online [data-back]').click(); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.evaluate('AD.RULES.plasmaAbove')!=None and not Bp.evaluate('AD.net.role'),'host closing the room sends the guest home')
+    ok(errs==[],'no page errors %s'%errs); br.close()

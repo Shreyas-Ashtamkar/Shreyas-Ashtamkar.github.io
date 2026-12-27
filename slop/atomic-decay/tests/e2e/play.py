@@ -1,0 +1,37 @@
+# Console, developer options, a bot game and pass and play, at phone size.
+import os,sys
+from playwright.sync_api import sync_playwright
+B=os.environ.get('AD_URL','http://localhost:8766/')
+def ok(c,label):
+    print(('OK  ' if c else 'BAD ')+label); c or sys.exit(1)
+def tap(pg,i):
+    q=pg.evaluate("(i=>{const r=document.getElementById('cv').getBoundingClientRect(),b=AD.B,M=12,k=r.width/(b.W+2*M);return{x:r.left+(b.pos[i].x+M)*k,y:r.top+(b.pos[i].y+M)*k}})(%d)"%i)
+    pg.mouse.click(q['x'],q['y'])
+def start(pg):
+    pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
+    if pg.is_visible('#pok'): pg.click('#pok')
+with sync_playwright() as p:
+    br=p.chromium.launch(); pg=br.new_page(viewport={'width':412,'height':775}); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.route('**/peerjs*',lambda r:r.abort())
+    pg.add_init_script("window.CR_BOT_MS=50")
+    pg.goto(B); pg.screenshot(path='/tmp/ad-console.png')
+    pg.click('#dev'); ok(pg.locator('#dials .dial').count()==17,'developer options open from the main menu')
+    pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).plasmaAbove")==35,'a change is saved'); pg.click('#treset'); pg.click('#tok')
+    for board in ['sq','hex','tri','pent']:
+        pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)
+        if not (pg.is_visible('#game') and pg.evaluate('AD.B.type')==board): pg.screenshot(path='/tmp/ad-fail.png'); ok(False,'start did not open '+board)
+        for turn in range(6):
+            try: pg.wait_for_function('!AD.busy && AD.S.cur===0',timeout=20000)
+            except Exception: print(board,turn,pg.evaluate("[AD.S.turn,AD.S.cur,AD.S.win,AD.busy,AD.S.out.join(),AD.S.c.map(c=>c.o+':'+c.n+':'+c.m).join(' ')]"),errs); pg.screenshot(path='/tmp/ad-fail.png'); raise
+            if pg.evaluate('AD.S.win>=0'): break
+            i=pg.evaluate("AD.S.c.map((c,i)=>i).find(i=>AD.G.legal(AD.S,{t:'place',i}))"); n=pg.evaluate('AD.S.turn'); tap(pg,i); pg.wait_for_function('AD.S.turn>%d||AD.S.win>=0'%n,timeout=20000)
+        pg.wait_for_function('!AD.busy',timeout=20000)
+        ok('thinking' not in pg.inner_text('#game').lower(),board+': bot game plays, no "thinking"')
+        pg.screenshot(path='/tmp/ad-%s.png'%board); pg.click('#exit')
+    pg.click('[data-b=sq]'); pg.click('#mHuman'); start(pg); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); tap(pg,29); pg.wait_for_function('!AD.busy&&AD.S.cur===0')
+    pg.click('#undo'); ok(pg.evaluate('AD.S.cur')==1 and pg.evaluate('AD.S.c[29].n')==0,'pass and play: undo steps back one move')
+    pg.click('#again'); ok(pg.evaluate('AD.S.turn')==0,'restart'); pg.click('#exit')
+    pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
+    pg.reload(); ok(pg.evaluate("document.getElementById('mHuman').getAttribute('aria-pressed')")=='true','settings remembered')
+    ok(errs==[],'no page errors %s'%errs); br.close()

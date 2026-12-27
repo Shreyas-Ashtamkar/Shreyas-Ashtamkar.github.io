@@ -252,7 +252,8 @@ body.watch #bUndo,body.watch #bHint,body.watch #bRestart{display:none}
 .vessel::before{content:'';position:absolute;inset:5px;border:1px solid rgba(255,255,255,.45);border-radius:inherit;pointer-events:none}
 .vessel::after{content:'';position:absolute;left:14%;right:14%;bottom:-11px;height:8px;border:solid #fff;border-width:0 3px}
 button.vessel{padding:12px 6px;cursor:pointer}
-button.vessel:hover,button.vessel:focus-visible{border-color:#fff;color:#fff;box-shadow:0 0 22px -4px #fff}
+button.vessel:hover{border-color:#fff;color:#fff}
+button.vessel:focus-visible,button.vessel:active{box-shadow:0 0 22px -4px #fff} /* no glow on hover: phones keep hover stuck after a tap */
 .vessel svg{width:44px;height:44px;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .vessel small{font-size:9px;letter-spacing:.12em;color:#999;text-transform:uppercase}
 #menu h1{position:absolute;margin:0;font-size:19px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;text-align:center;white-space:nowrap;transform:translateX(-50%)}
@@ -269,13 +270,22 @@ button.vessel:hover,button.vessel:focus-visible{border-color:#fff;color:#fff;box
 #bUp{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));z-index:3;padding:8px 12px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;border-color:#fff;color:#fff;background:#000}
 #set.mini .card>:not(.keep):not(.lbHead):not(#bSetDone){display:none}
 @media (prefers-reduced-motion:reduce){#pipes mask path{transition:none!important}#world{transition:none}#pipes .flow,#vPlay svg{animation:none}#vSettings svg{transition:none}}
-/* ---- the core: rounded vessel wall, one round channel per cell, no grid lines ---- */
-#board{padding:calc(var(--cell)*.18);border:3px solid var(--cur);border-radius:calc(var(--cell)*min(var(--gc,6)*.25,1.3));background:var(--bg);box-shadow:0 0 0 5px var(--bg),0 0 0 6px color-mix(in srgb,var(--hi) 55%,transparent),0 0 26px -4px var(--cur)}
-.cell{border:0}
-#glow{left:calc(var(--cell)*.18);top:calc(var(--cell)*.18)}
-.cell::before{content:'';position:absolute;inset:9%;border-radius:50%;border:1px solid color-mix(in srgb,var(--hi) 16%,transparent);background:color-mix(in srgb,var(--hi) 4%,transparent)}
-.cell.hint::before,.cell.tap::before{border-color:var(--cur)}
-.cell .o{width:23%;height:23%}
+/* ---- board: a square line grid in neutral grey-white; whose turn it is lives in the box above ---- */
+#board{--ln:color-mix(in srgb,var(--hi) 40%,transparent);border:0;box-shadow:none;--rad:calc(var(--cell)*.25)}
+.cell{border:0;border-top:1px solid var(--ln);border-left:1px solid var(--ln)}
+.cell.er{border-right:1px solid var(--ln)}
+.cell.eb{border-bottom:1px solid var(--ln)}
+.cell.er.eb{border-bottom-right-radius:var(--rad)}
+.cell.tl{border-top-left-radius:var(--rad)}
+.cell.tr{border-top-right-radius:var(--rad)}
+.cell.bl{border-bottom-left-radius:var(--rad)}
+.cell .o{width:26%;height:26%}
+#turnBox{width:min(340px,100%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 14px;border:2px solid var(--cur);border-radius:18px;transition:border-color .3s}
+#turnBox #bar{gap:6px 16px}
+#turnBox .chip:not(.on):not(.dead){opacity:.65}
+#foot #bMenu{border-color:transparent}
+#turnBox #status{order:-1;margin:0;min-height:22px;font-size:16px;display:flex;align-items:center;gap:10px}
+#turnBox #status:not(:empty)::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--cur)}
 /* every screen wears the same look as the plant: round controls, vessel-walled panels */
 button,input[type=text],input[type=password]{border-radius:999px}
 .seat{border-radius:999px}
@@ -287,8 +297,7 @@ button,input[type=text],input[type=password]{border-radius:999px}
 </head>
 <body>
 <div id="app">
-  <div id="bar"></div>
-  <div id="status"></div>
+  <div id="turnBox"><div id="status"></div><div id="bar"></div></div>
   <div id="tip" aria-live="polite"></div>
   <button id="room" type="button" hidden aria-label="Copy invite link"></button>
   <div id="wrap"><div id="board" role="group" aria-label="Game board. Arrow keys move, Enter places an orb."></div></div>
@@ -323,9 +332,12 @@ button,input[type=text],input[type=password]{border-radius:999px}
       <button type="button" class="vessel" data-at="solo" id="vSolo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12.5l7 7 7-7"/></svg><span>Play</span><small>You vs a bot</small></button>
     </section>
     <section class="scene" data-s="multi" aria-label="Multiplayer">
-      <button type="button" class="vessel" data-at="pass" id="vPass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.8" cy="8.2" r="3.1"/><path d="M3 19.5c.6-3.4 2.9-5.2 5.8-5.2s5.2 1.8 5.8 5.2"/><circle cx="16.6" cy="9.4" r="2.4"/><path d="M16.4 14.4c2.4.2 4.1 1.7 4.6 4.4"/></svg><span>Pass n Play</span><small>One device</small></button>
+      <button type="button" class="vessel" data-at="pass" data-go="pass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.8" cy="8.2" r="3.1"/><path d="M3 19.5c.6-3.4 2.9-5.2 5.8-5.2s5.2 1.8 5.8 5.2"/><circle cx="16.6" cy="9.4" r="2.4"/><path d="M16.4 14.4c2.4.2 4.1 1.7 4.6 4.4"/></svg><span>Pass n Play</span><small>One device</small></button>
       <button type="button" class="vessel" data-at="online" data-go="online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.6 2.6 3.7 5.5 3.7 8.6S14.6 18 12 20.6C9.4 18 8.3 15.1 8.3 12S9.4 6 12 3.4z"/></svg><span>Online</span></button>
       <span class="flowtag" data-at="out" aria-hidden="true">out →</span><span class="flowtag" data-at="in" aria-hidden="true">← in</span>
+    </section>
+    <section class="scene" data-s="pass" aria-label="Pass n Play">
+      <button type="button" class="vessel" data-at="table" id="vPass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12.5l7 7 7-7"/></svg><span>Set up table</span><small>Pass n Play</small></button>
     </section>
     <section class="scene" data-s="online" aria-label="Online">
       <button type="button" class="vessel" data-at="host" id="vHost"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.6 2.6 3.7 5.5 3.7 8.6S14.6 18 12 20.6C9.4 18 8.3 15.1 8.3 12S9.4 6 12 3.4z"/></svg><span>Host</span><small>Open a room</small></button>
@@ -821,6 +833,7 @@ function buildBoard(){
   for(let i=0;i<R*C;i++){
     const d=document.createElement('div');d.className='cell';d.dataset.i=i;
     d.setAttribute('role','button');d.tabIndex=i===0?0:-1;
+    d.classList.toggle('er',i%C===C-1);d.classList.toggle('eb',i>=C*(R-1));d.classList.toggle('tl',i===0);d.classList.toggle('tr',i===C-1);d.classList.toggle('bl',i===C*(R-1));
     b.appendChild(d);cells.push(d);
   }
   size();
@@ -835,8 +848,8 @@ function buildChips(){
 function size(){
   if(!R)return;
   const r=$('wrap').getBoundingClientRect();
-  const w=Math.min(r.width-22,640),h=r.height-22; // room for the vessel wall
-  const s=Math.max(26,Math.floor(Math.min(w/(C+.36),h/(R+.36))));
+  const w=Math.min(r.width*.8,420),h=r.height*.9; // deliberately smaller than the space, so the board breathes
+  const s=Math.max(26,Math.floor(Math.min(w/C,h/R,52)));
   document.documentElement.style.setProperty('--cell',s+'px');
 }
 addEventListener('resize',size);
@@ -2064,8 +2077,8 @@ const rnd=n=>Math.floor(Math.random()*n);
 function nudge(el){if(!el)return;el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');setTimeout(()=>el.classList.remove('nudge'),500);}
 const Menu=(()=>{
   // scene -> camera position, in screens
-  const AT={intake:[0,0],choose:[0,1],solo:[-1,2],multi:[1,2],online:[1,3]};
-  const UP={choose:'intake',solo:'choose',multi:'choose',online:'multi'};
+  const AT={intake:[0,0],choose:[0,1],solo:[-1,2],multi:[1,2],pass:[0,3],online:[2,3]};
+  const UP={choose:'intake',solo:'choose',multi:'choose',pass:'multi',online:'multi'};
   let cur='intake',moveT=0;
   const world=$('world');
   function layout(){
@@ -2080,8 +2093,9 @@ const Menu=(()=>{
     const single=box('single',0,1,-.24,.24,S*.42,H*.36),multi=box('multi',0,1,.24,.24,S*.42,H*.36);
     const solo=box('solo',-1,2,0,.28,Math.min(S*.66,260),H*.42);
     const pass=box('pass',1,2,-.27,.26,S*.38,H*.36),online=box('online',1,2,.16,.26,S*.38,H*.36);
-    const host=box('host',1,3,-.24,.24,S*.42,H*.36),join=box('join',1,3,.24,.24,S*.42,H*.36);
-    spot('title',W/2,H*.07);spot('msg',W*1.5,H*3.68);
+    const host=box('host',2,3,-.24,.24,S*.42,H*.36),join=box('join',2,3,.24,.24,S*.42,H*.36);
+    const table=box('table',0,3,0,.28,Math.min(S*.66,260),H*.42);
+    spot('title',W/2,H*.07);spot('msg',W*2.5,H*3.68);
     const out=online.y+online.h*.42,inn=online.y+online.h*.68,edge=online.r+4;
     spot('out',edge,out-22);spot('in',edge,inn+12);
     const walls=[],water={}; // water is grouped by leg of the journey, so each leg can fill on its own
@@ -2092,10 +2106,12 @@ const Menu=(()=>{
     // every vessel's outlet meets its neighbour's in a T; only the one you pick fills
     pipe('solo',[single.x,single.b],[single.x,H*1.72],[W/2,H*1.72],[W/2,H*1.93],[solo.x,H*1.93],[solo.x,solo.y+4]);
     for(const v of[pass,online])pipe('multi',[multi.x,multi.b],[multi.x,H*1.72],[W/2,H*1.72],[W/2,H*1.93],[mx,H*1.93],[mx,H*2.14],[v.x,H*2.14],[v.x,v.y+4]);
-    pipe('multi',[online.r,out],[W*2.3,out]);   // online only: a line out of the plant...
-    pipe('multi',[W*2.3,inn],[online.r,inn]);   // ...and one back in
-    for(const v of[host,join])pipe('online',[online.x,online.b],[online.x,H*2.72],[tx,H*2.72],[tx,H*3.13],[v.x,H*3.13],[v.x,v.y+4]);
-    pipe('pass',[pass.x,pass.b],[pass.x,H*2.72],[tx,H*2.72],[tx,H*3.6]);
+    pipe('multi',[online.r,out],[W*3.3,out]);   // online only: a line out of the plant...
+    pipe('multi',[W*3.3,inn],[online.r,inn]);   // ...and one back in
+    // the outlets of the two multiplayer vessels meet in one trunk, which branches to each one's own screen
+    pipe('pass',[pass.x,pass.b],[pass.x,H*2.72],[tx,H*2.72],[tx,H*3.08],[table.x,H*3.08],[table.x,table.y+4]);
+    const ox=W*2.5;
+    for(const v of[host,join])pipe('online',[online.x,online.b],[online.x,H*2.72],[tx,H*2.72],[tx,H*3.08],[ox,H*3.08],[ox,H*3.15],[v.x,H*3.15],[v.x,v.y+4]);
     pipe('run',[solo.x,solo.b],[solo.x,H*3.6]);
     const path=(c,d)=>`<path class="${c}" d="${d}"/>`,on=legs();
     const area=`maskUnits="userSpaceOnUse" x="${-2*W}" y="${-H}" width="${6*W}" height="${8*H}"`;
@@ -2105,7 +2121,7 @@ const Menu=(()=>{
     place(W,H);
   }
   // which legs hold water: the way from the inlet to where you are
-  const LEGS={intake:[],choose:['in','choose'],solo:['in','choose','solo'],multi:['in','choose','multi'],online:['in','choose','multi','online']};
+  const LEGS={intake:[],choose:['in','choose'],solo:['in','choose','solo'],multi:['in','choose','multi'],pass:['in','choose','multi','pass'],online:['in','choose','multi','online']};
   let extra=null; // the leg running on past the last vessel, into a lobby or a game
   const legs=()=>extra?[...LEGS[cur],extra]:LEGS[cur];
   function fill(snap){
@@ -2141,7 +2157,7 @@ const Menu=(()=>{
   $('vSolo').onclick=()=>runOn('run',-1,2.6,()=>{ // one tap: you against bots, with the saved setup
     lob.mode='ai';netReset();uniqCols(setups.ai.seats,LIM.pal);applyCols(null);startLocal();
   });
-  $('vPass').onclick=()=>runOn('pass',1,2.6,()=>openSetup('local'));
+  $('vPass').onclick=()=>{Snd.tick();buzz(1);openSetup('local');};
   $('vHost').onclick=()=>{Snd.boom();buzz(6);host();};
   $('bUp').onclick=()=>go(UP[cur]);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&UP[cur]&&!$('menu').classList.contains('hide')&&['ask','set','log','relayAsk','lobby'].every(id=>$(id).classList.contains('hide')))go(UP[cur]);});

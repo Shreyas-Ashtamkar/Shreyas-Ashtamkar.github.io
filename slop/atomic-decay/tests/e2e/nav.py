@@ -9,4 +9,4 @@ def host(pg,code=None):
 def join(pg,code):
     _scene(pg,'online'); pg.fill('#code',code); pg.click('#bJoin')
 def pass_n_play(pg):
-    _scene(pg,'multi'); pg.click('#vPass'); pg.wait_for_selector('#lobby',state='visible')
+    _scene(pg,'pass'); pg.click('#vPass'); pg.wait_for_selector('#lobby',state='visible')

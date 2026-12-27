@@ -8,7 +8,7 @@ def ok(c,label):
 errs=[]
 def mk(ctx,name,extra=''):
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
-    pg.add_init_script("window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
+    pg.add_init_script("window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
     pg.goto(B); return pg
 def online(pg):
     pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)
@@ -36,9 +36,9 @@ with sync_playwright() as p:
     br=p.chromium.launch(); ctx=br.new_context(viewport={'width':412,'height':775})
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     # separate storage per phone is not possible in one context, so each page seeds it before loading
-    A=mk(ctx,'Ann','{"plasmaAbove":45,"decayTurns":2}'); online(A); code=A.inner_text('#code'); ok(len(code)==7,'host gets a room code')
+    A=mk(ctx,'Ann','{"plasmaAbove":45,"laserWait":3}'); online(A); code=A.inner_text('#code'); ok(len(code)==7,'host gets a room code')
     Bp=mk(ctx,'Bob'); join(Bp,code); A.wait_for_function('AD.net.seats.length===2&&AD.net.seats[1].sync',timeout=8000)
-    ok(Bp.evaluate('[AD.RULES.plasmaAbove,AD.RULES.decayTurns]')==[45,2],'guest holds the host\'s developer options')
+    ok(Bp.evaluate('[AD.RULES.plasmaAbove,AD.RULES.laserWait]')==[45,3],'guest holds the host\'s developer options')
     ok(A.evaluate("document.querySelector('#wellR .start').classList.contains('locked')"),'start locked until everyone is ready')
     ok(Bp.locator('#gridKey').is_disabled(),'only the host can change the grid')
     A.click('#gridKey'); A.click('#gridpop [data-sz][data-d="1"]'); A.click('#gridpop [data-on=rod]'); A.click('#gdone'); Bp.wait_for_function('AD.net.size[0]===6&&AD.net.opt.rod===false',timeout=8000)

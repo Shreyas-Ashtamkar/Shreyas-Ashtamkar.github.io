@@ -101,7 +101,10 @@ for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0],[1,0]];put(
 // a rod on any side of a cell holds its atom: no countdown until the rod is gone
 {const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);F.c[12].t=1;put(F,29,1,1);F.cur=1;const e=B.eid['12_13'];F.w[e]=1;let T=go(F,'place',29);A(!G.play(F,{t:'place',i:29}).fr.some(f=>f.decay===0));A.equal(T.c[12].t,1);F.w[e]=0;A(G.play(F,{t:'place',i:29}).fr.some(f=>f.decay===0));}
 // option: under high pressure an activated atom gets fewer turns
-{RULES.rushAbove=1;RULES.rushBy=2;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,13,1,2);put(F,29,1,1);const T=go(F,'place',12);A.equal(T.c[12].t,3);RULES.rushAbove=0;}
+{RULES.rushAbove=1;RULES.rushBy=2;const H=Engine(makeBoard('sq',null,{rush:true})),F=H.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,13,1,2);put(F,29,1,1);A.equal(H.play(F,{t:'place',i:12}).S.c[12].t,3);A.equal(go(F,'place',12).c[12].t,5,'fast decay off');RULES.rushAbove=70;RULES.rushBy=1;}
+// the board can carry its own number of turns; expert starts plasma sooner, less so when big
+A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
+RULES.plasmaAbove=50;A.deepEqual([[5,6],[6,8],[8,10]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[35,60,75]);
 // switched off: no plasma from anything, nothing to earn
 {const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0],[0,0]]);}A(S.win>=0);}
  const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:P.fresh(2).w.length&&B.eid['12_13']}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12}).S.c[12].m,0);}

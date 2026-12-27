@@ -11,6 +11,8 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 6. **Energizer:** bursts one of your atoms and leaves plasma. Earned by a burst from your own tap; hold 1. After firing you wait 5 of your turns.
 7. **Control rod:** on a wall clear of the board's edge and of other rods (corners too). It absorbs one particle. An atom with a rod on its cell never bursts by itself. A second rod on the same wall **reinforces** it (3 particles). The Energizer breaks a plain rod and flies on; a reinforced one stops it, and breaks. Earned every 2nd own turn; hold 1. Locked above 75% pressure.
 
+**Levels** (knob on the menu; online the host chooses): *Novice* has only the countdown (5 turns), no plasma, powers or gauge. *Intermediate* has everything above; fast decay under pressure can be switched on. *Expert* starts plasma sooner and, above 70% pressure, shortens countdowns. Every part of a level can be changed on the setup card.
+
 Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, the Energizer and control rods can each be switched off. Online, the host chooses.
 
 ## Play

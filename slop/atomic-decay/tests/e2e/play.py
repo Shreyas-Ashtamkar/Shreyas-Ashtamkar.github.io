@@ -16,9 +16,15 @@ with sync_playwright() as p:
     pg.route('**/peerjs*',lambda r:r.abort())
     pg.add_init_script("window.CR_BOT_MS=50")
     pg.goto(B); pg.screenshot(path='/tmp/ad-console.png')
-    pg.click('#dev'); ok(pg.locator('#dials .dial').count()==25 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
+    pg.click('#dev'); ok(pg.locator('#dials .dial').count()==24 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
-    pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayTurns")==5,'a change is saved'); pg.click('#treset'); pg.click('#tok')
+    pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); pg.click('#tok')
+    # Novice is where it starts: nothing but the countdown, five turns of it
+    ok(pg.get_attribute('#window','data-tier')=='novice' and pg.inner_text('#tiername')=='Novice','starts on Novice'); start(pg); pg.wait_for_timeout(300)
+    ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod,AD.G.turns()]')==[False,False,False,5] and pg.is_hidden('#gauge') and pg.is_hidden('#graph'),'novice: no plasma, powers or gauge, 5 turns'); pg.click('#exit')
+    pg.click('#knob'); ok(pg.inner_text('#tiername')=='Intermediate','knob turns to Intermediate'); pg.screenshot(path='/tmp/ad-mid.png')
+    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.rush,AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,True,35,4],'expert: fast decay and plasma sooner'); pg.click('#exit'); pg.screenshot(path='/tmp/ad-expert.png')
+    pg.click('#knob'); ok(pg.inner_text('#tiername')=='Novice','and round again'); pg.click('#knob')
     for board in ['sq','hex','tri','pent']:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)
         if not (pg.is_visible('#game') and pg.evaluate('AD.B.type')==board): pg.screenshot(path='/tmp/ad-fail.png'); ok(False,'start did not open '+board)

@@ -5,7 +5,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 ## Rules
 1. On your turn, place one particle in an empty cell or in one of yours. First you may use **one** power; only placing ends the turn.
 2. A cell needs as many particles as it has neighbours (shared sides). Full, it bursts: one particle to each neighbour, which becomes yours.
-3. One particle short, a cell is **activated**. Its owner has 4 turns to use it; left unused, it bursts by itself. It blinks faster as that nears.
+3. One particle short, a cell is **activated**. Its owner has 4 turns to use it; left unused, it bursts by itself. It pulses from 1 s down to 0.4 s as that nears (developer options can show a number instead; with Glow off the number is always shown).
 4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 50% on boards up to 36 cells, 65% up to 56, 80% up to 90, 90% beyond.
 5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
 6. **Energizer:** bursts one of your atoms and leaves plasma. Earned by a burst from your own tap; hold 1. After firing you wait 5 of your turns.

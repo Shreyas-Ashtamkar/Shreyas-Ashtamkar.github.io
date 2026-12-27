@@ -9,7 +9,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 50% on boards up to 36 cells, 65% up to 56, 80% up to 90, 90% beyond.
 5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
 6. **Lasers:** the **Energizer** bursts any atom at once and leaves plasma (2 a game); the **De-energizer** strips any atom back to one particle (2 a game). Colour never changes. Nothing is earned back.
-7. **Control rods** (5 a game): place on any wall that doesn't cut the board in two. A rod absorbs one particle. Reinforcing (3 particles) or taking back a normal rod, anyone's, uses your whole move; taking one adds it to your stock. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
+7. **Control rods** (5 a game): place on any wall that doesn't cut the board in two. A rod absorbs one particle. Reinforcing (3 particles) or taking back a normal rod, anyone's, uses your whole move (not before you have placed your first particle); taking one adds it to your stock. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
 8. **Extinguisher** (2 a game): clears one plasma tile, or sprays an atom so it holds one more particle for 2 of your moves; then, with its normal full number, it bursts at once.
 9. One power a turn. **Untested beta** (Developer options): triangle boards, Fuse, Coupled cores.
 

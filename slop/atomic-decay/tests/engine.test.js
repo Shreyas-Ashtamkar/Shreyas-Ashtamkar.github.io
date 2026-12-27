@@ -134,3 +134,7 @@ RULES.plasmaAbove=50;
 A.deepEqual([[5,6],[6,8],[8,10],[9,12]].map(z=>Engine(makeBoard('sq',z)).above()),[50,65,80,90]);
 A.deepEqual(['stable','active','volatile','critical'].map(level=>Engine(makeBoard('sq',null,{level})).above()),[70,50,35,20]);
 console.log('engine ok');
+// A rod action that takes the turn waits for your first particle, so nobody is knocked out before placing one
+{const b=makeBoard('sq'),g=Engine(b),e=b.eid['0_1'];let S=g.fresh(3);S=g.play(S,{t:'place',i:0}).S;S=g.play(S,{t:'wall',e,d:1}).S;S=g.play(S,{t:'place',i:29}).S;
+  A.equal(S.cur,2);A(!g.legal(S,{t:'wall',e,d:1}));A(!g.legal(S,{t:'wall',e,d:-1}));A(g.legal(S,{t:'place',i:14}));}
+console.log('first-turn rods ok');

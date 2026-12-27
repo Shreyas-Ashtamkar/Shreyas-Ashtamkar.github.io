@@ -49,6 +49,7 @@ with sync_playwright() as p:
     Bp.evaluate('AD.net.conn.close()'); Bp.wait_for_function('AD.net.conn&&AD.net.conn.open',timeout=15000); Bp.wait_for_timeout(800); ok(state(A)==state(Bp) and not A.evaluate('AD.net.L.out[1]'),'a dropped guest reconnects into the same game')
     if A.evaluate('AD.net.L.win<0'): play([A,Bp],4)
     A.click('#exit'); Bp.wait_for_function('!AD.net.on',timeout=8000); ok(A.is_visible('#console') and A.evaluate("document.getElementById('deck').dataset.at")=='mid','host exit goes to the main menu and closes the room')
+    ok(Bp.locator('#left [data-pt]:disabled, #left [data-on]:disabled').count()==0,'a guest who has left can set up their own game again')
     for pg in ctx.pages: pg.close()
     A=mk(ctx,'Ann','{"laserWait":3}'); online(A); code=A.inner_text('#code')
     Bp=mk(ctx,'Bob'); join(Bp,code); C=mk(ctx,'Cat'); join(C,code); A.wait_for_function('AD.net.seats.length===3&&AD.net.seats.every(s=>s.sync)',timeout=8000); A.wait_for_timeout(500)

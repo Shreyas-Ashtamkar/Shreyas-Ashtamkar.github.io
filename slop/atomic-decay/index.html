@@ -72,7 +72,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 .small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.small .key{min-height:52px;font-size:14px;padding:0 2px}
 #ray{position:fixed;z-index:10;width:14px;margin-left:-7px;pointer-events:none;background:linear-gradient(90deg,var(--c) 4px,#fff 4px 10px,var(--c) 10px);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 35%,transparent),0 0 26px var(--c)}
 #pop,#tune{position:fixed;inset:0;z-index:20;background:#080706e0;display:grid;place-items:center;padding:16px}.card{background:var(--metal);border-radius:8px;border:1px solid var(--edge);max-width:440px;width:100%;max-height:100%;overflow:auto;padding:18px}.card h2{font-size:28px}.card ol{padding-left:22px;margin:10px 0 14px;line-height:1.38}.card li{margin-bottom:6px;padding-left:4px}.card .ok{width:100%;min-height:52px;font-size:18px}
-#tune .card{display:flex;flex-direction:column;padding:16px 14px}#dials{overflow:auto;margin:8px 0 12px;flex:1 1 auto;min-height:0}.dial{display:grid;grid-template-columns:minmax(0,1fr) 44px 52px 44px;gap:5px;align-items:center;padding:6px 2px;border-bottom:1px solid #3a3531;font-size:15px;line-height:1.2}.dial .key{min-height:44px;font-size:22px;padding:0}.dial output{text-align:center;font:400 20px/1 "Saira Stencil One",Impact,sans-serif}.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#tune .card{display:flex;flex-direction:column;padding:16px 14px}#dials summary{min-height:46px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;border-bottom:1px solid #3a3531;list-style:none}#dials summary::-webkit-details-marker{display:none}#dials summary::before{content:'▸';color:var(--amber);width:12px}#dials [open]>summary::before{content:'▾'}#dials .sub{padding-left:14px}#dials{overflow:auto;margin:8px 0 12px;flex:1 1 auto;min-height:0}.dial{display:grid;grid-template-columns:minmax(0,1fr) 44px 52px 44px;gap:5px;align-items:center;padding:6px 2px;border-bottom:1px solid #3a3531;font-size:15px;line-height:1.2}.dial .key{min-height:44px;font-size:22px;padding:0}.dial output{text-align:center;font:400 20px/1 "Saira Stencil One",Impact,sans-serif}.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}}
 </style></head>
 <body>
@@ -100,7 +100,8 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 // Engine: pure rules, no drawing. Every number still open to change sits in RULES (the developer options).
 const RULES={
   plasmaAbove:30,     // pressure (%) above which every burst leaves plasma; the laser always does
-  plasmaTurns:5,      // turns before a tile returns, counting every player's
+  plasmaTurns:6,      // a melted tile is playable again on this turn after the one that melted it, counting every player's
+  pressAt:0,          // pressure that decides melting: 0 = as it stood before the tap, 1 = live at each split, 2 = once, after the chain
   plasmaDepth:2,      // most layers of plasma around a plasma tile; the next layer must hold a tile, or the deepest one returns
   plasmaCloses:0,     // 1 = plasma closes a side, so cells beside it need fewer particles (the old rule)
   plasmaBounce:0,     // a particle that meets plasma: 0 = absorbed, 1 = returns to the cell that sent it, 2 = slides clockwise to that cell's next open side
@@ -112,7 +113,7 @@ const RULES={
   rodMelts:0,         // idea for later: graphite melts above this pressure; 0 = off
   laserBursts:1,      // manual bursts (your own click fills the cell) per laser; 0 = no lasers
   laserMax:1,rodEvery:2,rodMax:2,rodHits:1,
-  ball:8,paceStart:700,paceEnd:300}; // look and speed, not rules
+  ball:8,paceStart:280,paceEnd:150}; // look and speed, not rules
 /* Atom kinds: what differs from one kind of atom to another lives here. Only 'basic' exists; each cell records its kind (c.k). */
 const UNIMPLEMENTED=what=>{throw new Error('unimplemented: '+what);};
 const ATOMS=[{id:'basic',critical:sides=>sides}];
@@ -142,13 +143,14 @@ const Engine=B=>{
   // Two cells cut off together would bounce one particle for ever, so that pair needs 2 each. A cell with no open side can't be used.
   const need=(S,i)=>{const T=open(S,i),a=ATOMS[S.c[i].k]||UNIMPLEMENTED('atom kind '+S.c[i].k);return!T.length?99:a.critical(T.length===1&&open(S,T[0]).length===1?2:T.length);};
   const count=S=>S.c.reduce((a,c)=>(c.n&&a[c.o]++,a),Array(S.P).fill(0));
-  const check=S=>{if(S.moved.some((m,p)=>!m&&!S.out[p]))return false;const n=count(S);n.forEach((x,p)=>{if(!x)S.out[p]=true;});const on=n.map((x,p)=>p).filter(p=>n[p]);if(on.length<2)S.win=on.length?on[0]:S.cur;return S.win>=0;};
+  // Every tile plasma: nobody is left to win. win = P means "nobody".
+  const check=S=>{if(S.c.every(c=>c.m)){S.out=S.out.map(()=>true);S.win=S.P;return true;}if(S.moved.some((m,p)=>!m&&!S.out[p]))return false;const n=count(S);n.forEach((x,p)=>{if(!x)S.out[p]=true;});const on=n.map((x,p)=>p).filter(p=>n[p]);if(on.length<2)S.win=on.length?on[0]:S.cur;return S.win>=0;};
   // Activated = one particle short of bursting (or already full).
   const active=(S,i)=>S.c[i].n>0&&S.c[i].n>=need(S,i)-1;
   // The other neighbours of cell a, clockwise on screen, starting after b
   const round=(a,b)=>{const an=j=>Math.atan2(B.pos[j].y-B.pos[a].y,B.pos[j].x-B.pos[a].x),z=an(b),q=j=>(an(j)-z+4*Math.PI)%(2*Math.PI);return B.nb[a].filter(j=>j!==b).sort((i,j)=>q(i)-q(j));};
   // Pressure = atoms with at least one activated atom beside them, out of every cell that isn't plasma, empty ones included. Read from the board, never stored up.
-  const press=S=>{let n=0,k=0;S.c.forEach((c,i)=>{if(c.m)return;n++;if(c.n&&B.nb[i].some(j=>active(S,j)))k++;});S.heat=n?k/n*100:0;if(RULES.rodMelts&&S.heat>RULES.rodMelts)S.w.fill(0);};
+  const press=S=>{let n=0,k=0;S.c.forEach((c,i)=>{if(c.m)return;n++;if(c.n&&B.nb[i].some(j=>active(S,j)&&!S.w[B.eid[i+'_'+j]]))k++;});S.heat=n?k/n*100:0;if(RULES.rodMelts&&S.heat>RULES.rodMelts)S.w.fill(0);};
   const legal=(S,m)=>{if(S.win>=0||!['place','laser','wall'].includes(m.t))return false;const[la,ro]=S.ch[S.cur];
     if(m.t==='wall'){const e=B.edges[m.e];if(!e||!ro||S.w[m.e]||RULES.rodMelts&&S.heat>RULES.rodMelts)return false;const a=S.c[e.a],b=S.c[e.b];return!a.m&&!b.m&&(a.n>0||b.n>0);}
     const c=S.c[m.i];if(!c||c.m)return false;if(m.t==='laser')return la>0&&c.n>0&&c.o===S.cur;return need(S,m.i)<99&&(!c.n||c.o===S.cur);};
@@ -156,12 +158,11 @@ const Engine=B=>{
   // Plasma may be only so deep. Count steps from each plasma tile to the nearest real tile; the deepest one returns at once while any is too far.
   const limit=S=>{for(;;){const d=S.c.map(c=>c.m?-1:0),q=[];d.forEach((v,i)=>{if(!v)q.push(i);});for(const i of q)for(const j of B.nb[i])if(d[j]<0){d[j]=d[i]+1;q.push(j);}
     let far=-1,fv=RULES.plasmaDepth+1;d.forEach((v,i)=>{const w=v<0?99:v;if(w>fv||w===fv&&far>=0&&S.c[i].m<S.c[far].m){fv=w;far=i;}});if(far<0)return;raise(S.c[far]);}};
-  const burst=(S,hot,fr,laser)=>{const fl=[],melted=[],high=S.heat>RULES.plasmaAbove,melt=laser||high&&!RULES.meltLate;if(high&&!melt)S.late=[...S.late,...hot];
+  const burst=(S,hot,fr,laser)=>{const fl=[],melted=[],atEnd=RULES.pressAt===2,high=!atEnd&&(RULES.pressAt?S.heat:S.gate)>RULES.plasmaAbove,melt=laser||high&&!RULES.meltLate;if((high||atEnd)&&!melt)S.late=[...S.late,...hot];
     S.sp={...S.sp};for(const i of hot)S.sp[i]=(S.sp[i]||0)+1;
     const jobs=hot.map(i=>({i,T:open(S,i),q:need(S,i),n:S.c[i].n,o:S.c[i].o}));
     for(const{i,T,q,n,o}of jobs){for(const j of T)fl.push({a:i,b:j,o});const d=S.c[i];d.t=-1;d.n=melt||T.length<q?0:Math.max(0,n-q);
-      if(melt){Object.assign(d,{m:RULES.plasmaTurns,mt:S.turn,n:0});melted.push(i);}if(!d.n)d.o=-1;}
-    if(melted.length)limit(S);
+      if(melt){Object.assign(d,{m:RULES.plasmaTurns-1,mt:S.turn,n:0});melted.push(i);}if(!d.n)d.o=-1;}
     for(const f of fl){const e=B.eid[f.a+'_'+f.b];if(S.w[e]){S.w[e]--;f.w=true;}}
     const mid=snap(S,fr);
     // Plasma absorbs every particle that reaches it, so a plasma cell never holds any.
@@ -174,15 +175,18 @@ const Engine=B=>{
     press(S);fr.push({hot,melted,mid,fl,post:snap(S,fr)});};
   const waves=(S,fr)=>{for(let g=0;g<30;g++){const hot=[];S.c.forEach((c,i)=>{if(c.n&&c.n>=need(S,i))hot.push(i);});if(!hot.length)return;burst(S,hot,fr);if(check(S))return;}
     S.c.forEach((c,i)=>{if(c.n)c.n=Math.min(c.n,Math.max(1,need(S,i)-1));});fr.capped=true;press(S);fr.push({post:snap(S,fr)});}; // a chain that feeds itself stops after 30 waves; spare particles are lost
-  // With late melting, the tiles that split under high pressure go now. Refilled ones stay: melting never destroys atoms.
-  const settle=(S,fr)=>{waves(S,fr);const go=S.win<0?[...new Set(S.late)].filter(i=>!S.c[i].n&&!S.c[i].m):[];S.late=[];S.sp={};if(!go.length)return;
-    for(const i of go)S.c[i]={...S.c[i],o:-1,t:-1,m:RULES.plasmaTurns,mt:S.turn};limit(S);press(S);const post=snap(S,fr);fr.push({hot:[],melted:go.filter(i=>S.c[i].m),mid:post,fl:[],post});};
+  // After the chain: tiles waiting to melt go now (refilled ones stay, melting never destroys atoms),
+  // then "is everything plasma?", and only then the depth rule.
+  const settle=(S,fr)=>{waves(S,fr);if(S.win<0){const wait=[...new Set(S.late)].filter(i=>!S.c[i].n&&!S.c[i].m),go=RULES.pressAt===2&&!(S.heat>RULES.plasmaAbove)?[]:wait;
+      for(const i of go)S.c[i]={...S.c[i],o:-1,t:-1,m:RULES.plasmaTurns-1,mt:S.turn};if(go.length){press(S);const post=snap(S,fr);fr.push({hot:[],melted:go,mid:post,fl:[],post});}
+      if(!check(S)){const before=S.c.filter(c=>c.m).length;limit(S);if(S.c.filter(c=>c.m).length<before){press(S);fr.push({post:snap(S,fr)});}}}
+    S.late=[];S.sp={};};
   // Plasma counts every player's turns down.
   const cool=S=>S.c.forEach(c=>{if(c.m&&c.mt!==S.turn&&--c.m===0)raise(c);});
   // An atom that isn't activated never changes by itself. Activation starts the clock, and only the owner's turns move it.
   const wake=S=>S.c.forEach((c,i)=>{if(!active(S,i))c.t=-1;else if(c.t<0)c.t=RULES.decayTurns;});
   const clock=(S,p,fr)=>{const due=[];S.c.forEach((c,i)=>{if(c.t>0&&c.o===p&&active(S,i)&&(--c.t<=0||RULES.fullBurst&&S.heat>=100))due.push(i);});
-    if(due.length){fr.push({decay:p,post:snap(S,fr)});due.forEach(i=>S.c[i].n=Math.max(S.c[i].n,need(S,i)));burst(S,due,fr);if(!check(S))settle(S,fr);}};
+    if(due.length){S.gate=S.heat;fr.push({decay:p,post:snap(S,fr)});due.forEach(i=>S.c[i].n=Math.max(S.c[i].n,need(S,i)));burst(S,due,fr);if(!check(S))settle(S,fr);}};
   const ripen=(S,fr)=>{if(!RULES.decayAfter)for(let g=0;g<S.P;g++){const q=S.cur;clock(S,q,fr);if(S.win>=0)break;wake(S);if(!S.out[q])break;pass(S);}};
   // A player who left an online game: their atoms vanish and the rest play on.
   const quit=(S,p,fr)=>{if(S.win>=0||S.out[p])return;S.out[p]=true;S.c.forEach(c=>{if(c.n&&c.o===p)Object.assign(c,{n:0,o:-1,t:-1});});
@@ -190,10 +194,10 @@ const Engine=B=>{
   // Laser and graphite are extras: only placing a particle ends the turn.
   const play=(S0,m,quick)=>{const S=clone(S0),fr=[],p=S.cur;fr.quick=quick;
     if(m.t==='quit'){quit(S,m.p,fr);fr.push({post:snap(S,fr)});return{S,fr};}
-    if(m.t==='wall'){S.ch[p][1]--;S.w[m.e]=RULES.rodHits;fr.push({fx:'wall',e:m.e,post:snap(S,fr)});return{S,fr};}
-    if(m.t==='laser'){S.ch[p][0]--;S.fired=true;fr.push({fx:'laser',at:m.i,by:p,post:snap(S,fr)});burst(S,[m.i],fr,true);if(!check(S))settle(S,fr);
+    if(m.t==='wall'){S.ch[p][1]--;S.w[m.e]=RULES.rodHits;press(S);fr.push({fx:'wall',e:m.e,post:snap(S,fr)});return{S,fr};}
+    if(m.t==='laser'){S.ch[p][0]--;S.fired=true;S.gate=S.heat;fr.push({fx:'laser',at:m.i,by:p,post:snap(S,fr)});burst(S,[m.i],fr,true);if(!check(S))settle(S,fr);
       if(S.win<0&&S.out[p]){S.fired=false;pass(S);}fr.push({post:snap(S,fr)});return{S,fr};}
-    const c=S.c[m.i];if(!c.n)c.t=-1;c.o=p;c.n++;press(S);if(c.n<need(S,m.i))fr.push({put:m.i,post:snap(S,fr)}); // a tap that fills the cell goes straight into the split
+    const c=S.c[m.i];S.gate=S.heat;if(!c.n)c.t=-1;c.o=p;c.n++;press(S);if(c.n<need(S,m.i))fr.push({put:m.i,post:snap(S,fr)}); // a tap that fills the cell goes straight into the split
     const k=++S.moved[p],gain=(j,max)=>{S.ch[p][j]=Math.min(max,S.ch[p][j]+1);};
     // A manual burst is the player's own click filling the cell. Chains and decay don't count, nor does a turn that used the laser.
     if(c.n>=need(S,m.i)&&RULES.laserBursts&&!S.fired&&S.ch[p][0]<RULES.laserMax&&++S.mb[p]>=RULES.laserBursts){S.mb[p]=0;gain(0,RULES.laserMax);fr.earned=true;}
@@ -249,14 +253,14 @@ const grain=(()=>{const n=512,v=document.createElement('canvas');v.width=v.heigh
 const rnd=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v);};
 const arc=(X,Y,U,V,seed,amp,a)=>{const n=8,l=Math.hypot(U-X,V-Y)||1,nx=-(V-Y)/l,ny=(U-X)/l;x.beginPath();for(let k=0;k<=n;k++){const e=(rnd(seed+k*3.7)-.5)*2*amp*Math.sin(Math.PI*k/n);x.lineTo(X+(U-X)*k/n+nx*e,Y+(V-Y)*k/n+ny*e);}x.strokeStyle=`rgba(255,70,170,${a*.45})`;x.lineWidth=3.6;x.stroke();x.strokeStyle=`rgba(255,226,244,${a})`;x.lineWidth=1.1;x.stroke();};
 const field=t=>{const L=[];V.c.forEach((c,i)=>{if(c.m)L.push(i);});if(!L.length)return;const trace=()=>{x.beginPath();for(const i of L)B.poly[i].forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])),x.closePath();};
-  const pw=i=>Math.min(1,.45+.55*V.c[i].m/RULES.plasmaTurns),core=i=>({x:B.pos[i].x+6*Math.sin(t/430+i*2),y:B.pos[i].y+6*Math.cos(t/510+i*3)}),beat=Math.floor(t/75),links=[];for(const i of L)for(const j of B.nb[i])if(j>i&&V.c[j].m)links.push([i,j]);
-  x.save();trace();x.clip();for(const i of L){cellPath(B.pos[i],-1);x.fillStyle=`rgba(20,5,16,${pw(i)})`;x.fill();}
-  x.globalCompositeOperation='lighter';for(const i of L){const c=core(i);glow(c.x,c.y,44,.62*pw(i),'205,40,130');glow(c.x,c.y,15,.5*pw(i),'255,170,225');}for(const[i,j]of links)glow((B.pos[i].x+B.pos[j].x)/2,(B.pos[i].y+B.pos[j].y)/2,30,.5*Math.min(pw(i),pw(j)),'205,40,130');
+  const pw=i=>Math.max(0,Math.min(1,(V.c[i].m-1)/Math.max(1,RULES.plasmaTurns-2))),core=i=>({x:B.pos[i].x+6*Math.sin(t/430+i*2),y:B.pos[i].y+6*Math.cos(t/510+i*3)}),beat=Math.floor(t/75),links=[];for(const i of L)for(const j of B.nb[i])if(j>i&&V.c[j].m)links.push([i,j]);
+  x.save();trace();x.clip();for(const i of L){cellPath(B.pos[i],-1);x.fillStyle=`rgb(${8+12*pw(i)},${5},${10+6*pw(i)})`;x.fill();}
+  x.globalCompositeOperation='lighter';for(const i of L){const c=core(i);glow(c.x,c.y,44,.62*pw(i),'205,40,130');glow(c.x,c.y,15,.5*pw(i),'255,170,225');glow(B.pos[i].x,B.pos[i].y,34,.24*(1-pw(i)),'140,70,220');}for(const[i,j]of links)glow((B.pos[i].x+B.pos[j].x)/2,(B.pos[i].y+B.pos[j].y)/2,30,.5*Math.min(pw(i),pw(j)),'205,40,130');
   x.lineJoin='round';for(const i of L){const c=core(i);for(let k=0;k<4;k++){const a=k*Math.PI/2+t/1500*(i%2?1:-1)+i,len=27+7*rnd(beat*.31+k+i);if(rnd(beat+k*9+i*5)<.2)continue;arc(c.x,c.y,c.x+Math.cos(a)*len,c.y+Math.sin(a)*len,beat+k*31+i*17,6,.75*pw(i));}}
   for(const[i,j]of links){const a=core(i),b=core(j);for(let k=0;k<2;k++)arc(a.x,a.y,b.x,b.y,beat*1.3+k*13+i*7+j,10,.95*Math.min(pw(i),pw(j)));}
   const dot=(X,Y,r,a)=>{x.fillStyle=`rgba(255,235,248,${a})`;x.beginPath();x.arc(X,Y,r,0,7);x.fill();};for(const i of L)for(let k=0;k<4;k++){const u=t/(620+k*140)+k*1.9+i;dot(B.pos[i].x+21*Math.sin(u*1.3+k),B.pos[i].y+21*Math.cos(u+k*2),1.3,.9*pw(i));}
   for(const[i,j]of links)for(let k=0;k<2;k++){const u=.5+.5*Math.sin(t/520+k*3+i),a=core(i),b=core(j);dot(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u+5*Math.sin(t/140+k),1.7,1);}
-  x.restore();for(const i of L)for(let k=0;k<B.poly[i].length;k++){const p=B.poly[i][k],q=B.poly[i][(k+1)%B.poly[i].length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(B.nb[i].some(j=>V.c[j].m&&Math.hypot(B.edges[B.eid[i+'_'+j]].x-mx,B.edges[B.eid[i+'_'+j]].y-my)<2))continue;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.strokeStyle=`rgba(255,96,184,${.75*pw(i)})`;x.lineWidth=1.4;x.stroke();}};
+  x.restore();for(const i of L)for(let k=0;k<B.poly[i].length;k++){const p=B.poly[i][k],q=B.poly[i][(k+1)%B.poly[i].length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(B.nb[i].some(j=>V.c[j].m&&Math.hypot(B.edges[B.eid[i+'_'+j]].x-mx,B.edges[B.eid[i+'_'+j]].y-my)<2))continue;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.strokeStyle=`rgba(${150+105*pw(i)},${80+16*pw(i)},${225-41*pw(i)},${.28+.47*pw(i)})`;x.lineWidth=1.4;x.stroke();}};
 // Tile breaking up: wedges tip away and sink into the plasma
 const shards=(q,i,p)=>{for(let k=0;k<7;k++){const a=k*2*Math.PI/7+i,m=a+Math.PI/7,e=Math.max(0,p*1.35-(k%3)*.12);if(e>=1)continue;x.save();cellPath(q);x.clip();x.translate(q.x+Math.cos(m)*(6*Math.min(1,p*5)+4*e),q.y+Math.sin(m)*(6*Math.min(1,p*5)+4*e)+8*e*e);x.translate(Math.cos(m)*17,Math.sin(m)*17);x.rotate((k%2?1:-1)*e*1.3);x.scale(1-e*.85,1-e*.85);x.translate(-Math.cos(m)*17,-Math.sin(m)*17);x.globalAlpha=1-e*e;x.beginPath();x.moveTo(0,0);x.lineTo(60*Math.cos(a),60*Math.sin(a));x.lineTo(60*Math.cos(a+2*Math.PI/7),60*Math.sin(a+2*Math.PI/7));x.closePath();x.fillStyle=k%2?'#463a32':'#382d26';x.fill();x.strokeStyle='#ff5fb4';x.lineWidth=1.2;x.stroke();x.restore();}};
 // Reactor gauge: the needle eases to the meter, the red arc starts where bursts begin to melt tiles
@@ -276,7 +280,7 @@ const draw=now=>{if(!act||act.fx!=='laser')$('ray').hidden=true;meter();const t=
   x.save();x.translate(M,M);
   B.pos.forEach(tile);seams(over);
   // Light first, then grain, then marbles
-  V.c.forEach((c,i)=>{const q=B.pos[i];if(c.m)glow(q.x,q.y,54,.3,'205,40,130');if(!c.n)return;const hot=c.n>=G.need(V,i)-1,last=c.t===1&&hot,bl=last&&t?.5+.5*Math.sin(t/90):1;if(cfg.glow||last)glow(q.x,q.y,hot?46:32,(hot?.62:.26)*bl,LIT[c.o]);});
+  V.c.forEach((c,i)=>{const q=B.pos[i];if(c.m>1)glow(q.x,q.y,54,.3*Math.min(1,(c.m-1)/Math.max(1,RULES.plasmaTurns-2)),'205,40,130');if(!c.n)return;const hot=c.n>=G.need(V,i)-1,last=c.t===1&&hot,bl=last&&t?.5+.5*Math.sin(t/90):1;if(cfg.glow||last)glow(q.x,q.y,hot?46:32,(hot?.62:.26)*bl,LIT[c.o]);});
   x.globalCompositeOperation='multiply';x.drawImage(grain,-4,-4,B.H+8,B.H+8);x.globalCompositeOperation='source-over';field(t);
   V.c.forEach((c,i)=>{if(!c.n)return;const q=B.pos[i],nd=G.need(V,i),k=huddle(c.n),hot=c.n>=nd-1,last=c.t===1&&hot;
     const w=hot&&t?(last?1.7:.8):0;for(let j=0;j<k.at.length;j++){const a=k.at[j],pop=act&&act.put===i&&j===k.at.length-1?.4+.6*p:1;ball(x,c.o,q.x+a[0]+w*Math.sin(t/24+j*2+i),q.y+a[1]+w*Math.cos(t/21+j*3+i),(k.r+.3)*pop);}});
@@ -284,21 +288,21 @@ const draw=now=>{if(!act||act.fx!=='laser')$('ray').hidden=true;meter();const t=
   const pulse=.55+.35*Math.sin(t/200);if(arm===2)B.edges.forEach((e,k)=>{if(G.legal(S,{t:'wall',e:k})){x.save();x.translate(e.x,e.y);x.rotate(e.ang);x.fillStyle=`rgba(255,242,161,${pulse})`;x.beginPath();x.roundRect(-e.len/2+3,-3.5,e.len-6,7,3.5);x.fill();x.restore();}});
   if(arm===1)V.c.forEach((c,i)=>{if(G.legal(S,{t:'laser',i})){cellPath(B.pos[i],1);x.strokeStyle=`rgba(${LIT[S.cur]},${pulse+.1})`;x.lineWidth=3.5;x.stroke();}});
   if(cur>=0&&document.activeElement===cv){const q=arm===2?B.edges[cur]:B.pos[cur];if(q){x.strokeStyle='#ff9d2e';x.lineWidth=4;x.beginPath();x.arc(q.x,q.y,arm===2?14:26,0,7);x.stroke();}}
-  if(act&&act.fl){for(const i of act.melted)shards(B.pos[i],i,p);for(const i of act.hot)glow(B.pos[i].x,B.pos[i].y,26+44*p,1-p,'255,190,225');for(const f of act.fl){if(f.c>=0){slip(f,p,t);continue;}const a=B.pos[f.a],b=B.pos[f.b],v=p*p*(3-2*p),u=f.back?.44*Math.sin(Math.PI*v):f.w||f.burn?.44*Math.min(1,v*1.6):v;x.globalAlpha=(f.w||f.burn)&&!f.back?1-v*v:1;ball(x,f.o,a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,RULES.ball*B.W/300);x.globalAlpha=1;}}
+  if(act&&act.fl){for(const i of act.melted)shards(B.pos[i],i,p);for(const i of act.hot)glow(B.pos[i].x,B.pos[i].y,26+44*p,1-p,'255,190,225');for(const f of act.fl){if(f.c>=0){slip(f,p,t);continue;}const a=B.pos[f.a],b=B.pos[f.b],v=Math.pow(p,1.6),u=f.back?.44*Math.sin(Math.PI*v):f.w||f.burn?.44*Math.min(1,v*1.6):v;x.globalAlpha=(f.w||f.burn)&&!f.back?1-v*v:1;ball(x,f.o,a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,RULES.ball*B.W/300);x.globalAlpha=1;}}
   if(act&&act.fx==='laser'){const q=B.pos[act.at],on=Math.min(1,p*4);ray(q,on,p);if(on===1){glow(q.x,q.y,20+40*p,.9,LIT[act.by]);for(let j=0;j<7;j++){const a=j*.9+p*3,l=(p*70+j*9)%34;x.fillStyle='#fff3c4';x.beginPath();x.arc(q.x+Math.cos(a)*l,q.y+Math.sin(a)*l,1.8,0,7);x.fill();}}}
   if(act&&act.fx==='wall')rod(B.edges[act.e],p);
   x.restore();};
 const loop=now=>{if(playing&&!document.hidden)draw(now);requestAnimationFrame(loop);};
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),nm=p=>seats[p].name,isBot=p=>seats[p].bot,mine=p=>inGame()?p===net.me:!isBot(p);
-const hud=()=>{if(!playing)return;const n=G.count(S),me=mine(S.cur),end=S.win>=0;$('turn').textContent=end?(nm(S.win)==='You'?'You win':nm(S.win)+' wins'):nm(S.cur)==='You'?'Your turn':nm(S.cur)+'’s turn';
+const hud=()=>{if(!playing)return;const n=G.count(S),me=mine(S.cur),end=S.win>=0;$('turn').textContent=end?(S.win===S.P?'Nobody wins':nm(S.win)==='You'?'You win':nm(S.win)+' wins'):nm(S.cur)==='You'?'Your turn':nm(S.cur)+'’s turn';
   $('score').innerHTML=n.map((c,p)=>`<span class="${S.out[p]?'gone':''}"><i style="background:${COL[p]}"></i>${c}</span>`).join('');const lock=busy||!me||end||net.sent;
   [['beam',0,RULES.laserMax,1],['graph',1,RULES.rodMax,2]].forEach(([id,k,max,a])=>{const b=$(id),n=me?S.ch[S.cur][k]:0;b.disabled=lock||!n;b.setAttribute('aria-pressed',arm===a);b.setAttribute('aria-label',k?'Graphite, '+n+' of '+max:max>1?'Laser, '+n+' of '+max:n?'Laser, ready':'Laser, not ready');if(k)b.querySelector('.badge').textContent=n;});
   $('undo').disabled=busy||!hist.length;$('undo').hidden=!!inGame();$('again').hidden=net.role==='guest';$('again').textContent=inGame()?'Rematch':'Restart';
-  $('msg').textContent=note||(end?'Everyone else was wiped out.':arm===1?'Tap one of your atoms. It bursts and leaves plasma.':arm===2?'Tap a glowing wall. The rod absorbs one particle.':S.heat>RULES.plasmaAbove?'High pressure! Every burst leaves plasma.':S.turn<S.P*2?'Fill a cell to burst it.':'Tap an empty cell, or one of yours.');};
+  $('msg').textContent=note||(end?(S.win===S.P?'The whole floor melted.':'Everyone else was wiped out.'):arm===1?'Tap one of your atoms. It bursts and leaves plasma.':arm===2?'Tap a glowing wall. The rod absorbs one particle.':S.heat>RULES.plasmaAbove?(RULES.pressAt===2?'High pressure! End the turn like this and burst tiles melt.':'High pressure! Every burst leaves plasma.'):S.turn<S.P*2?'Fill a cell to burst it.':'Tap an empty cell, or one of yours.');};
 // A chain starts slow, then each split is a little quicker, down to a pace the eye can still follow
 const pace=n=>{const a=RULES.paceStart,b=Math.min(a,RULES.paceEnd);return b+(a-b)*Math.pow(.86,n);};
 const go=async m=>{const my=gen,who=S.cur,quitter=m.t==='quit'?nm(m.p):'';if(!inGame())hist.push(G.clone(S));busy=true;arm=0;note='';const{S:T,fr}=G.play(S,m),k=cfg.fast?.5:1;let n=0;hud();const run=async(a,d)=>{act={...a,t0:performance.now(),d:calm?80:d*k};await wait(act.d);};
-  for(const f of fr){if(f.decay>=0){$('msg').textContent=(nm(f.decay)==='You'?'Your':nm(f.decay)+'’s')+' activated atoms burst.';beep(300,.3,'triangle',.12,120);await wait(k*350);}else if(f.fx){f.fx==='laser'?beep(1400,.7,'sawtooth',.05,300):clunk();await run(f,f.fx==='laser'?750:350);}else if(f.fl){n++;V=f.mid;beep(180+n*45,.18,'triangle',.16,90);if(f.melted.length)beep(70,.8,'sawtooth',.12,30);await run(f,pace(n-1)*(f.fl.some(q=>q.c>=0)?1.35:1));}else if(f.put>=0){V=f.post;beep(520,.06,'sine',.12);await run(f,150);}if(my!==gen)return;V=f.post;act=null;}
+  for(const f of fr){if(f.decay>=0){$('msg').textContent=(nm(f.decay)==='You'?'Your':nm(f.decay)+'’s')+' activated atoms burst.';beep(300,.3,'triangle',.12,120);await wait(k*220);}else if(f.fx){f.fx==='laser'?beep(1400,.7,'sawtooth',.05,300):clunk();await run(f,f.fx==='laser'?750:350);}else if(f.fl){n++;V=f.mid;beep(180+n*45,.18,'triangle',.16,90);if(f.melted.length)beep(70,.8,'sawtooth',.12,30);await run(f,pace(n-1)*(f.fl.some(q=>q.c>=0)?1.35:1));}else if(f.put>=0){V=f.post;beep(520,.06,'sine',.12);await run(f,90);}if(my!==gen)return;V=f.post;act=null;}
   S=V=T;busy=false;note=m.t==='quit'?quitter+' left the game.':m.t==='place'?(fr.earned?nm(who)+' earned a laser.':''):!mine(who)?nm(who)+(m.t==='wall'?' dropped a graphite rod.':' fired the laser.'):(m.t==='wall'?'Rod in place.':'Laser fired.')+' Now make your move.';hud();if(S.win>=0){beep(440,.5,'triangle',.2,880);return;}next(m.t==='place'?350:700);};
 const next=async ms=>{if(S.win>=0||inGame()||!isBot(S.cur))return;const my=gen;busy=true;hud();await wait(window.CR_BOT_MS??ms*(cfg.fast?.5:1));if(my!==gen)return;await go(G.bot(S));if(my===gen)while(hist.length&&isBot(hist[hist.length-1].cur))hist.pop();};
 let from='mid';
@@ -313,14 +317,17 @@ $('beam').onclick=()=>{arm=arm===1?0:1;note='';click();hud();};$('graph').onclic
 $('exit').onclick=()=>{if(net.role==='host'&&net.on)return backToRoom();if(net.role){leave();}closeTable();home();};
 // ---- instructions ----
 let after=null;const pop=(h,l,f)=>{$('ph').textContent=h;$('pl').innerHTML=l.map(s=>`<li>${s}</li>`).join('');after=f;$('pop').hidden=false;$('pok').focus({preventScroll:true});$('pop').firstElementChild.scrollTop=0;};$('pok').onclick=()=>{$('pop').hidden=true;click();const f=after;after=null;f&&f();};
-const rules=()=>['Tap an empty cell to place a particle, or your own cell to add one.','A cell bursts when it holds one particle per open side. It sends one to each neighbour and captures it.',`One particle short, an atom is activated and glows. It stays active, then bursts ${RULES.decayAfter?'after':'before'} you play on your turn ${RULES.decayTurns} from then. It flickers just before. Atoms that aren’t activated never change by themselves.`,...(RULES.plasmaAbove<100?[`Pressure counts the atoms with an activated atom beside them, out of all cells. Above ${RULES.plasmaAbove}%, each burst also turns its tile into plasma for ${RULES.plasmaTurns} turns. ${RULES.plasmaBounce===2?'A particle that meets plasma slides clockwise to the next open side of the cell that sent it.':RULES.plasmaBounce?'Particles bounce back from plasma to the cell that sent them. If that cell has just melted too, they are lost.':'Plasma absorbs every particle that flies in.'}${RULES.plasmaCloses?' Cells beside it need fewer particles.':''}`]:[]),...(RULES.laserBursts?[`Laser: bursts one of your own atoms and always leaves plasma. Earn it with ${RULES.laserBursts===1?'a burst':RULES.laserBursts+' bursts'} from your own tap, not a chain, in a turn without the laser. Hold up to ${RULES.laserMax}.`]:[]),...(RULES.rodEvery?['Graphite: a rod on one wall absorbs one particle, then it is gone.']:[]),'You can use both and still make your normal move in the same turn.','Wipe out everyone else to win.'];
+const rules=()=>['Tap an empty cell to place a particle, or your own cell to add one.','A cell bursts when it holds one particle per open side. It sends one to each neighbour and captures it.',`One particle short, an atom is activated and glows. It stays active, then bursts ${RULES.decayAfter?'after':'before'} you play on your turn ${RULES.decayTurns} from then. It flickers just before. Atoms that aren’t activated never change by themselves.`,...(RULES.plasmaAbove<100?[`Pressure counts the atoms with an activated atom beside them, out of all cells. ${['If it is above '+RULES.plasmaAbove+'% when you tap, every burst in that chain leaves plasma.','Above '+RULES.plasmaAbove+'%, each burst leaves plasma.','If it is above '+RULES.plasmaAbove+'% after a chain, the burst tiles become plasma.'][RULES.pressAt]} The tile is playable again on turn ${RULES.plasmaTurns} after. If every tile is plasma, nobody wins. ${RULES.plasmaBounce===2?'A particle that meets plasma slides clockwise to the next open side of the cell that sent it.':RULES.plasmaBounce?'Particles bounce back from plasma to the cell that sent them. If that cell has just melted too, they are lost.':'Plasma absorbs every particle that flies in.'}${RULES.plasmaCloses?' Cells beside it need fewer particles.':''}`]:[]),...(RULES.laserBursts?[`Laser: bursts one of your own atoms and always leaves plasma. Earn it with ${RULES.laserBursts===1?'a burst':RULES.laserBursts+' bursts'} from your own tap, not a chain, in a turn without the laser. Hold up to ${RULES.laserMax}.`]:[]),...(RULES.rodEvery?['Graphite: a rod on one wall absorbs one particle, then it is gone. While it stands, atoms behind it add no pressure.']:[]),'You can use both and still make your normal move in the same turn.','Wipe out everyone else to win.'];
 // ---- tuning: every balance number, changeable in the middle of a game ----
-const DIAL=[['plasmaAbove','Bursts melt tiles above this pressure, in %',0,100,5],['plasmaCloses','Cells beside plasma need fewer particles',0,1,1,['Off','On']],['plasmaBounce','A particle that meets plasma is absorbed, bounced back, or slides to the next side',0,2,1,['Absorb','Bounce','Slide']],['meltLate','Tiles melt at once, or after the chain ends',0,1,1,['Now','After']],['plasmaTurns','Turns before a tile returns',1,12,1],['plasmaDepth','Plasma layers allowed around a plasma tile',0,5,1],['decayTurns','Activated atom bursts on your turn number',1,8,1],['decayAfter','It bursts before or after you play',0,1,1,['Before','After']],['laserBursts','Splits you trigger with your own tap, to earn a laser (0 = no lasers)',0,6,1],['laserMax','Most lasers held',1,3,1],['rodEvery','Turns per graphite rod (0 = none)',0,6,1],['rodMax','Most rods held',1,4,1],['ball','Atom size',6,12,1],['paceStart','First split of a chain, in ms',300,2000,100],['paceEnd','Fastest split, in ms',150,1000,50],['rodMelts','Later idea: graphite melts above this pressure, in %',0,75,25,['Off']],['fullBurst','Later idea: at 100%, activated atoms burst next turn',0,1,1,['Off','On']]],STD={...RULES},KEY='ad-tuning';
+const DIAL=[['plasmaAbove','Bursts melt tiles above this pressure, in %',0,100,5],['plasmaCloses','Cells beside plasma need fewer particles',0,1,1,['Off','On']],['plasmaBounce','A particle that meets plasma is absorbed, bounced back, or slides to the next side',0,2,1,['Absorb','Bounce','Slide']],['meltLate','Tiles melt at once, or after the chain ends',0,1,1,['Now','After']],['plasmaTurns','A melted tile is playable again on turn',2,12,1],['pressAt','Pressure is checked before the tap, live, or after the chain',0,2,1,['Before','Live','After']],['plasmaDepth','Plasma layers allowed around a plasma tile',0,5,1],['decayTurns','Activated atom bursts on your turn number',1,8,1],['decayAfter','It bursts before or after you play',0,1,1,['Before','After']],['laserBursts','Splits you trigger with your own tap, to earn a laser (0 = no lasers)',0,6,1],['laserMax','Most lasers held',1,3,1],['rodEvery','Turns per graphite rod (0 = none)',0,6,1],['rodMax','Most rods held',1,4,1],['ball','Atom size',6,12,1],['paceStart','First split of a chain, in ms',100,1000,20],['paceEnd','Fastest split, in ms',80,600,10],['rodMelts','Later idea: graphite melts above this pressure, in %',0,75,25,['Off']],['fullBurst','Later idea: at 100%, activated atoms burst next turn',0,1,1,['Off','On']]],STD={...RULES},KEY='ad-tuning';
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const[k,,lo,hi]of DIAL)if(Number.isFinite(o[k]))RULES[k]=Math.max(lo,Math.min(hi,o[k]));}catch(e){}
-$('dials').innerHTML=DIAL.map(([k,n])=>`<div class="dial"><span>${n}</span><button type="button" class="key" data-d="-1" aria-label="Less: ${n}">−</button><output></output><button type="button" class="key" data-d="1" aria-label="More: ${n}">+</button></div>`).join('');
-const dials=()=>[...$('dials').children].forEach((el,i)=>{const[k,,lo,hi,,w]=DIAL[i],o=el.children[2],v=w&&w[RULES[k]];o.textContent=v||RULES[k];o.style.fontSize=v?'15px':'';el.children[2].style.color=RULES[k]===STD[k]?'':'#e2a52c';el.children[1].disabled=RULES[k]<=lo;el.children[3].disabled=RULES[k]>=hi;}),keep=()=>{const o={};for(const[k]of DIAL)if(RULES[k]!==STD[k])o[k]=RULES[k];try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}dials();if(playing)hud();};
-$('dials').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const[k,,lo,hi,st]=DIAL[[...$('dials').children].indexOf(b.parentElement)];RULES[k]=Math.max(lo,Math.min(hi,RULES[k]+st*b.dataset.d));click();keep();};
-[$('dev')].forEach(b=>b.onclick=()=>{click();dials();$('tune').hidden=false;$('tok').focus({preventScroll:true});});
+const GROUPS=[['Plasma',[['When tiles melt',['plasmaAbove','pressAt','meltLate']],['How plasma behaves',['plasmaTurns','plasmaDepth','plasmaBounce','plasmaCloses']]]],['Activated atoms',[['Timing',['decayTurns','decayAfter']]]],['Powers',[['Laser',['laserBursts','laserMax']],['Graphite',['rodEvery','rodMax']]]],['Look and speed',[['Atoms',['ball']],['Chain speed',['paceStart','paceEnd']]]],['Later ideas',[['Not decided yet',['rodMelts','fullBurst']]]]];
+const dialRow=k=>{const n=DIAL.find(d=>d[0]===k)[1];return`<div class="dial" data-k="${k}"><span>${n}</span><button type="button" class="key" data-d="-1" aria-label="Less: ${n}">−</button><output></output><button type="button" class="key" data-d="1" aria-label="More: ${n}">+</button></div>`;};
+$('dials').innerHTML=GROUPS.map(([g,subs])=>`<details class="group"><summary>${g}</summary>${subs.map(([n,keys])=>`<details class="sub"><summary>${n}</summary>${keys.map(dialRow).join('')}</details>`).join('')}</details>`).join('');
+const dialOf=el=>DIAL.find(d=>d[0]===el.dataset.k);
+const dials=()=>$('dials').querySelectorAll('.dial').forEach(el=>{const[k,,lo,hi,,w]=dialOf(el),o=el.children[2],v=w&&w[RULES[k]];o.textContent=v||RULES[k];o.style.fontSize=v?'15px':'';el.children[2].style.color=RULES[k]===STD[k]?'':'#e2a52c';el.children[1].disabled=RULES[k]<=lo;el.children[3].disabled=RULES[k]>=hi;}),keep=()=>{const o={};for(const[k]of DIAL)if(RULES[k]!==STD[k])o[k]=RULES[k];try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}dials();if(playing)hud();};
+$('dials').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const[k,,lo,hi,st]=dialOf(b.parentElement);RULES[k]=Math.max(lo,Math.min(hi,RULES[k]+st*b.dataset.d));click();keep();};
+[$('dev')].forEach(b=>b.onclick=()=>{click();dials();$('dials').querySelectorAll('details').forEach(d=>d.open=false);$('tune').hidden=false;$('tok').focus({preventScroll:true});});
 $('treset').onclick=()=>{Object.assign(RULES,STD);clunk();keep();};$('tok').onclick=()=>{$('tune').hidden=true;click();};$('tune').onkeydown=e=>{if(e.key==='Escape')$('tok').click();};
 $('tcopy').onclick=async()=>{const b=$('tcopy');try{await navigator.clipboard.writeText('Atomic Decay options: '+DIAL.map(([k])=>k+' '+RULES[k]).join(', '));b.textContent='Copied';}catch(e){b.textContent='Copy blocked';}setTimeout(()=>b.textContent='Copy',1600);};
 $('how').onclick=()=>pop('How to play',rules());
@@ -370,7 +377,7 @@ const share=()=>{slide();host();slideTo('right');};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{slide();leave();home();});
 $('copy').onclick=async()=>{const u=location.origin+location.pathname+'#'+net.code;try{await navigator.clipboard.writeText('Atomic Decay room '+pretty(net.code)+'\n'+u);$('copy').textContent='Copied';}catch(e){$('copy').textContent='Code: '+pretty(net.code);}setTimeout(()=>$('copy').textContent='Copy code',1800);};
 // ---- online: the host owns the game. Everyone runs the same engine on the same frozen options; only moves travel, each with a hash of the result. ----
-const PROTO=2,PEER='adx2-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',BOARD={sq:'Square',hex:'Hexagon',tri:'Triangle',pent:'Pentagon'};
+const PROTO=3,PEER='adx3-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',BOARD={sq:'Square',hex:'Hexagon',tri:'Triangle',pent:'Pentagon'};
 const STUN=['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478'].map(urls=>({urls}));
 const net={role:null,peer:null,conn:null,guests:[],seats:[],me:0,code:'',board:'sq',on:false,q:0,L:null,queue:[],pumping:false,sent:false,token:'',status:'',own:null,timer:0,tries:0,heard:0};
 let room_gen=0;

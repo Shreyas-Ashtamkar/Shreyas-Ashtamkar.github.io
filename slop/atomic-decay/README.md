@@ -6,10 +6,10 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 1. On your turn, place one particle in an empty cell or in one of yours. You may also use the laser and graphite first; only placing ends the turn.
 2. A cell needs as many particles as it has neighbours (shared sides). Full, it bursts: one particle to each neighbour, which becomes yours.
 3. One particle short, a cell is **activated**. It bursts by itself on the third of its owner's turns after that, before they play.
-4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. Above 30%, every burst turns its tile into **plasma**.
-5. Plasma can't be played on and absorbs particles. A tile returns after 5 turns (all players' turns counted), or at once if plasma gets more than 2 layers deep.
+4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. If it is above 30% **when you tap**, every burst in that chain turns its tile into **plasma** (developer options can check it live, or after the chain, instead).
+5. Plasma can't be played on and absorbs particles. It fades to black with a faint purple glow and is playable again on the 6th turn after it melted (all players' turns counted). If every tile is plasma, nobody wins. After a chain, plasma more than 2 layers deep turns back into tiles.
 6. **Laser:** bursts one of your atoms and always leaves plasma. Earned by a burst from your own tap; hold 1.
-7. **Graphite:** a rod on one wall absorbs one particle. Earned every 2nd own turn; hold 2.
+7. **Graphite:** a rod on one wall absorbs one particle. Earned every 2nd own turn; hold 2. Atoms behind a standing rod add no pressure.
 
 Boards: square, hexagon, triangle (beta), pentagon (beta).
 
@@ -33,7 +33,7 @@ Single page, no build: `python3 -m http.server` in this folder, then open http:/
 
 ## Not done yet
 - Online has only run against the stand-in, not between two real phones.
-- Absorbing plasma makes long games (typically 60 turns on square, 200+ on triangle).
+- Absorbing plasma makes long games (typically 55 turns on square, 200+ on triangle).
 - One bot level, looking one move ahead. Undo only offline.
 - No custom TURN relay setting (the old build had one), so some mobile networks may not connect.
 - Atom kinds and diagonal bursts.

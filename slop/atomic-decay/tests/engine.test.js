@@ -57,4 +57,13 @@ S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.
 for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t),g=Engine(b),h=Engine(makeBoard(t));let S=g.fresh(P),R=h.fresh(P),k=0;
   while(S.win<0&&k++<3000){const m=g.bot(S);A(m&&g.legal(S,m),t+' bot move');S=g.play(S,m,true).S;R=h.play(R,JSON.parse(JSON.stringify(m))).S;if(k%9===0)R=JSON.parse(JSON.stringify(R));A.equal(JSON.stringify(R),JSON.stringify(S),t+' replay at move '+k);}
   A(S.win>=0,t+' with '+P+' players did not finish');}
+// graphite takes the neighbour behind it out of the pressure
+{const F=G.fresh(2);put(F,0,0,1);put(F,1,1,1);G.press(F);const two=F.heat;F.w[B.eid['0_1']]=1;G.press(F);A(two>0);A.equal(F.heat,0);}
+// every tile plasma: nobody wins
+{const F=G.fresh(2);F.moved=[3,3];F.c.forEach((c,i)=>c.m=i===12?0:3);put(F,12,0,3);F.ch[0]=[1,0];const T=G.play(F,{t:'laser',i:12}).S;A.equal(T.win,2);A(T.out.every(Boolean));}
+// when pressure is checked: before the tap, live, or after the chain
+{const run=at=>{RULES.pressAt=at;RULES.plasmaAbove=4;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,1);put(F,29,1,1);G.press(F);A(F.heat<4);return G.play(F,{t:'place',i:12}).S.c[12].m;};A.equal(run(0),0,'calm before the tap: nothing melts');RULES.pressAt=0;RULES.plasmaAbove=30;}
+// a melted tile is playable again on the 6th turn after the one that melted it
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);F.ch[0]=[1,0];let T=G.play(F,{t:'laser',i:12}).S,turns=0;const free=[4,25];while(T.c[12].m){const i=T.cur?free[1]:free[0];T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;turns++;}A.equal(turns,6);}
+RULES.pressAt=0;
 console.log('engine ok');

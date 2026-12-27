@@ -53,5 +53,21 @@ with sync_playwright() as p:
     C=mk(ctx,'Cat'); join(C,code); A.wait_for_function('AD.net.seats.length===3&&AD.net.seats.every(s=>s.sync)',timeout=8000); A.wait_for_timeout(500)
     startGame(A,[Bp,C]); play([A,Bp,C],9)
     C.click('#exit'); A.wait_for_function('AD.net.L.out[2]',timeout=10000); Bp.wait_for_function('AD.S.out[2]&&!AD.busy',timeout=10000); A.wait_for_function('!AD.busy'); ok(state(A)==state(Bp),'a player who leaves is wiped out, the rest play on'); play([A,Bp],4)
-    A.click('#exit'); A.wait_for_timeout(1200); A.locator('#online [data-back]').click(); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.evaluate('AD.RULES.plasmaAbove')!=None and not Bp.evaluate('AD.net.role'),'host closing the room sends the guest home')
+    # endings: both phones see the card; only the host can start the next game
+    def rig(pgs,kind):
+        for pg in pgs: pg.evaluate("""k=>{const S=AD.G.fresh(2);S.moved=[3,3];const put=(i,o,n)=>Object.assign(S.c[i],{o,n});
+          if(k==='chain'){put(0,0,1);put(1,1,1);}else{S.c.forEach((c,i)=>c.m=i===12?0:3);put(12,0,3);S.ch[0]=[1,0];}AD.S=S;AD.net.L=AD.S;}""",kind)
+    def tapat(pg,i):
+        pg.mouse.click(*pg.evaluate("i=>{const r=document.getElementById('cv').getBoundingClientRect(),b=AD.B,k=r.width/(b.W+24);return[r.left+(b.pos[i].x+12)*k,r.top+(b.pos[i].y+12)*k]}",i))
+    def cards(): 
+        for pg in (A,Bp): pg.wait_for_selector('#over',state='visible',timeout=10000)
+        return A.inner_text('#oh'),Bp.inner_text('#oh')
+    A.click('#exit'); Bp.wait_for_selector('#myname',timeout=8000); A.wait_for_timeout(1200); A.wait_for_function('AD.net.seats.length===2',timeout=8000); startGame(A,[Bp])
+    rig([A,Bp],'chain'); tapat(A,0); t=cards(); ok(t[0]=='You win' and t[1]=='Ann wins','winner shown on both phones %s'%(t,))
+    ok(Bp.locator('#oagain').is_hidden() and Bp.inner_text('#oback')=='Leave room','a guest cannot start the next game')
+    A.click('#oagain'); Bp.wait_for_selector('#over',state='hidden',timeout=8000); Bp.wait_for_function('AD.S.turn===0&&AD.S.win<0'); ok(A.is_hidden('#over'),'host play again restarts both')
+    rig([A,Bp],'floor'); A.click('#lid'); A.wait_for_timeout(400); A.click('#beam'); tapat(A,12); t=cards(); ok(t==('Nobody wins','Nobody wins'),'all plasma: nobody wins on both')
+    Bp.screenshot(path='/tmp/ad-over-guest.png'); A.click('#oback'); Bp.wait_for_selector('#myname',timeout=8000); ok(Bp.is_hidden('#over') and not Bp.evaluate('AD.net.on'),'host back to lobby takes everyone to the room')
+    A.wait_for_timeout(1200)
+    A.locator('#online [data-back]').click(); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.evaluate('AD.RULES.plasmaAbove')!=None and not Bp.evaluate('AD.net.role'),'host closing the room sends the guest home')
     ok(errs==[],'no page errors %s'%errs); br.close()

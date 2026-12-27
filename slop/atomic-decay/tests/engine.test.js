@@ -82,4 +82,8 @@ for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;
   A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,id+' fills its rectangle');const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');
   b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,d]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,d,0],[y,d,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-d)-(d-y)*(e-a)>=-1e-6,id+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,id+' cell '+i);});}}
  A.deepEqual(fit('pent',[99,5]),[8,6]);A.deepEqual(fit('tri',['x',null]),[7,6]);}
+// after firing, a player waits 10 of their own moves; the other player's laser is untouched
+{const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0],[1,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0}).S;A.equal(T.lw[0],10);A.equal(T.lw[1],0);const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur)});
+  for(let k=1;k<=10;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
+  T.ch[0][0]=1;A.equal(T.lw[0],0);A(can(T),'free again after 10 moves');}
 console.log('engine ok');

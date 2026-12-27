@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.route('**/peerjs*',lambda r:r.abort())
     pg.add_init_script("window.CR_BOT_MS=50")
     pg.goto(B); pg.screenshot(path='/tmp/ad-console.png')
-    pg.click('#dev'); ok(pg.locator('#dials .dial').count()==20 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
+    pg.click('#dev'); ok(pg.locator('#dials .dial').count()==21 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
     pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).plasmaAbove")==35,'a change is saved'); pg.click('#treset'); pg.click('#tok')
     for board in ['sq','hex','tri','pent']:

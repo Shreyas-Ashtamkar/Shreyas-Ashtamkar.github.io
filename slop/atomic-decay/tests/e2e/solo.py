@@ -55,7 +55,7 @@ with sync_playwright() as p:
     ok(pg.inner_text('#status').lower()=='your turn' and 'tap an empty cell' in pg.inner_text('#tip').lower(),'start: "Your turn" + how to make a first move')
     pg.evaluate("window.CR_BOT_MS=1500")   # keep the bot thinking long enough to read the status
     pg.locator('.cell').nth(10).click();pg.wait_for_timeout(250)
-    ok('thinking' in pg.inner_text('#status').lower() and 'bot' in pg.inner_text('#status').lower(),'the bot\'s turn reads "Bot 1 is thinking…"')
+    ok(pg.inner_text('#status').lower()=='bot 1’s turn','the bot\'s turn reads "Bot 1’s turn"')
     ok(pg.inner_text('#tip')=='','first-move tip gone once you have played')
     pg.wait_for_function("CR.S.cur===0&&!CR.busy",timeout=8000);pg.evaluate("window.CR_BOT_MS=250")
     theirs=pg.evaluate("[...CR.S.own].findIndex(o=>o===1)")
@@ -74,9 +74,9 @@ with sync_playwright() as p:
     pg.evaluate("CR.settings.rings='off';CR.forceDraw()")
     ok(pg.locator('#glow .gc').count()==0,'heat off: no glow')
     pg.evaluate("CR.settings.rings='auto';CR.forceDraw()")
-    # Bot thinking switch in Settings
+    # Bot delay switch in Settings
     pg.evaluate("CR.openSettings()");pg.click('#tThink');pg.click('#bSetDone')
-    ok(pg.evaluate("(()=>{const k=window.CR_BOT_MS;delete window.CR_BOT_MS;const v=CR.botDelay();window.CR_BOT_MS=k;return v;})()")==250 and pg.evaluate("CR.settings.think")==False,'Bot thinking off: bots move almost at once')
+    ok(pg.evaluate("(()=>{const k=window.CR_BOT_MS;delete window.CR_BOT_MS;const v=CR.botDelay();window.CR_BOT_MS=k;return v;})()")==250 and pg.evaluate("CR.settings.think")==False,'Bot delay off: bots move almost at once')
     pg.evaluate("CR.openSettings()");pg.click('#tThink');pg.click('#bSetDone')
     # human move, then CPU should answer
     pg.locator('.cell').nth(0).click(); pg.wait_for_timeout(2500)
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     SEED="(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;})"
     d=pg.evaluate("(()=>{const k=window.CR_BOT_MS;delete window.CR_BOT_MS;const r=%s(42);const a=Array.from({length:4000},()=>CR.botDelay(r));window.CR_BOT_MS=k;return a;})()"%SEED)
     slow=sum(1 for x in d if x>=2000)/len(d)
-    ok(min(d)>=500 and max(d)<=3000,'bot thinking time stays within 0.5-3 s')
+    ok(min(d)>=500 and max(d)<=3000,'bot delay stays within 0.5-3 s')
     ok(0.27<slow<0.33,'about 30%% of bot turns take 2 s or more (seeded: %.3f)'%slow)
     ok(pg.inner_text('#bAddC').lower()=='+ bot','it is "+ Bot", not CPU')
     # --- Bots vs Bots: a match you only watch, then straight back to its lobby with the record
@@ -137,7 +137,7 @@ with sync_playwright() as p:
     # spectator input: hold the first bot back so the board is still empty, then try every way in
     pg.evaluate("window.CR_BOT_MS=1500");pg.click('#bGo');pg.wait_for_timeout(200)
     ok(pg.evaluate("document.body.classList.contains('watch')") and not vis('#bUndo') and not vis('#bHint') and not vis('#bRestart'),'watching: no Undo, Hint or Restart')
-    ok(pg.evaluate("CR.S.moves")==0,'(the first bot is still thinking)')
+    ok(pg.evaluate("CR.S.moves")==0,'(the first bot is still waiting)')
     pg.locator('.cell').nth(0).click();pg.locator('.cell').nth(5).focus();pg.keyboard.press('Enter');pg.evaluate("CR.humanMove(7)")
     ok(pg.evaluate("[CR.S.moves,CR.S.cnt[0],CR.S.cnt[5],CR.S.cnt[7]]")==[0,0,0,0],'tap, keyboard and a direct move all do nothing for you')
     # the match itself: seeded and fast, so it always plays the same short game

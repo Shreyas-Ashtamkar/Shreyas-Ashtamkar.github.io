@@ -426,7 +426,7 @@ button,input[type=text],input[type=password]{border-radius:999px}
     <div class="row"><label>Vibration</label><button id="tHaptics" aria-pressed="true">On</button></div>
     <div class="row keep"><label>Animation speed</label><div class="seg" id="sSpeed"><button data-v="1.6">Slow</button><button data-v="1">Normal</button><button data-v="0.6">Fast</button></div></div>
     <div class="row"><label>Look</label><div class="seg" id="sLook"><button data-v="neon">Neon</button><button data-v="light">Light</button></div></div>
-    <div class="row"><label>Bot thinking · bots pause like a person (0.5–3 s)</label><button id="tThink" aria-pressed="true">On</button></div>
+    <div class="row"><label>Bot delay · bots pause like a person (0.5–3 s)</label><button id="tThink" aria-pressed="true">On</button></div>
     <div class="row keep"><label>Heat glow · Auto: on against bots</label><div class="seg" id="sRings"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="row"><label>Colour-blind shapes</label><button id="tShapes" aria-pressed="false">Off</button></div>
     <div class="row keep relay"><label>Online relay (optional) · TURN server</label>
@@ -831,7 +831,7 @@ function aiPick(level){
   if(!w)return Promise.resolve().then(local);
   return new Promise(res=>{const id=++aiId;aiPend.set(id,m=>res(m==null?local():m));w.postMessage({id,level,budget,state:st});});
 }
-const botDelay=(r=Math.random)=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:!settings.think?250:(r()<.7?500+r()*1500:2000+r()*1000); // Bot thinking off: they move almost at once. Online the host runs the bots, so the host's switch decides. // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
+const botDelay=(r=Math.random)=>window.CR_BOT_MS!=null?+window.CR_BOT_MS:!settings.think?250:(r()<.7?500+r()*1500:2000+r()*1000); // Bot delay off: they move almost at once. Online the host runs the bots, so the host's switch decides. // a person's pace: mostly 0.5–2 s, about 3 in 10 turns 2–3 s; never tied to the board
 function maybeCpu(){
   if(S.over||!isCpu(S.cur)||busy)return;
   const my=session,tok=++aiTok;
@@ -941,7 +941,7 @@ function showStatus(){
   if(!S.over){
     if(net.on&&net.away!=null)t=`Waiting for ${pname(net.away)} to reconnect…`;
     else if(myTurn())t='Your turn';
-    else if(net.on||isCpu(S.cur))t=`${pname(S.cur)} is thinking…`; // anyone else, person or bot, is 'thinking'
+    else if(net.on||isCpu(S.cur))t=`${pname(S.cur)}’s turn`; // anyone else, person or bot
     else t=`${pname(S.cur)}’s turn`; // Pass n Play: everyone is on this device
   }
   if(net.reconn)t='Reconnecting…';

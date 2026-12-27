@@ -3,7 +3,7 @@
 Chain Reaction v3. A standalone fork of `slop/chain-reaction/` (taken at `5e947f9`): nothing is shared at runtime, and storage keys (`ad-*`), the offline cache (`ad-v*`) and online room ids (`adx-*`) are its own. Fixes do not flow between the two. The v3 plan is in `.future-plan/v3-engine.md`.
 
 ## Auto-decay (v3)
-- A loaded cell (one orb short of bursting) gets a timer, shown in its corner. Default 2 turns, counted across all players; the lobby's **Decay** dial sets Off or 2–6.
+- A loaded cell (one orb short of bursting) gets a timer. No numbers: on its last turn its glow blinks (even with heat glow off). Default 3 turns, counted across all players; the lobby's **Decay** dial sets Off or 2–6.
 - At 0 it bursts like a normal explosion, taking its neighbours for its owner. The timer restarts if the cell changes owner or stops being loaded.
 - Beam and Graphite are built into the engine but switched off (next phase). A move is one integer, `kind*N+cell`.
 

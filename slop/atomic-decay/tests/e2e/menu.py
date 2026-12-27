@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.click('#bLeave'); at('multi','#vPass')
         pg.keyboard.press('Escape'); at('choose','[data-go=solo]')
         pg.click('[data-go=solo]'); at('solo','#vSolo'); pg.click('#vSolo'); pg.wait_for_selector('#menu',state='hidden')
-        ok(pg.evaluate("[CR.G.mode,CR.S.n,CR.S.decay]")==['ai',2,2],'single player: one tap starts a game against a bot, with decay')
+        ok(pg.evaluate("[CR.G.mode,CR.S.n,CR.S.decay]")==['ai',2,3],'single player: one tap starts a game against a bot, with decay')
         pg.click('.cell >> nth=0'); pg.wait_for_timeout(200); pg.click('#bMenu'); pg.click('#bAskYes'); at('solo','#vSolo')
         pg.click('#bSet') if False else None
         ok(not errs,'no page errors %s'%errs); ctx.close()

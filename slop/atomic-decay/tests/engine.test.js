@@ -43,7 +43,7 @@ S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);
 // rods: reinforce, then remove, anyone's; removing needs a rod
 {const F=mk(),e=B.eid['12_13'];put(F,12,1,1);A(!G.legal(F,{t:'wall',e,d:-1}));F.w[e]=1;A(G.legal(F,{t:'wall',e,d:1}));const R=G.play(F,{t:'wall',e,d:1}).S;A.equal(R.r[e],1);A.equal(R.w[e],RULES.rodHard);R.used=false;A(!G.legal(R,{t:'wall',e,d:1}));const U=G.play(R,{t:'wall',e,d:-1}).S;A.equal(U.w[e],0);A.equal(U.r[e],0);}
 // extinguisher: one plasma tile, twice a game, never earned
-{const F=G.fresh(2);A.equal(F.ch[0][2],RULES.extMax);F.moved=[3,3];put(F,0,0,1);put(F,29,1,1);F.c[12].m=F.c[13].m=F.c[18].m=5;A(!G.legal(F,{t:'ext',i:0}));let R=G.play(F,{t:'ext',i:12}).S;A.equal(R.cur,0);A.equal(R.c[12].m,0);A.equal(R.ch[0][2],1);R.used=false;R=G.play(R,{t:'ext',i:13}).S;R.used=false;A(!G.legal(R,{t:'ext',i:18}));}
+{const F=G.fresh(2);A.equal(F.ch[0][2],RULES.extMax);F.moved=[3,3];put(F,0,0,1);put(F,29,1,1);F.c[12].m=F.c[13].m=F.c[18].m=5;A(!G.legal(F,{t:'ext',i:7}),'empty cell');let R=G.play(F,{t:'ext',i:12}).S;A.equal(R.cur,0);A.equal(R.c[12].m,0);A.equal(R.ch[0][2],1);R.used=false;R=G.play(R,{t:'ext',i:13}).S;R.used=false;A(!G.legal(R,{t:'ext',i:18}));}
 S=mk();put(S,12,0,1);T=go(S,'laser',12);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));A(!G.legal(T,zap(7)),'one a turn');T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
 let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,8,'eight turns, counting the one that made it');
 S=mk();const e=B.eid['12_13'];A(!G.legal(S,{t:'wall',e}));put(S,12,0,3);T=go(S,'wall',e);A.equal(T.cur,0);T=go(T,'place',12);A.equal(T.c[13].n,0);A.equal(T.w[e],0);A.equal(T.c[7].n,1);
@@ -65,6 +65,15 @@ RULES.meltLate=1;RULES.plasmaAbove=-1;S=mk();put(S,12,0,3);put(S,13,1,3);r=run(S
 S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[0,1,2],[0,1,2]],'turns give rods, never lasers');
 // a player leaving: their atoms go, the turn moves on, and the last one standing wins
 {const F=G.fresh(3);F.moved=[3,3,3];put(F,0,0,1);put(F,14,1,1);put(F,29,2,1);let T=G.play(F,{t:'quit',p:0}).S;A(T.out[0]);A.equal(T.c[0].n,0);A.equal(T.cur,1);A.equal(T.win,-1);T=G.play(T,{t:'quit',p:2}).S;A.equal(T.win,1);}
+// extinguisher on an atom: it holds one more for two of the user's moves; holding its normal full number then, it bursts at once
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);F.c[12].t=2;put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;A.deepEqual([R.c[12].x,R.c[12].t,G.need(R,12),R.cur,R.ch[0][2]],[2,-1,5,0,1]);A(!G.legal(R,{t:'ext',i:12}));
+  R=G.play(R,{t:'place',i:12}).S;A.equal(R.c[12].n,4,'the fourth particle just sits there');R=G.play(R,{t:'place',i:28}).S;A.equal(R.cur,0);A.deepEqual([R.c[12].x,R.c[12].n],[1,4]);
+  R=G.play(R,{t:'place',i:0}).S;const P=G.play(R,{t:'place',i:28});A(P.fr.some(f=>f.hot&&f.hot.includes(12)),'bursts as the third turn starts');A.equal(P.S.c[12].x,0);A.equal(P.S.c[7].o,0);}
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;for(const i of[0,28,4,28])R=G.play(R,{t:'place',i}).S;A.equal(R.c[12].x,0);A.equal(R.c[12].n,3);A(R.c[12].t>0,'one short: activated again with a fresh clock');}
+// untested beta: off unless asked for. Fuse goes off at the start of the chosen turn; a wired partner gets a particle
+{const F=G.fresh(2);F.moved=[3,3];F.fz=[1,1];F.lk=[1,1];put(F,12,0,3);put(F,29,1,1);A(!G.legal(F,{t:'fuse',i:12,k:1}));A(!G.legal(F,{t:'link',i:12}));}
+{const K=Engine(makeBoard('sq',null,{fuse:true,link:true})),F=K.fresh(2);F.moved=[3,3];F.fz=[1,0];put(F,12,0,3);put(F,29,1,1);let R=K.play(F,{t:'fuse',i:12,k:1}).S;A.equal(R.c[12].t,1);A(!K.legal(R,{t:'fuse',i:12,k:1}),'one power');R=K.play(R,{t:'place',i:0}).S;const P=K.play(R,{t:'place',i:28});A(P.fr.some(f=>f.hot&&f.hot.includes(12)));}
+{const K=Engine(makeBoard('sq',null,{link:true})),F=K.fresh(2);F.moved=[3,3];F.lk=[1,0];put(F,0,0,1);put(F,24,0,1);put(F,29,1,1);let R=K.play(F,{t:'link',i:0,j:24}).S;A.equal(R.links.length,1);R=K.play(R,{t:'place',i:0}).S;A.equal(R.links.length,0);A.equal(R.c[24].n,2);}
 // atom kinds: every cell records one; a kind nobody has designed says so
 {const F=G.fresh(2);A.equal(F.c[0].k,0);F.c[0].k=1;A.throws(()=>G.need(F,0),/unimplemented: atom kind 1/);A(!G.legal(F,{t:'nonsense',i:3}));}
 Object.assign(RULES,STD);
@@ -117,7 +126,7 @@ for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0],[1,0]];put(
 A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
 RULES.plasmaAbove=50;A.deepEqual([[5,6],[6,8],[8,10]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[35,60,75]);
 // switched off: no plasma from anything, nothing to earn
-{const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0,0],[0,0,0]]);}A(S.win>=0);}
+{const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false,ext:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0,0],[0,0,0]]);}A(S.win>=0);}
  const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1],[1,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:B.eid['12_13'],d:1}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12,d:1}).S.c[12].m,0);}
 // bigger boards start plasma later, and the custom level moves it
 RULES.plasmaAbove=50;

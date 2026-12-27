@@ -8,12 +8,14 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 3. One particle short, a cell is **activated**. Its owner has 4 turns to use it; left unused, it bursts by itself. It pulses from 1 s down to 0.4 s as that nears (developer options can show a number instead; with Glow off the number is always shown).
 4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 50% on boards up to 36 cells, 65% up to 56, 80% up to 90, 90% beyond.
 5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
-6. **Energizer:** bursts one of your atoms and leaves plasma. Earned by a burst from your own tap; hold 1. After firing you wait 5 of your turns.
-7. **Control rod:** on a wall clear of the board's edge and of other rods (corners too). It absorbs one particle. An atom with a rod on its cell never bursts by itself. A second rod on the same wall **reinforces** it (3 particles). The Energizer breaks a plain rod and flies on; a reinforced one stops it, and breaks. Earned every 2nd own turn; hold 1. Locked above 75% pressure.
+6. **Lasers** (one shared charge): the **Energizer** bursts any atom at once and leaves plasma; the **De-energizer** strips any atom back to one particle. Colour never changes. Earned by a burst from your own tap; hold 1; wait 8 of your turns after firing.
+7. **Control rods** (one shared charge): place on a wall clear of the edge and of other rods, reinforce, or remove, anyone's. A rod absorbs one particle (reinforced: 3). An atom with a rod on its cell never bursts by itself.
+8. **Extinguisher** (2 a game): clears one plasma tile, or sprays an atom so it holds one more particle for 2 of your moves; then, with its normal full number, it bursts at once.
+9. One power a turn. **Untested beta** (Developer options): triangle boards, Fuse, Coupled cores.
 
 **Levels** (knob on the menu; online the host chooses): *Novice* has only the countdown (5 turns), no plasma, powers or gauge. *Intermediate* has everything above; fast decay under pressure can be switched on. *Expert* starts plasma sooner and, above 70% pressure, shortens countdowns. Every part of a level can be changed on the setup card.
 
-Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, the Energizer and control rods can each be switched off. Online, the host chooses.
+Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
 ## Play
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.

@@ -4,6 +4,9 @@ from playwright.sync_api import sync_playwright
 B=os.environ.get('AD_URL','http://localhost:8766/')
 def go(pg):  # the landing page is the main menu; most checks happen on the console
     if pg.is_visible('#play'): pg.click('#play')
+def dev(pg):  # developer options are behind the version line on the main menu
+    if pg.is_visible('#menu'): pg.click('#menu')
+    pg.click('#dev')
 def ok(c,label):
     print(('OK  ' if c else 'BAD ')+label); c or sys.exit(1)
 def tap(pg,i):
@@ -21,9 +24,9 @@ with sync_playwright() as p:
     pg.click('#histkey'); ok(pg.locator('#eras li').count()==4 and 'Unpublished' in pg.inner_text('#histpop'),'history page'); pg.click('#hok'); pg.click('#credits'); pg.click('#seehist'); ok(pg.is_visible('#histpop') and pg.is_hidden('#credpop'),'credits lead to the history'); pg.keyboard.press('Escape'); ok(pg.is_hidden('#histpop'),'escape closes it')
     pg.wait_for_function('window.CR_TOY&&CR_TOY.rodIn',timeout=60000); ok(True,'menu reactor: the rod drops in by itself at high pressure'); pg.wait_for_function('!CR_TOY.rodIn&&CR_TOY.psi<40',timeout=30000); ok(True,'and rises once the pressure is down')
     pg.focus('.toyrod'); pg.keyboard.press('Enter'); ok(pg.get_attribute('.toyrod','aria-pressed')=='true','the rod can be pushed in by hand'); go(pg); pg.screenshot(path='/tmp/ad-console.png')
-    pg.click('#dev'); ok(pg.locator('#dials .dial').count()==26 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
+    dev(pg); ok(pg.locator('#dials .dial').count()==26 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
-    pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); pg.click('#tok')
+    pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); (pg.click('#tok'), go(pg))
     # Novice is where it starts: nothing but the countdown, five turns of it
     ok(pg.get_attribute('#window','data-tier')=='novice' and pg.inner_text('#tiername')=='Novice','starts on Novice'); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod,AD.G.turns()]')==[False,False,False,5] and pg.is_hidden('#gauge') and pg.is_hidden('#graph'),'novice: no plasma, powers or gauge, 5 turns'); pg.click('#exit'); go(pg)
@@ -65,7 +68,7 @@ with sync_playwright() as p:
     pg.evaluate("AD.S=Object.assign(AD.S,{used:false,ch:[[1,1,2,1],[1,1,2,1]]})"); pg.click('#lid'); pg.wait_for_timeout(450); pg.click('#minus'); tap(pg,12); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].n===1&&AD.S.c[12].o===1'),'De-energizer strips to one, same colour')
     pg.evaluate("AD.S=Object.assign(AD.S,{used:false,lw:[0,0],ch:[[1,1,2,1],[1,1,2,1]]})"); pg.click('#lid'); pg.wait_for_timeout(450); pg.click('#beam'); pg.screenshot(path='/tmp/ad-bays.png'); tap(pg,12); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].m>0'),'Energizer bursts an enemy atom')
     pg.wait_for_timeout(900); pg.screenshot(path='/tmp/ad-fade1.png'); pg.evaluate("AD.S.c.forEach(c=>c.m=0)"); pg.wait_for_timeout(400); pg.screenshot(path='/tmp/ad-fade2.png')
-    pg.click('#exit'); go(pg); pg.click('#dev'); pg.click('#dials ~ details summary'); pg.click('#betafuse'); pg.click('#betalink'); pg.click('#tok'); start(pg)
+    pg.click('#exit'); go(pg); dev(pg); pg.click('#dials ~ details summary'); pg.click('#betafuse'); pg.click('#betalink'); (pg.click('#tok'), go(pg)); start(pg)
     pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];S.fz=[1,1];S.lk=[1,1];[[12,0,3],[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));AD.S=S})()")
     pg.click('#fuse'); tap(pg,12); pg.click('#fusepick [data-k="2"]'); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].t===2&&AD.S.c[12].f===1'),'fuse lit for 2 turns')
     pg.evaluate("AD.S=Object.assign(AD.S,{used:false})"); pg.click('#link'); tap(pg,0); tap(pg,20); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.links.length')==1,'two atoms coupled'); pg.screenshot(path='/tmp/ad-beta.png')
@@ -88,7 +91,8 @@ with sync_playwright() as p:
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod]')==[False,False,False],'switches reach the game')
     ok(pg.is_hidden('#ext') and pg.is_hidden('#gauge') and pg.is_hidden('#beam') and pg.is_hidden('#graph'),'gauge and powers hidden'); pg.screenshot(path='/tmp/ad-plain.png'); pg.click('#exit'); go(pg)
-    ok(pg.get_attribute('#conf','aria-checked')=='true' and pg.inner_text('#conf').endswith('on'),'previous settings reads as on'); pg.click('#conf'); ok(pg.get_attribute('#conf','aria-checked')=='false' and pg.is_visible('#next'),'off: Start becomes Configuration'); pg.click('#conf'); pg.wait_for_timeout(300)
-    pg.click('#dev'); pg.click('#dials ~ details summary'); pg.click('#betapent'); pg.click('#tok'); ok(pg.is_hidden('[data-b=pent]'),'a beta switched off is not shown'); pg.click('#dev'); pg.click('#dials ~ details summary') if not pg.is_visible('#betapent') else None; pg.click('#betapent'); pg.click('#tok'); ok(pg.is_visible('[data-b=pent]'),'and comes back')
+    ok(pg.is_visible('#gear') and pg.locator('#console #dev').count()==0 and pg.get_attribute('#ver','href').endswith('README.md'),'console has settings, no developer options'); ok(pg.get_attribute('#conf','aria-checked')=='true' and pg.inner_text('#conf').endswith('on'),'previous settings reads as on'); pg.click('#conf'); ok(pg.get_attribute('#conf','aria-checked')=='false' and pg.is_visible('#next'),'off: Start becomes Configuration'); pg.click('#conf'); pg.wait_for_timeout(300)
+    pent=lambda:(dev(pg), pg.evaluate("document.querySelector('#dials ~ details').open=true"), pg.click('#betapent'), (pg.click('#tok'), go(pg)))
+    pent(); ok(pg.is_hidden('[data-b=pent]'),'a beta switched off is not shown'); pent(); ok(pg.is_visible('[data-b=pent]'),'and comes back')
     pg.reload(); go(pg); ok(pg.evaluate("document.getElementById('mHuman').getAttribute('aria-pressed')")=='true','settings remembered')
     ok(errs==[],'no page errors %s'%errs); br.close()

@@ -96,7 +96,7 @@ def R6(br):
     pg=page(br,{'tier':'mid','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.click('#graph'); at(pg,'e',0); idle(pg); at(pg,'c',29); idle(pg)
     pg.click('#graph'); at(pg,'e',0); pg.click('#rodplus'); pg.click('#rodplus'); idle(pg); ok('make your move' not in pg.inner_text('#msg'),'R6 a whole-turn rod action does not ask the last player to move')
 def R8(br):
-    pg=page(br,{},w=320,h=568); pg.evaluate("document.getElementById('console').scrollTop=1e4"); b=pg.locator('#togs').bounding_box(); ok(b['y']+b['height']<=568,'R8 the last row is reachable at 320x568')
+    pg=page(br,{},w=320,h=568); pg.evaluate("document.getElementById('console').scrollTop=1e4"); b=pg.locator('#well').bounding_box(); ok(b['y']+b['height']<=568,'R8 the last row is reachable at 320x568')
 
 def room(br,host_name,guest_name,extra=''):
     ctx=br.new_context(viewport={'width':360,'height':740}); ctx.route('**/peerjs*',lambda r:r.abort()); ctx.add_init_script(MOCK)

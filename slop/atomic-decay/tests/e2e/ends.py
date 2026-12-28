@@ -36,7 +36,7 @@ with sync_playwright() as p:
             if kind=='chain': pg.screenshot(path='/tmp/ad-over-%s.png'%mode)
             pg.click('#oagain'); ok(pg.is_hidden('#over') and pg.evaluate('AD.S.turn===0&&AD.S.win<0'),mode+': play again restarts')
         pg.evaluate("k=>{AD.S=(%s)(k)}"%SETUP,'chain'); act(pg,'chain'); over(pg); pg.click('#oback'); go(pg)
-        ok(pg.is_hidden('#game') and pg.get_attribute('#deck','data-at')=='mid',mode+': win card goes to the main menu')
+        ok(pg.is_hidden('#game') and pg.get_attribute('#deck','data-at')=='mid',mode+': win card goes to the console')
         pg.screenshot(path='/tmp/ad-back-%s.png'%mode); ctx.close()
     # the pulse goes from 1 s to 0.4 s and never stops; a rod holds it steady
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
@@ -45,12 +45,12 @@ with sync_playwright() as p:
     ok(pg.evaluate("AD.pulseOf({t:1},true,1).period")==0,'held by a rod: steady'); ctx.close()
     # countdown as a number: picked in developer options, and on by itself with the glow off
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
-    pg.click('#dev'); pg.click('[data-count=num]'); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-console')).count")=='num','number countdown saved'); pg.click('#tok')
+    pg.click('[id^=gear]:visible'); pg.click('[data-count=num]'); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-console')).count")=='num','number countdown saved'); pg.click('#sok')
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     pg.evaluate("(()=>{const S=AD.G.fresh(2),C=5;S.moved=[3,3];S.turn=9;const put=(i,o,n,t)=>Object.assign(S.c[i],{o,n,t});put(0,0,1,4);put(12,0,3,1);put(14,1,3,3);S.w[AD.B.eid['12_13']]=1;put(27,1,2,2);AD.S=S})()"); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/ad-number.png'); ctx.close()
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human',glow:false}"); pg.route('**/peerjs*',lambda r:r.abort())
-    pg.click('#dev'); ok(pg.is_disabled('[data-count=glow]') and pg.get_attribute('[data-count=num]','aria-pressed')=='true','glow off: number is on by itself'); ctx.close()
+    pg.click('[id^=gear]:visible'); ok(pg.is_disabled('[data-count=glow]') and pg.get_attribute('[data-count=num]','aria-pressed')=='true','glow off: number is on by itself'); ctx.close()
     # the count on the Energizer goes down, and Undo gives it back
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')

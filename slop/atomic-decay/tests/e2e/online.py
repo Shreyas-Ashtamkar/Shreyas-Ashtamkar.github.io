@@ -3,13 +3,15 @@ import os,sys,random
 from playwright.sync_api import sync_playwright
 B=os.environ.get('AD_URL','http://localhost:8766/')
 MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')).read()
+def go(pg):  # the landing page is the main menu; most checks happen on the console
+    if pg.is_visible('#play'): pg.click('#play')
 def ok(c,label):
     print(('OK  ' if c else 'BAD ')+label); c or sys.exit(1)
 errs=[]
 def mk(ctx,name,extra=''):
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
     pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',unlock:true,name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
-    pg.goto(B); return pg
+    pg.goto(B); go(pg); return pg
 def online(pg):
     pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)
 def join(pg,code):
@@ -48,13 +50,13 @@ with sync_playwright() as p:
     q=A.evaluate('AD.net.q'); Bp.evaluate("AD.net.conn.send({t:'move',q:999,m:{t:'place',i:0}});AD.net.conn.send({t:'move',q:%d,m:{t:'quit',p:0}})"%q); A.wait_for_timeout(400); ok(A.evaluate('AD.net.q')==q,'stale and forged moves are ignored')
     Bp.evaluate('AD.net.conn.close()'); Bp.wait_for_function('AD.net.conn&&AD.net.conn.open',timeout=15000); Bp.wait_for_timeout(800); ok(state(A)==state(Bp) and not A.evaluate('AD.net.L.out[1]'),'a dropped guest reconnects into the same game')
     if A.evaluate('AD.net.L.win<0'): play([A,Bp],4)
-    A.click('#exit'); Bp.wait_for_function('!AD.net.on',timeout=8000); ok(A.is_visible('#console') and A.evaluate("document.getElementById('deck').dataset.at")=='mid','host exit goes to the main menu and closes the room')
+    A.click('#exit'); go(A); Bp.wait_for_function('!AD.net.on',timeout=8000); ok(A.evaluate("document.getElementById('deck').dataset.at")=='mid','host exit goes to the main menu and closes the room')
     ok(Bp.locator('#left [data-pt]:disabled, #left [data-on]:disabled').count()==0,'a guest who has left can set up their own game again')
     for pg in ctx.pages: pg.close()
     A=mk(ctx,'Ann','{"laserWait":3}'); online(A); code=A.inner_text('#code')
     Bp=mk(ctx,'Bob'); join(Bp,code); C=mk(ctx,'Cat'); join(C,code); A.wait_for_function('AD.net.seats.length===3&&AD.net.seats.every(s=>s.sync)',timeout=8000); A.wait_for_timeout(500)
     startGame(A,[Bp,C]); play([A,Bp,C],9)
-    C.click('#exit'); A.wait_for_function('AD.net.L.out[2]',timeout=10000); Bp.wait_for_function('AD.S.out[2]&&!AD.busy',timeout=10000); A.wait_for_function('!AD.busy'); ok(state(A)==state(Bp),'a player who leaves is wiped out, the rest play on'); play([A,Bp],4)
+    C.click('#exit'); go(C); A.wait_for_function('AD.net.L.out[2]',timeout=10000); Bp.wait_for_function('AD.S.out[2]&&!AD.busy',timeout=10000); A.wait_for_function('!AD.busy'); ok(state(A)==state(Bp),'a player who leaves is wiped out, the rest play on'); play([A,Bp],4)
     # endings: both phones see the card; only the host can start the next game
     def rig(pgs,kind):
         for pg in pgs: pg.evaluate("""k=>{const S=AD.G.fresh(2);S.moved=[3,3];const put=(i,o,n)=>Object.assign(S.c[i],{o,n});
@@ -71,6 +73,6 @@ with sync_playwright() as p:
     ok(Bp.locator('#oagain').is_hidden() and Bp.inner_text('#oback')=='Main menu','a guest cannot start the next game')
     A.click('#oagain'); Bp.wait_for_selector('#over',state='hidden',timeout=8000); Bp.wait_for_function('AD.S.turn===0&&AD.S.win<0'); ok(A.is_hidden('#over'),'host play again restarts both')
     rig([A,Bp],'floor'); A.click('#lid'); A.wait_for_timeout(400); A.click('#beam'); tapat(A,12); t=cards(); ok(t==('Nobody wins','Nobody wins'),'all plasma: nobody wins on both')
-    Bp.screenshot(path='/tmp/ad-over-guest.png'); A.click('#oback'); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.is_hidden('#over') and not Bp.evaluate('AD.net.on') and not Bp.evaluate('AD.net.role'),'host main menu closes the room and tells the guest')
-    ok(A.is_visible('#console') and A.evaluate("document.getElementById('deck').dataset.at")=='mid','host is on the main menu')
+    Bp.screenshot(path='/tmp/ad-over-guest.png'); A.click('#oback'); go(A); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.is_hidden('#over') and not Bp.evaluate('AD.net.on') and not Bp.evaluate('AD.net.role'),'host main menu closes the room and tells the guest')
+    ok(A.evaluate("document.getElementById('deck').dataset.at")=='mid','host is on the main menu')
     ok(errs==[],'no page errors %s'%errs); br.close()

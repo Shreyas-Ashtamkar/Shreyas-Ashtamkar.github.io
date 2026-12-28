@@ -2,6 +2,8 @@
 import os,sys
 from playwright.sync_api import sync_playwright
 B=os.environ.get('AD_URL','http://localhost:8766/')
+def go(pg):  # the landing page is the main menu; most checks happen on the console
+    if pg.is_visible('#play'): pg.click('#play')
 def ok(c,label):
     print(('OK  ' if c else 'BAD ')+label); c or sys.exit(1)
 def at(pg,what,i):
@@ -25,12 +27,12 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('**/peerjs*',lambda r:r.abort())
     pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50")
-    pg.goto(B); pg.screenshot(path='/tmp/ad-l-menu.png')
-    pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:30}))"); pg.reload()
+    pg.goto(B); go(pg); pg.screenshot(path='/tmp/ad-l-menu.png')
+    pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:30}))"); pg.reload(); go(pg)
     locked=lambda:pg.eval_on_selector_all('.mark.locked','l=>l.map(b=>b.dataset.lvl).sort()')
     ok(locked()==['expert','mid'],'only Novice is open at first')
-    pg.click('.mark[data-lvl=mid]'); ok(pg.inner_text('#tiername')=='Novice' and 'lessons 1 to 4' in pg.inner_text('#toast'),'a locked level says what opens it')
-    pg.click('#knob'); ok(pg.inner_text('#tiername')=='Novice','the knob stays on Novice')
+    pg.click('.mark[data-lvl=mid]'); ok(pg.inner_text('#tiername')=='Novice' and 'lessons 1 to 4' in pg.inner_text('#kp') and pg.is_visible('#klearn'),'a locked level says what opens it'); pg.click('#kno')
+    pg.click('#knob'); ok(pg.inner_text('#tiername')=='Novice' and pg.is_visible('#klearn'),'the knob stays on Novice and offers Learn to play'); pg.click('#klearn'); ok(pg.is_visible('#llist'),'its button opens the lessons'); pg.click('#lclose'); pg.click('#menu')
     pg.click('#learn'); ok(pg.locator('#llist .key').count()==12 and pg.locator('#llist .key:disabled').count()==11,'twelve lessons, only the first open'); pg.screenshot(path='/tmp/ad-l-list.png')
     pg.click('#llist .key >> nth=0')
     for k in range(12):
@@ -45,19 +47,19 @@ with sync_playwright() as p:
         if k==3: ok('Intermediate is open' in pg.inner_text('#op'),'lesson 4 opens Intermediate')
         if k==11: ok('Expert is open' in pg.inner_text('#op'),'lesson 12 opens Expert')
         if k<11: pg.click('#oagain')
-    pg.click('#oback'); ok(pg.is_visible('#console') and pg.evaluate('AD.RULES.plasmaAbove')==30,'main menu, developer options back')
+    pg.click('#oback'); ok(pg.is_visible('#land'),'main menu after a lesson'); go(pg); ok( pg.evaluate('AD.RULES.plasmaAbove')==30,'main menu, developer options back')
     ok(locked()==[],'every level is open now')
     pg.reload(); pg.click('#learn'); ok(pg.locator('#llist .key.done').count()==12 and pg.locator('#llist .key:disabled').count()==0,'progress is remembered')
     pg.click('#llist .key >> nth=1'); pg.click('#bok'); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg)
     pg.wait_for_selector('#over',state='visible',timeout=10000); ok(pg.inner_text('#oh')=='Not yet' and pg.inner_text('#oagain')=='Try again','a miss offers another try')
-    pg.click('#oagain'); pg.click('#bok'); pg.click('#undo'); ok(pg.is_visible('#brief'),'Goal shows the brief again'); pg.click('#bok'); pg.click('#exit'); ok(pg.is_visible('#console'),'exit to the menu')
+    pg.click('#oagain'); pg.click('#bok'); pg.click('#undo'); ok(pg.is_visible('#brief'),'Goal shows the brief again'); pg.click('#bok'); pg.click('#exit'); ok(pg.is_visible('#land'),'exit to the main menu'); go(pg)
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     if pg.is_visible('#pok'): pg.click('#pok')
     ok(pg.inner_text('#undo')=='Undo' and pg.evaluate('!AD.drill'),'a normal game is normal again')
-    pg.click('#exit')
+    pg.click('#exit'); go(pg)
     # out of a game with two bots: watch, or start again
     for choice in ['#owatch','#oagain']:
-        pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'novice',mode:'bot',bots:2,seen:true,sound:false}))"); pg.reload()
+        pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'novice',mode:'bot',bots:2,seen:true,sound:false}))"); pg.reload(); go(pg)
         pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(300)
         pg.evaluate("(()=>{const S=AD.G.fresh(3),put=(i,o)=>Object.assign(S.c[i],{o,n:1});S.moved=[1,1,1];put(0,1);put(1,0);put(29,2);AD.G.wake(S);S.c[0].t=1;AD.S=S;})()")
         at(pg,'c',1); pg.wait_for_selector('#owatch',state='visible',timeout=10000); q=pg.evaluate('JSON.stringify(AD.S)'); pg.wait_for_timeout(600)

@@ -3,6 +3,8 @@ import os,sys
 from playwright.sync_api import sync_playwright
 B=os.environ.get('AD_URL','http://localhost:8766/')
 MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')).read()
+def go(pg):  # the landing page is the main menu; most checks happen on the console
+    if pg.is_visible('#play'): pg.click('#play')
 def ok(c,label):
     print(('OK  ' if c else 'BAD ')+label); c or sys.exit(1)
 # Each position is one tap (or laser, or rod-free move) from the end. Cells are on the 5x6 square board.
@@ -24,7 +26,7 @@ with sync_playwright() as p:
     br=p.chromium.launch(); errs=[]
     def page(ctx,name,extra):
         pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
-        pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;window.CR_PING_MS=700;localStorage.setItem('ad-console',JSON.stringify(Object.assign({tier:'mid',unlock:true,name:'%s',sound:false,fast:true,seen:true},%s)));"%(name,extra)); pg.goto(B); return pg
+        pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;window.CR_PING_MS=700;localStorage.setItem('ad-console',JSON.stringify(Object.assign({tier:'mid',unlock:true,name:'%s',sound:false,fast:true,seen:true},%s)));"%(name,extra)); pg.goto(B); go(pg); return pg
     for mode in('bot','human'):
         ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'%s'}"%mode); pg.route('**/peerjs*',lambda r:r.abort())
         pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
@@ -33,7 +35,7 @@ with sync_playwright() as p:
             ok(pg.evaluate('AD.S.win')>=0 and ('Nobody' in title)==(kind=='floor'),mode+': '+kind+' ends with "'+title+'"')
             if kind=='chain': pg.screenshot(path='/tmp/ad-over-%s.png'%mode)
             pg.click('#oagain'); ok(pg.is_hidden('#over') and pg.evaluate('AD.S.turn===0&&AD.S.win<0'),mode+': play again restarts')
-        pg.evaluate("k=>{AD.S=(%s)(k)}"%SETUP,'chain'); act(pg,'chain'); over(pg); pg.click('#oback')
+        pg.evaluate("k=>{AD.S=(%s)(k)}"%SETUP,'chain'); act(pg,'chain'); over(pg); pg.click('#oback'); go(pg)
         ok(pg.is_hidden('#game') and pg.get_attribute('#deck','data-at')=='mid',mode+': win card goes to the main menu')
         pg.screenshot(path='/tmp/ad-back-%s.png'%mode); ctx.close()
     # the pulse goes from 1 s to 0.4 s and never stops; a rod holds it steady

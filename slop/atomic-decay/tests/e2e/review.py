@@ -4,6 +4,8 @@ from playwright.sync_api import sync_playwright
 B=os.environ.get('AD_URL','http://localhost:8766/')
 MOCK=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'mockpeer.js')).read()
 bad=[]
+def go(pg):  # the landing page is the main menu; most checks happen on the console
+    if pg.is_visible('#play'): pg.click('#play')
 def ok(c,label):
     print(('OK  ' if c else 'BAD ')+label); c or bad.append(label)
 def page(br,cfg=None,init='',w=360,h=740,online=False,**kw):
@@ -12,7 +14,7 @@ def page(br,cfg=None,init='',w=360,h=740,online=False,**kw):
     pg=ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.set_default_timeout(6000)
     base="window.CR_ZOOM=0;window.CR_BOT_MS=50;"+init+";"
     if cfg is not None: base+="if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify(%s));}"%json.dumps(dict({'seen':True,'sound':False},**cfg))
-    pg.add_init_script(base); pg.goto(B); return pg
+    pg.add_init_script(base); pg.goto(B); go(pg); return pg
 def start(pg):
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(300)
 def at(pg,what,i):
@@ -36,14 +38,14 @@ walls=lambda pg:pg.evaluate('JSON.stringify([AD.S.w,AD.S.ch,AD.S.turn,AD.S.used]
 
 def G1(br):
     deny="{const w=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='ad-lessons')throw new DOMException('quota','QuotaExceededError');return w.call(this,k,v)}}"
-    pg=page(br,{},deny); pg.click('#learn'); pg.click('#llist .key >> nth=0'); said=[]
+    pg=page(br,{},deny); pg.click('#menu'); pg.click('#learn'); pg.click('#llist .key >> nth=0'); said=[]
     for k in range(4):
         pg.click('#bok'); solve(pg); said.append(pg.inner_text('#op'))
         if k<3: pg.click('#oagain')
-    pg.click('#oback'); ok(locked(pg)==['expert'],'G1 four solved lessons open Intermediate although saving fails')
+    pg.click('#oback'); go(pg); ok(locked(pg)==['expert'],'G1 four solved lessons open Intermediate although saving fails')
     ok(sum('can’t save' in s for s in said)==1,'G1 says once that progress is for this session')
     pg=page(br,{},"localStorage.setItem('ad-lessons','{not json')"); ok(locked(pg)==['expert','mid'] and not pg.errs,'G1 a broken store reads as no progress')
-    pg=page(br,{},"localStorage.setItem('ad-lessons',JSON.stringify(['Count the sides']))"); pg.click('#learn'); ok(pg.locator('#llist .key:disabled').count()==10,'G1 progress saved under lesson titles still counts')
+    pg=page(br,{},"localStorage.setItem('ad-lessons',JSON.stringify(['Count the sides']))"); pg.click('#menu'); pg.click('#learn'); ok(pg.locator('#llist .key:disabled').count()==10,'G1 progress saved under lesson titles still counts')
 def A1(br):
     for board,first,edge in[('hex',0,4),('pent',1,7)]:
         pg=page(br,{'tier':'mid','unlock':True,'board':board,'mode':'human'}); start(pg); at(pg,'c',first); idle(pg)
@@ -71,7 +73,7 @@ def A3(br):
     pg.keyboard.press('Home'); a=sr(); pg.keyboard.press('ArrowRight'); b=sr()
     ok('Row 1, column 1' in a and '1 of 2' in a and 'column 2' in b and 'empty' in b,'A3 the focused cell is described: '+a)
 def A4(br):
-    pg=page(br,{}); pg.click('#learn'); pg.click('#llist .key >> nth=0'); was=pg.evaluate('[AD.drill.T.left,JSON.stringify(AD.S.c)]')
+    pg=page(br,{}); pg.click('#menu'); pg.click('#learn'); pg.click('#llist .key >> nth=0'); was=pg.evaluate('[AD.drill.T.left,JSON.stringify(AD.S.c)]')
     for k in['Tab','Tab','Tab','Tab','ArrowRight','Enter']: pg.keyboard.press(k)
     pg.wait_for_timeout(200); ok(pg.evaluate('[AD.drill.T.left,JSON.stringify(AD.S.c)]')==was,'A4 no move can be made behind the briefing')
     if pg.is_visible('#brief'): pg.click('#bok')
@@ -98,7 +100,7 @@ def room(br,host_name,guest_name,extra=''):
     ctx=br.new_context(viewport={'width':360,'height':740}); ctx.route('**/peerjs*',lambda r:r.abort()); ctx.add_init_script(MOCK)
     def mk(name):
         pg=ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.set_default_timeout(8000)
-        pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=9000;"+extra+"if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',unlock:true,name:%s,sound:false,fast:true,seen:true}))}"%json.dumps(name)); pg.goto(B); return pg
+        pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=9000;"+extra+"if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',unlock:true,name:%s,sound:false,fast:true,seen:true}))}"%json.dumps(name)); pg.goto(B); go(pg); return pg
     def online(pg):
         pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)
     H=mk(host_name); online(H); G=mk(guest_name); return H,G,online
@@ -121,10 +123,10 @@ def B2(br):
         ok(r[0]=='You win' and r[1]!='You win','B2 %s/%s: only the winner reads “You win” %s'%(a,b,r)); H.context.close()
 def N1(br):
     H,G,online=room(br,'Ann','Bob'); join(G,online,H); begin(H,G); turn(H,G,0); turn(H,G,29)
-    G.reload(); G.wait_for_timeout(5000)
+    G.reload(); go(G); G.wait_for_timeout(5000)
     ok(not H.evaluate('AD.net.L.out[1]') and H.evaluate('AD.net.L.win')<0 and G.evaluate('AD.net.on&&AD.net.me===1'),'N1 a reloaded guest gets the same seat back')
     if G.evaluate('AD.net.on'): turn(H,G,1); ok(same(H,G),'N1 and play goes on in step')
-    G.click('#exit'); H.wait_for_function('AD.net.L.out[1]',timeout=4000); ok(True,'N1 Exit still gives the seat up at once'); H.context.close()
+    G.click('#exit'); go(G); H.wait_for_function('AD.net.L.out[1]',timeout=4000); ok(True,'N1 Exit still gives the seat up at once'); H.context.close()
     H,G,online=room(br,'Ann','Bob'); join(G,online,H); begin(H,G); turn(H,G,0); turn(H,G,29); G.close(); H.wait_for_timeout(6000); early=H.evaluate('AD.net.L.out[1]')
     H.wait_for_function('AD.net.L.out[1]',timeout=15000); ok(not early,'N1 a guest who never returns is removed after the grace time, not before'); H.context.close()
 def N2(br):

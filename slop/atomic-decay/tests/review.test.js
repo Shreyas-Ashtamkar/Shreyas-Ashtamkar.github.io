@@ -8,7 +8,7 @@ const table=(quick,type='sq',size=[5,6])=>{const B=makeBoard(type,size,{tier:'mi
   return{B,G,apply,setup:(n,cells)=>cells.reduce((s,i)=>apply(s,{t:'place',i}),G.fresh(n))};};
 test('B1 the bot takes an immediate win before any power',q=>{const{G,apply,setup}=table(q),s=setup(2,[11,12,13,12,11,12,13]);
   A.equal(apply(s,{t:'place',i:12}).win,1);for(let k=0;k<20;k++)A.equal(apply(s,G.bot(s)).win,1);});
-test('N5 a departed player leaves nothing behind on their cell',q=>{const{G,apply,setup}=table(q);let s=setup(3,[12,0,20]);
+test('N5 a departed player leaves nothing behind on their cell',q=>{const{G,apply,setup}=table(q);let s=setup(3,[12,0,20]);s.ch.forEach(h=>h[2]=2);
   for(const m of[{t:'ext',i:0},{t:'quit',p:1},{t:'place',i:0}])s=apply(s,m);A.equal(G.need(s,0),2);A.ok(!s.c[0].x);A.ok(G.active(s,0));});
 test('N6 a departing player passes no short turn on',q=>{const{apply,setup}=table(q);RULES.perTurn=3;
   let s=apply(setup(3,[12,13,14,0]),{t:'quit',p:1});A.equal(s.cur,2);A.equal(s.left,0);A.ok(!s.used);

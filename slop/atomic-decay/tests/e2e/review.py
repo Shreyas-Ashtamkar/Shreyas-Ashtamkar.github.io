@@ -26,12 +26,12 @@ def solve(pg):
     for m in pg.evaluate('AD.drill.T.L.sol.map(m=>AD.drill.T.real(m))'):
         t=m['t']
         if t=='place': at(pg,'c',m['i'])
-        elif t=='laser': pg.click('#lid'); pg.wait_for_timeout(420); pg.click('#beam' if m['d']>0 else '#minus'); at(pg,'c',m['i'])
+        elif t=='laser': pg.click('#lid'); pg.wait_for_timeout(420); pg.click('#beam'); m['d']<0 and pg.click('#beam'); at(pg,'c',m['i'])
         elif t=='ext': pg.click('#ext'); at(pg,'c',m['i'])
         else:
-            rod=pg.evaluate('AD.S.w[%d]>0'%m['e']); pg.click('#graph'); at(pg,'e',m['e'])
+            rod=pg.evaluate('AD.S.w[%d]>0'%m['e']); pg.click('#rodadd' if m['d']>0 else '#rodtake'); at(pg,'e',m['e'])
             if rod:
-                b='#rodplus' if m['d']>0 else '#rodminus'; pg.click(b); pg.click(b)
+                pg.click('#rodplus' if m['d']>0 else '#rodminus')
             elif pg.get_attribute('#graph','aria-pressed')=='true': pg.click('#graph')
         idle(pg)
     pg.wait_for_selector('#over',state='visible')

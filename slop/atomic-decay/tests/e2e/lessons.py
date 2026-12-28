@@ -14,12 +14,12 @@ def idle(pg):
 def do(pg,m):
     t=m['t']
     if t=='place': at(pg,'c',m['i'])
-    elif t=='laser': pg.click('#lid'); pg.wait_for_timeout(420); pg.click('#beam' if m['d']>0 else '#minus'); at(pg,'c',m['i'])
+    elif t=='laser': pg.click('#lid'); pg.wait_for_timeout(420); pg.click('#beam'); m['d']<0 and pg.click('#beam'); at(pg,'c',m['i'])
     elif t=='ext': pg.click('#ext'); at(pg,'c',m['i'])
     else:
-        rod=pg.evaluate('AD.S.w[%d]>0'%m['e']); pg.click('#graph'); at(pg,'e',m['e'])
+        rod=pg.evaluate('AD.S.w[%d]>0'%m['e']); pg.click('#rodadd' if m['d']>0 else '#rodtake'); at(pg,'e',m['e'])
         if rod:
-            b='#rodplus' if m['d']>0 else '#rodminus'; pg.click(b); pg.click(b)
+            pg.click('#rodplus' if m['d']>0 else '#rodminus')
         elif pg.get_attribute('#graph','aria-pressed')=='true': pg.click('#graph')
     idle(pg)
 def brief(pg):  # read every step up to the goal, then Play
@@ -30,18 +30,18 @@ with sync_playwright() as p:
     pg.route('**/peerjs*',lambda r:r.abort())
     pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50")
     pg.goto(B); go(pg); pg.screenshot(path='/tmp/ad-l-menu.png')
-    pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:30}))"); pg.reload(); go(pg)
+    pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:40}))"); pg.reload(); go(pg)
     ok(pg.locator('.mark.locked').count()==0,'no level is locked')
     pg.click('.mark[data-lvl=mid]'); ok(pg.inner_text('#tiername')=='Intermediate','the knob turns to any level')
-    pg.click('#well .cover'); ok(pg.is_visible('#lockpop') and '12 lessons' in pg.inner_text('#kp') and not pg.evaluate("document.querySelector('#well .start').classList.contains('open')"),'the cover stays shut and asks first'); pg.screenshot(path='/tmp/ad-l-ask.png')
+    pg.click('#well .cover'); ok(pg.is_visible('#lockpop') and '1 to 7' in pg.inner_text('#kp') and not pg.evaluate("document.querySelector('#well .start').classList.contains('open')"),'the cover stays shut and asks first'); pg.screenshot(path='/tmp/ad-l-ask.png')
     pg.click('#kskip'); ok(pg.is_hidden('#lockpop') and pg.evaluate("document.querySelector('#well .start').classList.contains('open')"),'Skip opens the cover')
     pg.reload(); go(pg); pg.click('.mark[data-lvl=novice]'); pg.click('#well .cover'); ok('1 to 4' in pg.inner_text('#kp'),'Novice asks for lessons 1 to 4')
     pg.click('#klearn'); ok(pg.locator('#llist .key').count()==12 and pg.locator('#llist .key:disabled').count()==11,'its button opens the lessons: only the first open'); pg.screenshot(path='/tmp/ad-l-list.png')
     pg.click('#llist .key >> nth=0')
     for k in range(12):
         ok(pg.is_visible('#brief') and pg.evaluate('AD.drill.k')==k,'lesson %d opens with its brief'%(k+1))
-        ok(pg.evaluate('AD.RULES.plasmaAbove')==50,'lessons ignore developer options')
-        if k in (4,8): pg.screenshot(path='/tmp/ad-l-brief%d.png'%(k+1))
+        ok(pg.evaluate('AD.RULES.plasmaAbove')==30,'lessons ignore developer options')
+        if k in (5,11): pg.screenshot(path='/tmp/ad-l-brief%d.png'%(k+1))
         # the card may never hide the board it talks about, and every step points at something real
         n=pg.evaluate('AD.drill.T.L.say.length'); ok(n>=2,'lesson %d has its steps'%(k+1))
         for i in range(n+1):
@@ -50,14 +50,15 @@ with sync_playwright() as p:
             if i==1: pg.click('#bback'); pg.click('#bok')
             pg.click('#bok')
         ok(pg.is_hidden('#brief') and pg.locator('.point').count()==0,'then the lesson starts, with no pointer left')
-        if k in (0,4,7,8): pg.screenshot(path='/tmp/ad-l-%d.png'%(k+1))
+        if k in (0,5,9,11): pg.screenshot(path='/tmp/ad-l-%d.png'%(k+1))
         for m in pg.evaluate('AD.drill.T.L.sol.map(m=>AD.drill.T.real(m))'): do(pg,m)
         pg.wait_for_selector('#over',state='visible',timeout=10000)
         ok(pg.inner_text('#oh')=='Solved','lesson %d solved on screen (%s)'%(k+1,pg.inner_text('#oh')))
         if k==3: ok('covers Novice' in pg.inner_text('#op'),'lesson 4 covers Novice')
-        if k==11: ok('Expert are covered' in pg.inner_text('#op'),'lesson 12 covers the rest')
+        if k==11: ok('covers Expert' in pg.inner_text('#op'),'lesson 12 covers Expert')
+        if k==6: ok('covers Intermediate' in pg.inner_text('#op'),'lesson 7 covers Intermediate')
         if k<11: pg.click('#oagain')
-    pg.click('#oback'); ok(pg.is_visible('#console'),'console after a lesson'); go(pg); ok( pg.evaluate('AD.RULES.plasmaAbove')==30,'developer options back')
+    pg.click('#oback'); ok(pg.is_visible('#console'),'console after a lesson'); go(pg); ok( pg.evaluate('AD.RULES.plasmaAbove')==40,'developer options back')
     pg.click('.mark[data-lvl=expert]'); pg.click('#well .cover'); ok(pg.is_hidden('#lockpop'),'after all 12, nothing asks'); pg.reload(); go(pg); pg.click('.mark[data-lvl=novice]')
     pg.reload(); pg.click('#learn'); ok(pg.locator('#llist .key.done').count()==12 and pg.locator('#llist .key:disabled').count()==0,'progress is remembered')
     pg.click('#llist .key >> nth=1'); brief(pg); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg)

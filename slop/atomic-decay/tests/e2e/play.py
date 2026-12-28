@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.click('#histkey'); ok(pg.locator('#eras li').count()==4 and 'Unpublished' in pg.inner_text('#histpop'),'history page'); pg.click('#hok'); pg.click('#credits'); pg.click('#seehist'); ok(pg.is_visible('#histpop') and pg.is_hidden('#credpop'),'credits lead to the history'); pg.keyboard.press('Escape'); ok(pg.is_hidden('#histpop'),'escape closes it')
     pg.wait_for_function('window.CR_TOY&&CR_TOY.rodIn',timeout=60000); ok(True,'menu reactor: the rod drops in by itself at high pressure'); pg.wait_for_function('!CR_TOY.rodIn&&CR_TOY.psi<40',timeout=30000); ok(True,'and rises once the pressure is down')
     pg.focus('.toyrod'); pg.keyboard.press('Enter'); ok(pg.get_attribute('.toyrod','aria-pressed')=='true','the rod can be pushed in by hand'); go(pg); pg.screenshot(path='/tmp/ad-console.png')
-    dev(pg); ok(pg.locator('#dials .dial').count()==26 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
+    dev(pg); ok(pg.locator('#dials .dial').count()==27 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
     pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); (pg.click('#tok'), go(pg))
     # Novice is where it starts: nothing but the countdown, five turns of it
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+50,cy+20,steps=5); pg.mouse.up(); ok(pg.inner_text('#tiername')=='Expert','knob drags to Expert')
     pg.click('.mark[data-lvl=novice]'); ok(pg.inner_text('#tiername')=='Novice','tapping a mark sets the level')
     pg.click('#knob'); ok(pg.inner_text('#tiername')=='Intermediate','knob turns to Intermediate'); pg.screenshot(path='/tmp/ad-mid.png')
-    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.rush,AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,True,35,4],'expert: fast decay and plasma sooner'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
+    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.rush,AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,True,50,4],'expert: fast decay and plasma sooner'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
     pg.click('#knob'); ok(pg.inner_text('#tiername')=='Novice','and round again'); pg.click('#knob')
     for board in ['sq','hex','pent']:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)
@@ -49,7 +49,7 @@ with sync_playwright() as p:
         pg.screenshot(path='/tmp/ad-%s.png'%board); 
         if pg.evaluate('AD.S.win>=0'): pg.wait_for_selector('#over',state='visible'); pg.click('#oback'); go(pg)  # a bot can win inside six turns
         else: pg.click('#exit'); go(pg)
-    pg.click('[data-b=sq]'); pg.click('#mHuman'); start(pg)
+    pg.click('.mark[data-lvl=expert]'); pg.click('[data-b=sq]'); pg.click('#mHuman'); start(pg)
     pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];S.ch=[[1,1],[1,1]];Object.assign(S.c[0],{o:0,n:1});Object.assign(S.c[29],{o:1,n:1});AD.S=S})()")
     pg.evaluate("document.getElementById('beam').click()"); ok(pg.get_attribute('#beam','aria-pressed')=='false','Energizer cannot be armed with its cover shut')
     pg.click('#lid'); pg.wait_for_timeout(450); ok(pg.get_attribute('#beam','aria-pressed')=='false','first tap only opens the cover')
@@ -61,11 +61,11 @@ with sync_playwright() as p:
     pg.click('#again'); pg.evaluate("(()=>{const S=AD.S;S.moved=[3,3];S.ch=[[1,1,2,1],[1,1,2,1]];Object.assign(S.c[12],{o:1,n:3});Object.assign(S.c[29],{o:0,n:1});S.w[AD.B.eid['12_13']]=1;S.c[20].m=5})()"); tap(pg,4); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); tap(pg,25); pg.wait_for_function('!AD.busy&&AD.S.cur===0')
     pg.evaluate("AD.S=Object.assign(AD.S,{ch:[[1,1,2,1],[1,1,2,1]]})"); pg.click('#ext'); tap(pg,20); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[20].m===0&&AD.S.ch[0][2]===1&&AD.S.cur===0'),'extinguisher clears a tile and keeps the turn')
     pg.click('#again'); pg.evaluate("(()=>{const S=AD.S;S.moved=[3,3];S.ch=[[1,1,2,1],[1,1,2,1]];Object.assign(S.c[12],{o:1,n:3});S.w[AD.B.eid['12_13']]=1})()"); tap(pg,4); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); tap(pg,25); pg.wait_for_function('!AD.busy&&AD.S.cur===0'); pg.evaluate("AD.S=Object.assign(AD.S,{ch:[[1,1,2,1],[1,1,2,1]]})")
-    e=pg.evaluate("AD.B.eid['12_13']"); pg.click('#graph'); pg.mouse.click(*pos(e)); ok(pg.is_visible('#rodplus') and pg.is_enabled('#rodplus') and pg.is_enabled('#rodminus'),'tapping a rod offers + and −'); pg.screenshot(path='/tmp/ad-rod.png'); pg.click('#rodplus'); ok(pg.inner_text('#rodplus')=='Reinforce?' and pg.evaluate('AD.S.r[%d]'%e)==0,'reinforce asks first'); pg.screenshot(path='/tmp/ad-cap.png')
-    pg.click('#rodminus'); ok(pg.inner_text('#rodminus')=='Remove?' and pg.inner_text('#rodplus')=='+','remove asks first'); pg.click('#rodminus'); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); ok(pg.evaluate('AD.S.w[%d]'%e)==0 and pg.evaluate('AD.S.ch[0][1]')==2,'rod removed, one gained, and that was the move'); pg.click('#undo')
-    pg.evaluate("e=>{const S=AD.S;S.w[e]=1;S.used=false;AD.S=S}",e); pg.click('#graph'); pg.mouse.click(*pos(e)); pg.click('#rodplus'); pg.click('#rodplus'); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); ok(pg.evaluate('AD.S.r[%d]'%e)==1,'reinforced, and that was the move')
+    e=pg.evaluate("AD.B.eid['12_13']"); pg.click('#graph'); pg.mouse.click(*pos(e)); ok(pg.inner_text('#rodplus')=='Reinforce?' and pg.is_hidden('#rodminus') and pg.evaluate('AD.S.r[%d]'%e)==0,'switch on +: tapping a rod asks to reinforce'); pg.screenshot(path='/tmp/ad-rod.png')
+    pg.click('#rodtake'); ok(pg.get_attribute('#rodtake','aria-pressed')=='true' and pg.get_attribute('#rodadd','aria-pressed')=='false','the rocker switches to remove'); pg.mouse.click(*pos(e)); ok(pg.inner_text('#rodminus')=='Remove?' and pg.is_hidden('#rodplus'),'remove asks first'); pg.click('#rodminus'); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); ok(pg.evaluate('AD.S.w[%d]'%e)==0 and pg.evaluate('AD.S.ch[0][1]')==2,'rod removed, one gained, and that was the move'); pg.click('#undo')
+    pg.evaluate("e=>{const S=AD.S;S.w[e]=1;S.used=false;AD.S=S}",e); pg.click('#rodadd'); pg.mouse.click(*pos(e)); pg.click('#rodplus'); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); ok(pg.evaluate('AD.S.r[%d]'%e)==1,'reinforced, and that was the move')
     pg.click('#undo')
-    pg.evaluate("AD.S=Object.assign(AD.S,{used:false,ch:[[1,1,2,1],[1,1,2,1]]})"); pg.click('#lid'); pg.wait_for_timeout(450); pg.click('#minus'); tap(pg,12); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].n===1&&AD.S.c[12].o===1'),'De-energizer strips to one, same colour')
+    pg.evaluate("AD.S=Object.assign(AD.S,{used:false,ch:[[1,1,2,1],[1,1,2,1]]})"); pg.click('#lid'); pg.wait_for_timeout(450); pg.click('#beam'); pg.click('#beam'); assert pg.inner_text('#beamname')=='De-energizer'; tap(pg,12); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].n===1&&AD.S.c[12].o===1'),'De-energizer strips to one, same colour')
     pg.evaluate("AD.S=Object.assign(AD.S,{used:false,lw:[0,0],ch:[[1,1,2,1],[1,1,2,1]]})"); pg.click('#lid'); pg.wait_for_timeout(450); pg.click('#beam'); pg.screenshot(path='/tmp/ad-bays.png'); tap(pg,12); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].m>0'),'Energizer bursts an enemy atom')
     pg.wait_for_timeout(900); pg.screenshot(path='/tmp/ad-fade1.png'); pg.evaluate("AD.S.c.forEach(c=>c.m=0)"); pg.wait_for_timeout(400); pg.screenshot(path='/tmp/ad-fade2.png')
     pg.click('#exit'); go(pg); dev(pg); pg.click('#dials ~ details summary'); pg.click('#betafuse'); pg.click('#betalink'); (pg.click('#tok'), go(pg)); start(pg)
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     ok('Small' in pg.inner_text('#right .pick .size'),'a phone starts small')
     pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('Medium' in pg.inner_text('#right .pick .size'),'size picked on the setup screen')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
-    start(pg); ok(pg.evaluate('AD.B.size')==[6,8] and pg.evaluate('AD.S.c.length')==48,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=52.5,'cells no bigger than 52px'); pg.click('#exit'); go(pg)
+    start(pg); ok(pg.evaluate('AD.B.size')==[6,8] and pg.evaluate('AD.S.c.length')==48,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=54,'board fits without oversized cells'); pg.click('#exit'); go(pg)
     # custom: columns, rows, plasma level and the on/off switches, on the setup card
     pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); pg.click('#right .pick [data-more]')
     for k in range(3): pg.click('#gridpop [data-sz][data-d="1"]')

@@ -28,8 +28,10 @@ S=mk();put(S,12,0,1);T=S;T=G.play(T,{t:'place',i:22}).S;for(let q=0;q<2;q++)T=G.
 // later ideas work when switched on
 RULES.rodMelts=5;S=mk();S.w[3]=1;S.heat=60;A(!G.legal(S,{t:'wall',e:B.eid['0_1'],d:1}));put(S,1,0,2);G.press(S);A.equal(S.w[3],0);RULES.rodMelts=0;
 // stocks for the whole game: nothing is ever earned
-{const F=G.fresh(2);A.deepEqual(F.ch,[[2,5,2,2],[2,5,2,2]]);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);const R=G.play(F,{t:'place',i:12}).S;A.deepEqual(R.ch,F.ch,'a burst earns nothing');}
-{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,22,1,2);put(F,29,1,1);F.ch[0]=[1,0,0,0];let R=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(R.ch[0][0],0);R.used=false;put(R,4,0,1);A(!G.legal(R,{t:'laser',i:4,d:1}),'no Energizer left');A(!G.legal(R,{t:'laser',i:22,d:-1}),'De-energizer has its own count');R.ch[0][3]=1;A(G.legal(R,{t:'laser',i:22,d:-1}));}
+{const F=G.fresh(2);A.deepEqual(F.ch,[[2,2,0,0],[2,2,0,0]]);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);const R=G.play(F,{t:'place',i:12}).S;A.deepEqual(R.ch,F.ch,'a burst earns nothing');}
+// the extinguisher is earned by a tap that sets off 3 or more splits, and no more than 2 are held
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,0,3);put(F,11,0,3);put(F,29,1,1);let R=G.play(F,{t:'place',i:12}).S;A.equal(R.ch[0][2],1,'a chain earns one');F.ch[0][2]=2;A.equal(G.play(F,{t:'place',i:12}).S.ch[0][2],2,'never more than two');}
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,22,1,2);put(F,29,1,1);let R=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(R.ch[0][0],1,'one charge off the battery');R.used=false;R=G.play({...R,cur:0},{t:'laser',i:22,d:-1}).S;A.equal(R.ch[0][0],0,'the De-energizer spends the same battery');R.used=false;R.cur=0;put(R,4,0,2);A(!G.legal(R,{t:'laser',i:4,d:1}));A(!G.legal(R,{t:'laser',i:4,d:-1}),'flat battery');}
 // Energizer: bursts any atom outright, whatever it holds, in its own colour, and leaves plasma; never on an empty cell
 const zap=(i,d=1)=>({t:'laser',i,d});
 S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);A.equal(T.c[12].m,RULES.plasmaTurns-1);A.equal(T.c[7].o,0);
@@ -41,7 +43,7 @@ S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);
 // rods: reinforce, then remove, anyone's; removing needs a rod
 {const F=mk(),e=B.eid['12_13'];put(F,12,1,1);A(!G.legal(F,{t:'wall',e,d:-1}));F.w[e]=1;A(G.legal(F,{t:'wall',e,d:1}));const R=G.play(F,{t:'wall',e,d:1}).S;A.equal(R.r[e],1);A.equal(R.w[e],RULES.rodHard);R.used=false;A(!G.legal(R,{t:'wall',e,d:1}));const U=G.play(R,{t:'wall',e,d:-1}).S;A.equal(U.w[e],0);A.equal(U.r[e],0);}
 // extinguisher: one plasma tile, twice a game, never earned
-{const F=G.fresh(2);A.equal(F.ch[0][2],RULES.extMax);F.moved=[3,3];put(F,0,0,1);put(F,29,1,1);F.c[12].m=F.c[13].m=F.c[18].m=5;A(!G.legal(F,{t:'ext',i:7}),'empty cell');let R=G.play(F,{t:'ext',i:12}).S;A.equal(R.cur,0);A.equal(R.c[12].m,0);A.equal(R.ch[0][2],1);R.used=false;R=G.play(R,{t:'ext',i:13}).S;R.used=false;A(!G.legal(R,{t:'ext',i:18}));}
+{const F=G.fresh(2);A.equal(F.ch[0][2],0,"none at the start");F.ch[0][2]=2;F.moved=[3,3];put(F,0,0,1);put(F,29,1,1);F.c[12].m=F.c[13].m=F.c[18].m=5;A(!G.legal(F,{t:'ext',i:7}),'empty cell');let R=G.play(F,{t:'ext',i:12}).S;A.equal(R.cur,0);A.equal(R.c[12].m,0);A.equal(R.ch[0][2],1);R.used=false;R=G.play(R,{t:'ext',i:13}).S;R.used=false;A(!G.legal(R,{t:'ext',i:18}));}
 S=mk();put(S,12,0,1);T=go(S,'laser',12);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));A(!G.legal(T,zap(7)),'one a turn');T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
 let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,8,'eight turns, counting the one that made it');
 S=mk();const e=B.eid['12_13'];A(!G.legal(S,{t:'wall',e}));put(S,12,0,3);T=go(S,'wall',e);A.equal(T.cur,0);T=go(T,'place',12);A.equal(T.c[13].n,0);A.equal(T.w[e],0);A.equal(T.c[7].n,1);
@@ -60,11 +62,11 @@ S=mk();for(const i of[7,17,11,8,18,14])S.c[i].m=5;put(S,12,0,3);put(S,13,0,1);r=
 RULES.plasmaBounce=0;
 // late melting: every tile that split goes after the chain, refilled or not
 RULES.meltLate=1;RULES.plasmaAbove=-1;S=mk();put(S,12,0,3);put(S,13,1,3);r=run(S,'place',12);const k1=r.fr.findIndex(f=>f.melted&&f.melted.length),k2=r.fr.map(f=>!!(f.hot&&f.hot.length)).lastIndexOf(true);A(k1>k2&&k2>=1);A(r.S.c.every(c=>!(c.m&&c.n)));A(r.S.c[13].m>0);A(r.S.c[12].m>0);A.equal(r.S.late.length,0);RULES.meltLate=0;RULES.plasmaAbove=30;
-S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[2,5,2,2],[2,5,2,2]],'turns give nothing');
+S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[2,2,0,0],[2,2,0,0]],'turns give nothing');
 // a player leaving: their atoms go, the turn moves on, and the last one standing wins
 {const F=G.fresh(3);F.moved=[3,3,3];put(F,0,0,1);put(F,14,1,1);put(F,29,2,1);let T=G.play(F,{t:'quit',p:0}).S;A(T.out[0]);A.equal(T.c[0].n,0);A.equal(T.cur,1);A.equal(T.win,-1);T=G.play(T,{t:'quit',p:2}).S;A.equal(T.win,1);}
 // extinguisher on an atom: it holds one more for two of the user's moves; holding its normal full number then, it bursts at once
-{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);F.c[12].t=2;put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;A.deepEqual([R.c[12].x,R.c[12].t,G.need(R,12),R.cur,R.ch[0][2]],[2,-1,5,0,1]);A(!G.legal(R,{t:'ext',i:12}));
+{const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,0,3);F.c[12].t=2;put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;A.deepEqual([R.c[12].x,R.c[12].t,G.need(R,12),R.cur,R.ch[0][2]],[2,-1,5,0,1]);A(!G.legal(R,{t:'ext',i:12}));
   R=G.play(R,{t:'place',i:12}).S;A.equal(R.c[12].n,4,'the fourth particle just sits there');R=G.play(R,{t:'place',i:28}).S;A.equal(R.cur,0);A.deepEqual([R.c[12].x,R.c[12].n],[1,4]);
   R=G.play(R,{t:'place',i:0}).S;const P=G.play(R,{t:'place',i:28});A(P.fr.some(f=>f.hot&&f.hot.includes(12)),'bursts as the third turn starts');A.equal(P.S.c[12].x,0);A.equal(P.S.c[7].o,0);}
 {const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;for(const i of[0,28,4,28])R=G.play(R,{t:'place',i}).S;A.equal(R.c[12].x,0);A.equal(R.c[12].n,3);A(R.c[12].t>0,'one short: activated again with a fresh clock');}
@@ -113,8 +115,8 @@ for(const N of[1,4]){RULES.decayTurns=N;const F=G.fresh(2);F.moved=[3,3];put(F,1
 // control rods: any wall, rim and neighbours included, unless it would cut the board in two
 {const id=(a,b)=>B.eid[a+'_'+b],F=G.fresh(2);F.moved=[3,3];put(F,0,0,1);put(F,29,1,1);A(G.fits(F,id(0,1)),'rim');F.w[id(0,1)]=1;A(!G.fits(F,id(0,5)),'would wall in the corner');A(G.fits(F,id(1,2)));F.w.fill(0);for(let c=0;c<4;c++)F.w[id(10+c,15+c)]=1;A(!G.fits(F,id(14,19)),'a wall right across the board');F.c[14].m=F.c[19].m=5;A(!G.fits(F,id(14,19)),'plasma counts as open');}
 // placing uses a rod; reinforcing and removing take the whole move; removing a plain rod, anyone's, gives one
-{const id=B.eid['12_13'],F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);let T=go(F,'wall',id);A.deepEqual([T.cur,T.ch[0][1],T.w[id]],[0,4,1]);A(!G.legal(T,{t:'wall',e:id,d:-1}),'one power a turn');T=go(T,'place',0);
-  const U=G.play(T,{t:'wall',e:id,d:-1}).S;A.deepEqual([U.cur,U.w[id],U.ch[1][1],U.turn],[0,0,6,T.turn+1],'the enemy takes it and gains a rod');
+{const id=B.eid['12_13'],F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);let T=go(F,'wall',id);A.deepEqual([T.cur,T.ch[0][1],T.w[id]],[0,1,1]);A(!G.legal(T,{t:'wall',e:id,d:-1}),'one power a turn');T=go(T,'place',0);
+  const U=G.play(T,{t:'wall',e:id,d:-1}).S;A.deepEqual([U.cur,U.w[id],U.ch[1][1],U.turn],[0,0,3,T.turn+1],'the enemy takes it and gains a rod');
   T=go(T,'place',29);T.ch[0][1]=0;A(G.legal(T,{t:'wall',e:id,d:1}),'reinforcing needs no rod');A(G.legal(T,{t:'wall',e:id,d:-1}));const R=go(T,'wall',id);A.deepEqual([R.cur,R.w[id],R.r[id],R.ch[0][1],R.turn],[1,3,1,0,T.turn+1]);
   A(!G.legal(R,{t:'wall',e:id,d:-1}),'a reinforced rod stays');A(!G.legal(R,{t:'wall',e:id,d:1}));}
 // the Energizer breaks a plain rod and its particle flies on; a reinforced rod stops that particle, and goes
@@ -125,14 +127,14 @@ for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,
 {RULES.rushAbove=1;RULES.rushBy=2;const H=Engine(makeBoard('sq',null,{rush:true})),F=H.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,13,1,2);put(F,29,1,1);A.equal(H.play(F,{t:'place',i:12}).S.c[12].t,3);A.equal(go(F,'place',12).c[12].t,5,'fast decay off');RULES.rushAbove=70;RULES.rushBy=1;}
 // the board can carry its own number of turns; expert starts plasma sooner, less so when big
 A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
-RULES.plasmaAbove=50;A.deepEqual([[5,6],[6,8],[8,10]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[35,60,75]);
+RULES.plasmaAbove=50;A.deepEqual([[5,6],[6,8],[8,10]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[50,75,90]);
 // switched off: no plasma from anything, nothing to earn
 {const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false,ext:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0,0,0],[0,0,0,0]]);}A(S.win>=0);}
  const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1,0,1],[1,0,0,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:B.eid['12_13'],d:1}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12,d:1}).S.c[12].m,0);}
 // bigger boards start plasma later, and the custom level moves it
-RULES.plasmaAbove=50;
-A.deepEqual([[5,6],[6,8],[8,10],[9,12]].map(z=>Engine(makeBoard('sq',z)).above()),[50,65,80,90]);
-A.deepEqual(['stable','active','volatile','critical'].map(level=>Engine(makeBoard('sq',null,{level})).above()),[70,50,35,20]);
+RULES.plasmaAbove=30;
+A.deepEqual([[5,6],[6,8],[8,10],[9,12]].map(z=>Engine(makeBoard('sq',z)).above()),[30,50,70,80]);A.deepEqual([[5,6],[6,8],[8,10],[9,12]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[50,75,90,95]);
+A.deepEqual(['stable','active','volatile','critical'].map(level=>Engine(makeBoard('sq',null,{level})).above()),[50,30,15,0]);
 console.log('engine ok');
 // A rod action that takes the turn waits for your first particle, so nobody is knocked out before placing one
 {const b=makeBoard('sq'),g=Engine(b),e=b.eid['0_1'];let S=g.fresh(3);S=g.play(S,{t:'place',i:0}).S;S=g.play(S,{t:'wall',e,d:1}).S;S=g.play(S,{t:'place',i:29}).S;

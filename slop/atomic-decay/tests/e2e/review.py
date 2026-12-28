@@ -50,13 +50,13 @@ def G1(br):
     pg=page(br,{},"localStorage.setItem('ad-lessons',JSON.stringify(['Count the sides']))"); pg.click('#menu'); pg.click('#learn'); ok(pg.locator('#llist .key:disabled').count()==10,'G1 progress saved under lesson titles still counts')
 def A1(br):
     for board,first,edge in[('hex',0,4),('pent',1,7)]:
-        pg=page(br,{'tier':'mid','unlock':True,'board':board,'mode':'human'}); start(pg); at(pg,'c',first); idle(pg)
+        pg=page(br,{'tier':'expert','unlock':True,'board':board,'mode':'human'}); start(pg); at(pg,'c',first); idle(pg)
         pg.click('#graph'); was=walls(pg); at(pg,'e',edge); pg.wait_for_timeout(800)
         ok(pg.evaluate('!AD.G.legal(AD.S,{t:"wall",e:%d,d:1})'%edge) and walls(pg)==was,'A1 %s: a tap on a wall that can’t take a rod spends nothing'%board)
         good=pg.evaluate('AD.B.edges.findIndex((q,e)=>AD.G.legal(AD.S,{t:"wall",e,d:1}))'); at(pg,'e',good); idle(pg)
         ok(pg.evaluate('[AD.S.w.filter(Boolean).length,AD.S.w[%d]]'%good)==[1,1],'A1 %s: a tap on a good wall places exactly there'%board)
 def A2(br):
-    pg=page(br,{'tier':'mid','unlock':True,'board':'hex','mode':'human'}); start(pg); at(pg,'c',5); idle(pg); pg.click('#graph'); pg.focus('#cv')
+    pg=page(br,{'tier':'expert','unlock':True,'board':'hex','mode':'human'}); start(pg); at(pg,'c',5); idle(pg); pg.click('#graph'); pg.focus('#cv')
     n=pg.evaluate('AD.B.edges.length'); seen=set(); found=False
     for k in range(n+1):
         pg.keyboard.press('PageDown'); t=pg.evaluate("(document.getElementById('sr')||{}).textContent||''"); seen.add(t)
@@ -71,7 +71,7 @@ def A2(br):
     if found: pg.keyboard.press('Enter'); idle(pg)
     ok(found and pg.evaluate('AD.S.w[AD.B.eid["5_6"]]')==1,'A2 the wall the arrows never reached is picked by keyboard')
 def A3(br):
-    pg=page(br,{'tier':'mid','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.focus('#cv'); sr=lambda:pg.evaluate("(document.getElementById('sr')||{}).textContent||''")
+    pg=page(br,{'tier':'expert','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.focus('#cv'); sr=lambda:pg.evaluate("(document.getElementById('sr')||{}).textContent||''")
     pg.keyboard.press('Home'); a=sr(); pg.keyboard.press('ArrowRight'); b=sr()
     ok('Row 1, column 1' in a and '1 of 2' in a and 'column 2' in b and 'empty' in b,'A3 the focused cell is described: '+a)
 def A4(br):
@@ -81,7 +81,7 @@ def A4(br):
     brief(pg)
     at(pg,'c',0); idle(pg); ok(pg.evaluate('AD.drill.T.left')==was[0]-1,'A4 and one tap is one move once it is closed')
 def A5(br):
-    pg=page(br,{'tier':'mid','unlock':True,'mode':'human'}); start(pg)
+    pg=page(br,{'tier':'expert','unlock':True,'mode':'human'}); start(pg)
     pg.evaluate("(()=>{const S=AD.G.fresh(2);for(let i=0;i<16;i++)Object.assign(S.c[i],{o:i&1,n:AD.G.need(S,i)-1});AD.G.press(S);AD.S=S;})()"); pg.wait_for_timeout(2000); hi=pg.evaluate("[AD.S.heat,document.getElementById('gauge').classList.contains('hot')]")
     pg.evaluate("(()=>{const S=AD.S;Object.assign(S.c[15],{o:-1,n:0});AD.G.press(S);AD.S=S;})()"); pg.wait_for_timeout(2000); lo=pg.evaluate("[AD.S.heat,AD.G.above(),document.getElementById('gauge').classList.contains('hot')]")
     ok(hi[1] and lo[0]<=lo[1] and not lo[2],'A5 falling to the line (%.1f then %.1f) stops reading hot'%(hi[0],lo[0]))
@@ -90,11 +90,11 @@ def R3(br):
     set_=lambda t:pg.evaluate('(()=>{const S=AD.S;S.c[0].t=%d;AD.S=S;})()'%t)
     set_(1); pg.wait_for_timeout(200); a=shot(); set_(5); pg.wait_for_timeout(200); ok(a!=shot(),'R3 reduced motion still shows the countdown')
 def R4(br):
-    pg=page(br,{'tier':'mid','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.click('#graph'); pg.wait_for_timeout(200)
+    pg=page(br,{'tier':'expert','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.click('#graph'); pg.wait_for_timeout(200)
     pg.evaluate("(()=>{window.__n=0;const f=AD.G.legal;AD.G.legal=(...a)=>{window.__n++;return f(...a)}})()"); pg.wait_for_timeout(600); ok(pg.evaluate('__n')==0,'R4 an idle pulse asks the engine nothing')
 def R6(br):
-    pg=page(br,{'tier':'mid','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.click('#graph'); at(pg,'e',0); idle(pg); at(pg,'c',29); idle(pg)
-    pg.click('#graph'); at(pg,'e',0); pg.click('#rodplus'); pg.click('#rodplus'); idle(pg); ok('make your move' not in pg.inner_text('#msg'),'R6 a whole-turn rod action does not ask the last player to move')
+    pg=page(br,{'tier':'expert','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.click('#graph'); at(pg,'e',0); idle(pg); at(pg,'c',29); idle(pg)
+    pg.click('#graph'); at(pg,'e',0); pg.click('#rodplus'); idle(pg); ok('make your move' not in pg.inner_text('#msg'),'R6 a whole-turn rod action does not ask the last player to move')
 def R8(br):
     pg=page(br,{},w=320,h=568); pg.evaluate("document.getElementById('console').scrollTop=1e4"); b=pg.locator('#well').bounding_box(); ok(b['y']+b['height']<=568,'R8 the last row is reachable at 320x568')
 
@@ -102,7 +102,7 @@ def room(br,host_name,guest_name,extra=''):
     ctx=br.new_context(viewport={'width':360,'height':740}); ctx.route('**/peerjs*',lambda r:r.abort()); ctx.add_init_script(MOCK)
     def mk(name):
         pg=ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.set_default_timeout(8000)
-        pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=9000;"+extra+"if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',unlock:true,name:%s,sound:false,fast:true,seen:true}))}"%json.dumps(name)); pg.goto(B); go(pg); return pg
+        pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=9000;"+extra+"if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'expert',unlock:true,name:%s,sound:false,fast:true,seen:true}))}"%json.dumps(name)); pg.goto(B); go(pg); return pg
     def online(pg):
         pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)
     H=mk(host_name); online(H); G=mk(guest_name); return H,G,online

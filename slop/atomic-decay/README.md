@@ -21,7 +21,8 @@ Board shape and size (very small to very large, or custom columns, rows and plas
 - **Lessons** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Lessons 1 to 4 open Intermediate, all 12 open Expert (`UNLOCK` in `index.html`; Developer options can open every level). Online, only the host needs the level open.
 - If every person is knocked out while bots play on, you can watch or start again.
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.
-- **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped player has 30 s to reconnect; after that, or if they leave, their atoms are removed.
+- **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped or reloaded player has 30 s to reconnect; after that, or if they leave, their atoms are removed.
+- **Keyboard:** arrows move on the board, Page Up/Down or `[` `]` step through every cell or wall, Enter plays, Escape cancels a power. The focused cell or wall is described for screen readers.
 - **Developer options** (main menu): the balance numbers, saved on the phone.
 
 ## Run
@@ -36,6 +37,7 @@ Single page, no build: `python3 -m http.server` in this folder, then open http:/
 ## Tests
 - `node tests/engine.test.js`: rules, and bot games on every board.
 - `node tests/lessons.test.js`: every lesson's answer still wins (`--search` also counts winning first moves).
+- `node tests/review.test.js` and `tests/e2e/review.py`: one case for each review finding.
 - `sh tests/e2e/run.sh`: Playwright at phone size, with a stand-in for PeerJS (needs `pip install playwright`).
 
 ## Not done yet

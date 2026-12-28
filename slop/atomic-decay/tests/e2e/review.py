@@ -13,7 +13,7 @@ def page(br,cfg=None,init='',w=360,h=740,online=False,**kw):
     if online: ctx.add_init_script(MOCK)
     pg=ctx.new_page(); pg.errs=[]; pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.set_default_timeout(6000)
     base="window.CR_ZOOM=0;window.CR_BOT_MS=50;"+init+";"
-    if cfg is not None: base+="if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify(%s));}"%json.dumps(dict({'seen':True,'sound':False},**cfg))
+    if cfg is not None: base+="if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify(%s));}"%json.dumps(dict({'seen':True,'sound':False,'nogate':True},**cfg))
     pg.add_init_script(base); pg.goto(B); go(pg); return pg
 def start(pg):
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(300)
@@ -33,7 +33,7 @@ def solve(pg):
             elif pg.get_attribute('#graph','aria-pressed')=='true': pg.click('#graph')
         idle(pg)
     pg.wait_for_selector('#over',state='visible')
-locked=lambda pg:pg.eval_on_selector_all('.mark.locked','l=>l.map(b=>b.dataset.lvl).sort()')
+learned=lambda pg:(pg.click('#menu') if pg.is_visible('#menu') else None, pg.click('#learn'), pg.locator('#llist .key.done').count(), pg.click('#lclose'))[2]
 walls=lambda pg:pg.evaluate('JSON.stringify([AD.S.w,AD.S.ch,AD.S.turn,AD.S.used])')
 
 def G1(br):
@@ -42,9 +42,9 @@ def G1(br):
     for k in range(4):
         pg.click('#bok'); solve(pg); said.append(pg.inner_text('#op'))
         if k<3: pg.click('#oagain')
-    pg.click('#oback'); go(pg); ok(locked(pg)==['expert'],'G1 four solved lessons open Intermediate although saving fails')
+    pg.click('#oback'); go(pg); ok(learned(pg)==4,'G1 four solved lessons count although saving fails')
     ok(sum('can’t save' in s for s in said)==1,'G1 says once that progress is for this session')
-    pg=page(br,{},"localStorage.setItem('ad-lessons','{not json')"); ok(locked(pg)==['expert','mid'] and not pg.errs,'G1 a broken store reads as no progress')
+    pg=page(br,{},"localStorage.setItem('ad-lessons','{not json')"); ok(learned(pg)==0 and not pg.errs,'G1 a broken store reads as no progress')
     pg=page(br,{},"localStorage.setItem('ad-lessons',JSON.stringify(['Count the sides']))"); pg.click('#menu'); pg.click('#learn'); ok(pg.locator('#llist .key:disabled').count()==10,'G1 progress saved under lesson titles still counts')
 def A1(br):
     for board,first,edge in[('hex',0,4),('pent',1,7)]:

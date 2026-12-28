@@ -32,7 +32,7 @@ with sync_playwright() as p:
         pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
         for kind in MOVE:
             pg.evaluate("k=>{AD.S=(%s)(k)}"%SETUP,kind); act(pg,kind); title=over(pg)
-            ok(pg.evaluate('AD.S.win')>=0 and (kind!='floor' or pg.evaluate('[AD.S.lost,AD.S.win]')==[0,1]),mode+': '+kind+' ends with "'+title+'"')
+            ok(pg.evaluate('AD.S.win')>=0 and ('Nobody' in title)==(kind=='floor'),mode+': '+kind+' ends with "'+title+'"')
             if kind=='chain': pg.screenshot(path='/tmp/ad-over-%s.png'%mode)
             pg.click('#oagain'); ok(pg.is_hidden('#over') and pg.evaluate('AD.S.turn===0&&AD.S.win<0'),mode+': play again restarts')
         pg.evaluate("k=>{AD.S=(%s)(k)}"%SETUP,'chain'); act(pg,'chain'); over(pg); pg.click('#oback'); go(pg)

@@ -83,9 +83,8 @@ for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t
   A(S.win>=0,t+' with '+P+' players did not finish');}
 // graphite takes the neighbour behind it out of the pressure
 {const F=G.fresh(2);put(F,0,0,1);put(F,1,1,1);G.press(F);const two=F.heat;F.w[B.eid['0_1']]=1;G.press(F);A(two>0);A.equal(F.heat,0);}
-// the whole board turns to plasma: whoever's turn caused it loses; everyone else still in wins
-{const F=G.fresh(2);F.moved=[3,3];F.c.forEach((c,i)=>c.m=i===12?0:3);put(F,12,0,3);F.ch[0]=[1,0,0,0];const T=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(T.win,1,'the other player wins');A.equal(T.lost,0);A.deepEqual(T.out,[true,false]);}
-{const F=G.fresh(4);F.moved=[3,3,3,3];F.c.forEach((c,i)=>c.m=i===12?0:3);put(F,12,2,3);F.cur=2;F.out[3]=true;F.ch[2]=[1,0,0,0];const T=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(T.win,4,'no single winner');A.equal(T.lost,2);A.deepEqual(T.out,[false,false,true,true],'those knocked out earlier don’t share');}
+// every tile plasma: nobody wins
+{const F=G.fresh(2);F.moved=[3,3];F.c.forEach((c,i)=>c.m=i===12?0:3);put(F,12,0,3);F.ch[0]=[1,0,0,0];const T=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(T.win,2);A(T.out.every(Boolean));}
 // when pressure is checked: before the tap, live, or after the chain
 {const run=at=>{RULES.pressAt=at;RULES.plasmaAbove=4;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,1);put(F,29,1,1);G.press(F);A(F.heat<4);return G.play(F,{t:'place',i:12}).S.c[12].m;};A.equal(run(0),0,'calm before the tap: nothing melts');RULES.pressAt=0;RULES.plasmaAbove=30;}
 // a melted tile is playable again on the 8th turn after the one that melted it

@@ -147,11 +147,12 @@ em.beta,em.alpha{display:inline-block;font:700 11px/1 var(--face);text-transform
 #gauge #pct,#gauge.hot #pct{position:absolute;right:1px;bottom:7px;margin:0;font:700 9.500px/1 var(--mono);color:#ffb347}#gauge.hot #pct{color:#e0b8ff}
 /* lessons: their card has its own space above the board */
 #game:has(.hud.drill) .stage{margin-top:120px}#brief,#over.dock{padding:14px 14px}
-@media(max-height:700px){#game:has(.hud.drill) .stage{margin-top:100px}#brief,#over.dock{padding:6px 10px}}
+@media(max-height:700px){#game:has(.hud.drill) .stage{margin-top:114px}#brief,#over.dock{padding:6px 10px}}
 @media (orientation:landscape) and (min-width:600px){#game:not([hidden]){grid-template-columns:350px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#game .topbar{grid-area:1/1}#game .hud{grid-area:3/1;max-width:none}#game .stage{grid-area:1/2/4/3;margin-top:0!important}}
 .hud .desk[hidden]~.turnbox,.desk.four~.turnbox{height:88px}
 @media(max-width:374px){.power>i,.power:disabled>i,.power[aria-pressed=true]>i{width:52px;height:52px}#beam>i,#beam:disabled>i{width:62px;height:62px}.bay,#bayR,.desk.four .bay{width:53px}#bayL,.launch,.desk.four #bayL{width:64px}#ext{font-size:9px;letter-spacing:-.04em}.power{font-size:10px}}
 #gauge #pct,#gauge.hot #pct{font-size:9px;right:0}
+#gauge.point{outline:0}#gauge.point::after{content:"";position:absolute;inset:0;z-index:2;border:3px solid #fffaeb;border-radius:8px;animation:ring .9s ease-in-out infinite alternate}@keyframes ring{to{opacity:.35}}#brief .key:focus-visible,#over.dock .key:focus-visible{outline-offset:-5px}
 #brief,#over.dock{background:none}#brief .card,#over.dock .card{border:14px solid transparent;border-image:url(img/plate.webp) 32 fill/16px;padding:0 2px;box-shadow:none;filter:drop-shadow(0 6px 14px #000)}#brief h2{font:700 14px var(--face)}
 #llist .key{background:none;border:0;border-top:1px solid #0007;border-image:none}#llist .key:disabled{opacity:.62;filter:none;color:var(--dim)}#llist .key.done{color:#ffb64f}#llist h3{color:#ffb64f}
 #code{font-size:19px;white-space:nowrap;letter-spacing:0}

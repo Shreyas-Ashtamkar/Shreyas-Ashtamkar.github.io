@@ -1,5 +1,5 @@
 // Atomic Decay service worker: offline play + installable. Bump V to force a refresh of the shell.
-const V = 'ad-v4';
+const V = 'ad-v5';
 const SHELL = ['./', 'index.html', 'theme.css', 'manual.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...['amber', 'brass', 'cell', 'conf', 'cover', 'dial', 'enamel', 'ext', 'fuse', 'graphite', 'green', 'key', 'knob', 'lamp', 'laser', 'lcd', 'link', 'liquid', 'manual', 'mark-caution.svg', 'mark-plasma.svg', 'net', 'page', 'panel', 'plate', 'rim', 'rings', 'rod', 'start', 'steel', 'tag', 'thermo', 'tile', 'toggle', 'vessel', 'wall', 'white'].map(n => `img/${n}${n.endsWith('.svg') ? '' : '.webp'}`)];
 

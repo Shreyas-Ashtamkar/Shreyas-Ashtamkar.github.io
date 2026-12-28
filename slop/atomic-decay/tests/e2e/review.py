@@ -20,6 +20,8 @@ def start(pg):
 def at(pg,what,i):
     q=pg.evaluate("([w,i])=>{const r=document.getElementById('cv').getBoundingClientRect(),b=AD.B,p=w==='e'?b.edges[i]:b.pos[i],k=r.width/(b.W+24);return[r.left+(p.x+12)*k,r.top+(p.y+12)*k]}",[what,i]); pg.mouse.click(*q)
 def idle(pg): pg.wait_for_function('!AD.busy'); pg.wait_for_timeout(40)
+def brief(pg):
+    while pg.is_visible('#brief'): pg.click('#bok')
 def solve(pg):
     for m in pg.evaluate('AD.drill.T.L.sol.map(m=>AD.drill.T.real(m))'):
         t=m['t']
@@ -40,7 +42,7 @@ def G1(br):
     deny="{const w=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='ad-lessons')throw new DOMException('quota','QuotaExceededError');return w.call(this,k,v)}}"
     pg=page(br,{},deny); pg.click('#menu'); pg.click('#learn'); pg.click('#llist .key >> nth=0'); said=[]
     for k in range(4):
-        pg.click('#bok'); solve(pg); said.append(pg.inner_text('#op'))
+        brief(pg); solve(pg); said.append(pg.inner_text('#op'))
         if k<3: pg.click('#oagain')
     pg.click('#oback'); go(pg); ok(learned(pg)==4,'G1 four solved lessons count although saving fails')
     ok(sum('can’t save' in s for s in said)==1,'G1 says once that progress is for this session')
@@ -76,7 +78,7 @@ def A4(br):
     pg=page(br,{}); pg.click('#menu'); pg.click('#learn'); pg.click('#llist .key >> nth=0'); was=pg.evaluate('[AD.drill.T.left,JSON.stringify(AD.S.c)]')
     for k in['Tab','Tab','Tab','Tab','ArrowRight','Enter']: pg.keyboard.press(k)
     pg.wait_for_timeout(200); ok(pg.evaluate('[AD.drill.T.left,JSON.stringify(AD.S.c)]')==was,'A4 no move can be made behind the briefing')
-    if pg.is_visible('#brief'): pg.click('#bok')
+    brief(pg)
     at(pg,'c',0); idle(pg); ok(pg.evaluate('AD.drill.T.left')==was[0]-1,'A4 and one tap is one move once it is closed')
 def A5(br):
     pg=page(br,{'tier':'mid','unlock':True,'mode':'human'}); start(pg)

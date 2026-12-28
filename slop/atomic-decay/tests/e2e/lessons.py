@@ -22,6 +22,8 @@ def do(pg,m):
             b='#rodplus' if m['d']>0 else '#rodminus'; pg.click(b); pg.click(b)
         elif pg.get_attribute('#graph','aria-pressed')=='true': pg.click('#graph')
     idle(pg)
+def brief(pg):  # read every step up to the goal, then Play
+    while pg.is_visible('#brief'): pg.click('#bok')
 with sync_playwright() as p:
     br=p.chromium.launch(); pg=br.new_page(viewport={'width':360,'height':740}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -40,7 +42,14 @@ with sync_playwright() as p:
         ok(pg.is_visible('#brief') and pg.evaluate('AD.drill.k')==k,'lesson %d opens with its brief'%(k+1))
         ok(pg.evaluate('AD.RULES.plasmaAbove')==50,'lessons ignore developer options')
         if k in (4,8): pg.screenshot(path='/tmp/ad-l-brief%d.png'%(k+1))
-        pg.click('#bok')
+        # the card may never hide the board it talks about, and every step points at something real
+        n=pg.evaluate('AD.drill.T.L.say.length'); ok(n>=2,'lesson %d has its steps'%(k+1))
+        for i in range(n+1):
+            ok(pg.inner_text('#bh').endswith('%d of %d'%(i+1,n+1)),'step %d'%(i+1))
+            hid=pg.evaluate("(()=>{const c=document.querySelector('#brief .card').getBoundingClientRect(),v=document.getElementById('cv').getBoundingClientRect();return Math.min(c.bottom-v.top,v.bottom-c.top)-12*v.width/(AD.B.W+24)})()"); ok(hid<=1,'lesson %d step %d leaves the board in view'%(k+1,i+1))
+            if i==1: pg.click('#bback'); pg.click('#bok')
+            pg.click('#bok')
+        ok(pg.is_hidden('#brief') and pg.locator('.point').count()==0,'then the lesson starts, with no pointer left')
         if k in (0,4,7,8): pg.screenshot(path='/tmp/ad-l-%d.png'%(k+1))
         for m in pg.evaluate('AD.drill.T.L.sol.map(m=>AD.drill.T.real(m))'): do(pg,m)
         pg.wait_for_selector('#over',state='visible',timeout=10000)
@@ -51,9 +60,13 @@ with sync_playwright() as p:
     pg.click('#oback'); ok(pg.is_visible('#land'),'main menu after a lesson'); go(pg); ok( pg.evaluate('AD.RULES.plasmaAbove')==30,'main menu, developer options back')
     pg.click('.mark[data-lvl=expert]'); pg.click('#well .cover'); ok(pg.is_hidden('#lockpop'),'after all 12, nothing asks'); pg.reload(); go(pg); pg.click('.mark[data-lvl=novice]')
     pg.reload(); pg.click('#learn'); ok(pg.locator('#llist .key.done').count()==12 and pg.locator('#llist .key:disabled').count()==0,'progress is remembered')
-    pg.click('#llist .key >> nth=1'); pg.click('#bok'); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg)
+    pg.click('#llist .key >> nth=1'); brief(pg); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg)
     pg.wait_for_selector('#over',state='visible',timeout=10000); ok(pg.inner_text('#oh')=='Not yet' and pg.inner_text('#oagain')=='Try again','a miss offers another try')
-    pg.click('#oagain'); pg.click('#bok'); pg.click('#undo'); ok(pg.is_visible('#brief'),'Goal shows the brief again'); pg.click('#bok'); pg.click('#exit'); ok(pg.is_visible('#land'),'exit to the main menu'); go(pg)
+    ok(pg.is_hidden('#oshow'),'the first miss only gives a hint')
+    pg.click('#oagain'); brief(pg); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg); pg.wait_for_selector('#oshow',state='visible',timeout=10000)
+    had=pg.evaluate("localStorage.getItem('ad-lessons')"); pg.click('#oshow'); pg.wait_for_selector('#over',state='hidden'); pg.wait_for_selector('#over',state='visible',timeout=10000)
+    ok(pg.inner_text('#oh')=='Now you try' and pg.evaluate("AD.S.c.every(c=>c.o!==1)") and had==pg.evaluate("localStorage.getItem('ad-lessons')"),'the second offers Show me, which plays the answer and leaves progress alone')
+    pg.click('#oagain'); brief(pg); pg.click('#undo'); ok(pg.is_visible('#brief'),'Help shows the steps again'); brief(pg); pg.click('#exit'); ok(pg.is_visible('#land'),'exit to the main menu'); go(pg)
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     if pg.is_visible('#pok'): pg.click('#pok')
     ok(pg.inner_text('#undo')=='Undo' and pg.evaluate('!AD.drill'),'a normal game is normal again')

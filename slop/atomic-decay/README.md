@@ -18,8 +18,8 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
 ## Play
-- **Main menu**: the landing page, with Play (opens the console, where a game is set up), Learn to play, How to play, Credits and the repo link. A locked level on the knob offers Learn to play.
-- **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Lessons 1 to 4 open Intermediate, all 12 open Expert (`UNLOCK` in `index.html`; Developer options can open every level). Online, only the host needs the level open.
+- **Main menu**: the landing page, with Play (opens the console, where a game is set up), Learn to play, How to play, Credits and the repo link.
+- **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Novice and all 12 before Intermediate or Expert.
 - If every person is knocked out while bots play on, you can watch or start again.
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.
 - **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped or reloaded player has 30 s to reconnect; after that, or if they leave, their atoms are removed.

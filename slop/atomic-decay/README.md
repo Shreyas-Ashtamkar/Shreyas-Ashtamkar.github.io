@@ -9,7 +9,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 4. **Pressure** = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 30% on Intermediate and 50% on Expert (boards up to 36 cells); bigger boards start later (Intermediate 50/70/80%, Expert 75/90/95%).
 5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
 6. **Lasers** (Expert): one battery of 2 charges per player per game, never recharged. One button: **Energizer** (bursts any atom at once and leaves plasma), then **De-energizer** (strips any atom to one particle), then off. Colour never changes.
-7. **Control rods** (Expert, 2 a game; a + / − switch picks insert or remove): place on any wall that doesn't cut the board in two. A rod absorbs one particle. Reinforcing (3 particles) or taking back a normal rod, anyone's, uses your whole move (not before you have placed your first particle); taking one adds it to your stock, the only way to get more. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
+7. **Control rods** (Expert, 2 a game; one button: press for +, again for −, again for off): place on any wall that doesn't cut the board in two. A rod absorbs one particle. Reinforcing (3 particles) or taking back a normal rod, anyone's, uses your whole move (not before you have placed your first particle); taking one adds it to your stock, the only way to get more. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
 8. **Extinguisher** (Intermediate and Expert): you start with none and earn one when your own tap sets off 3 or more splits; hold at most 2. It clears one plasma tile, or sprays an atom so it holds one more particle for 2 of your moves; then, with its normal full number, it bursts at once.
 9. One power a turn. **Untested beta** (Developer options): triangle boards, Fuse, Coupled cores.
 
@@ -18,7 +18,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
 ## Play
-- **Main menu**: the landing page. Play (opens the console), Learn to play, How to play, History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
+- **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
 - **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, fast, sound, countdown style.
 - **Learn first**: nothing is locked, but lifting Start's cover before the lessons for that setup asks first (Skip, or never ask).
 - **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Novice, 1 to 7 before Intermediate and all 12 before Expert.
@@ -27,6 +27,10 @@ Board shape and size (very small to very large, or custom columns, rows and plas
 - **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped or reloaded player has 30 s to reconnect; after that, or if they leave, their atoms are removed.
 - **Keyboard:** arrows move on the board, Page Up/Down or `[` `]` step through every cell or wall, Enter plays, Escape cancels a power. The focused cell or wall is described for screen readers.
 - **Developer options** (main menu, beside the version): the balance numbers, saved on the phone.
+
+
+## Look
+`theme.css` and `img/` hold the reactor console theme: photos of modelled metal parts, stretched round their corners or shown frame by frame. The layout is in `index.html`. The manual takes its numbers and the developer options from the game itself.
 
 ## Run
 Single page, no build: `python3 -m http.server` in this folder, then open http://localhost:8000. GitHub Pages serves `slop/atomic-decay/` as is.

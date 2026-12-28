@@ -29,7 +29,7 @@ def solve(pg):
         elif t=='laser': pg.click('#lid'); pg.wait_for_timeout(420); pg.click('#beam'); m['d']<0 and pg.click('#beam'); at(pg,'c',m['i'])
         elif t=='ext': pg.click('#ext'); at(pg,'c',m['i'])
         else:
-            rod=pg.evaluate('AD.S.w[%d]>0'%m['e']); pg.click('#rodadd' if m['d']>0 else '#rodtake'); at(pg,'e',m['e'])
+            rod=pg.evaluate('AD.S.w[%d]>0'%m['e']); [pg.click('#graph') for _ in range(3) if pg.get_attribute('#graph','data-mode')!=('plus' if m['d']>0 else 'minus')]; at(pg,'e',m['e'])
             if rod:
                 pg.click('#rodplus' if m['d']>0 else '#rodminus')
             elif pg.get_attribute('#graph','aria-pressed')=='true': pg.click('#graph')

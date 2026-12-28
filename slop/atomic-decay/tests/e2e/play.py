@@ -116,5 +116,8 @@ with sync_playwright() as p:
     pg.click('#exit'); pg.goto(B); pg.click('#how'); pg.click('.front'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(900)
     ok(pg.locator('.front').count()==1,'the cover of the new opening stays'); pg.click('.front'); pg.wait_for_selector('.front',state='detached')
     pg.click('.paper [data-go] >> nth=6'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(2500); ok(pg.locator('.front').count()==1 and pg.locator('.leaf').count()==2,'a jump cut short leaves a clean book')
+    pg.click('.front'); pg.wait_for_selector('.front',state='detached'); done="document.querySelectorAll('.leaf').length===1&&!document.querySelector('.curl')&&document.querySelector('.paper h2').textContent==='%s'"
+    pg.click('.paper [data-go] >> nth=-1'); pg.wait_for_selector('.curl'); pg.wait_for_function(done%'A to Z',timeout=9000); ok(True,'a jump flips to the last page')
+    pg.evaluate("document.querySelector('.paper [data-go]').dataset.go=0"); pg.click('.paper [data-go="0"]'); pg.wait_for_function(done%'Contents',timeout=9000); ok(True,'and all the way back')
     pg.set_viewport_size({'width':320,'height':568}); pg.wait_for_timeout(300); ok(pg.evaluate("(e=>e.getBoundingClientRect().width/e.offsetWidth)(document.querySelector('.paper'))")>=1,'small screens keep full-size text')
     ok(errs==[],'no page errors %s'%errs); br.close()

@@ -34,13 +34,33 @@ const build=()=>{pages=[null];const BOOK=text(),where={},test=sheet({html:'',hea
   for(const[t,list]of BOOK){where[plain(t)]=pages.length;pour(t,list);}
   where['A to Z']=pages.length;pour('A to Z',AZ.map(([t,s])=>row(t,Math.max(where[s],pages.findIndex((q,i)=>i>=where[s]&&q&&q.head===s&&q.html.includes('<h3>'+t))))));
   pages[0]={head:'Contents',html:'<h2>Contents</h2>'+Object.keys(where).map(t=>row(t,where[t])).join('')};pages.forEach((q,i)=>q.n=i+1);test.remove();};
-const turn=(e,away)=>new Promise(d=>{if(calm){e.classList.toggle('away',away);return d();}void e.offsetWidth;e.classList.add('turning');void e.offsetWidth;e.classList.toggle('away',away);sound();setTimeout(d,630);});
-// Going far flips every page on the way, one after another
-const go=async n=>{if(busy||cover||n<0||n>=pages.length||n===at)return;if(calm){page.remove();page=sheet(pages[n]);at=n;return;}busy=true;const me=run,far=Math.abs(n-at),gap=far>1?Math.max(60,Math.min(150,1500/far)):0,wait=ms=>new Promise(d=>setTimeout(d,ms));book.classList.toggle('riffle',far>1);
-  const flip=(e,away)=>{e.classList.add('turning');void e.offsetWidth;e.classList.toggle('away',away);sound();};
-  if(n>at){let top=page;const L=[page];for(let k=at+1;k<=n;k++){const e=sheet(pages[k]);book.insertBefore(e,top);top=e;L.push(e);}page=L.pop();for(const e of L){flip(e,true);await wait(gap);if(me!==run)return;}await wait(far>1?380:640);if(me!==run)return;L.forEach(e=>e.remove());}
-  else{const L=[];for(let k=at-1;k>=n;k--){const e=sheet(pages[k]);e.classList.add('away');L.push(e);}const was=page;page=L[L.length-1];for(const e of L){flip(e,false);await wait(gap);if(me!==run)return;}await wait(far>1?380:640);if(me!==run)return;was.remove();L.pop();L.forEach(e=>e.remove());page.classList.remove('turning');}
-  at=n;busy=false;};
+const turn=(e,away)=>new Promise(d=>{if(calm){e.classList.toggle('away',away);return d();}void e.offsetWidth;e.classList.add('turning');void e.offsetWidth;e.classList.toggle('away',away);sound();setTimeout(d,870);});
+// A page turns like paper: for the length of the turn it is a copy cut into upright strips, each hinged on the one
+// before. The free edge leads and the spine follows, which bends the sheet. The browser runs it off the main thread.
+const SLOW=950,END=99,LAG=.42,STEPS=16;
+const curl=(q,back,strips,scroll)=>{const W=book.clientWidth,w=Math.ceil(W/strips),leaf=el(book,'leaf curl'+(back?' back-in':'')),cast=el(leaf,'cast'),S=[];leaf.inert=true;let into=leaf;
+  for(let i=0;i<strips;i++){const s=el(into,'strip');s.style.cssText=`left:${i?w:0}px;width:${Math.min(w,W-i*w)+(i<strips-1?1:0)}px`;
+    const face=el(s,'face'),copy=el(face,'paper');copy.style.cssText=`left:${-i*w}px;width:${W}px`;copy.innerHTML=`<article>${q.html}</article><footer><span>${q.head}</span><span>${q.n}</span></footer>`;if(scroll)copy.firstChild.scrollTop=scroll;
+    el(s,'back');S.push([s,el(s,'shade')]);into=s;}
+  if(back)leaf.style.visibility='hidden';
+  return{leaf,play:(ms,ease)=>{const angle=(k,t)=>{const lead=strips>1?k/(strips-1):1,p=Math.max(0,Math.min(1,t*(1+LAG)-LAG*(1-lead))),e=ease(p);return END*(back?1-e:e);},T=Array.from({length:STEPS+1},(_,k)=>k/STEPS),o={duration:ms,fill:'both'};
+    leaf.style.visibility='';S.forEach(([s,shade],k)=>{s.animate(T.map(t=>({transform:`rotateY(${-(angle(k,t)-(k?angle(k-1,t):0)).toFixed(2)}deg)`})),o);shade.animate(T.map(t=>({opacity:(.62*(1-Math.cos(Math.min(90,angle(k,t))*Math.PI/180))).toFixed(3)})),o);});
+    cast.animate([{opacity:0},{opacity:1,offset:back?.6:.4},{opacity:0}],o);
+    const gone=[{opacity:1},{opacity:1,offset:.8},{opacity:0}];leaf.animate(back?gone.map(g=>({opacity:g.opacity,...(g.offset?{offset:.2}:{})})).reverse():gone,o);}};};
+const smooth=p=>p<.5?4*p*p*p:1-(2-2*p)**3/2,settle=p=>1-(1-p)**2.4*(1+1.4*p),even=p=>p*p*(3-2*p);
+// How a jump is paced: one slow page, then each sooner and quicker than the one before, then one slow page to land on
+const pace=far=>{const P=[];let t=0,gap=480,ms=SLOW;for(let i=0;i<far;i++){const last=i===far-1;if(last&&i)t+=Math.max(0,130-gap);P.push({at:t,ms:i&&!last?ms:SLOW,ease:i&&last?settle:i?even:smooth,strips:i&&!last&&far>4?4:8});t+=gap;gap=Math.max(42,gap*.7);ms=Math.max(320,ms*.8);}return P;};
+const go=async n=>{if(busy||cover||n<0||n>=pages.length||n===at)return;if(calm){page.remove();page=sheet(pages[n]);at=n;return;}
+  busy=true;const me=run,back=n<at,far=Math.abs(n-at),P=pace(far),L=[],old=page,scroll=old.firstChild.scrollTop,frame=()=>new Promise(requestAnimationFrame),t0=performance.now();let slip=0,heard=-99;
+  const make=i=>{if(i<far&&!L[i]){L[i]=curl(pages[back?at-1-i:at+i],back,P[i].strips,back||i?0:scroll);L[i].leaf.style.zIndex=back?i+1:far-i;}};
+  make(0);if(!back){page=sheet(pages[n]);old.remove();}
+  for(let i=0;i<far;i++){make(i);if(!back)make(i+1);
+    while(performance.now()-t0-slip<P[i].at){for(let k=i;k<i+4;k++)if(k<far&&!L[k]){make(k);break;}await frame();if(me!==run)return;}
+    slip+=Math.max(0,performance.now()-t0-slip-P[i].at-20); // a slow phone falls behind: move the rest along rather than bunch them up
+    L[i].play(P[i].ms,P[i].ease);L[i].end=performance.now()+P[i].ms;if(L[i].end-P[i].ms-heard>70){sound();heard=performance.now();}
+    for(let k=0;k<i;k++)if(L[k].leaf.isConnected&&(back?k<i&&L[k+1].end<performance.now():L[k].end<performance.now()))L[k].leaf.remove();}
+  await new Promise(d=>setTimeout(d,P[far-1].ms+20));if(me!==run)return;
+  if(back){page=sheet(pages[n]);old.remove();}L.forEach(c=>c.leaf.remove());at=n;busy=false;};
 const lift=async()=>{if(busy||!cover)return;busy=true;const me=run,c=cover;await turn(c,true);if(me!==run)return;c.remove();cover=null;busy=false;};
 // Text is never drawn smaller than it is written: a small screen gets a smaller book with more pages (or a page that scrolls), a big one a scaled-up book
 let size='';const bk=root.querySelector('.bk'),vp=document.querySelector('meta[name=viewport]'),pinch=vp&&vp.content;

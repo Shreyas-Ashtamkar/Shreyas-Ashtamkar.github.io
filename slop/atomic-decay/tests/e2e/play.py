@@ -104,7 +104,7 @@ with sync_playwright() as p:
     # Each bot plays at its own level, also after Restart; a hard bot thinks in slices
     pg.close(); pg=br.new_page(viewport={'width':412,'height':915}); pg.on('pageerror',lambda e:errs.append(str(e))); pg.route('**/peerjs*',lambda r:r.abort())
     pg.add_init_script("""window.CR_ZOOM=0;window.CR_BOT_MS=50;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,count:2,skill:['hard','easy','medium']}))""")
-    pg.goto(B); go(pg); pg.evaluate("for(const i of[1,2])document.querySelector('#wBots [aria-label=More]').click()"); start(pg); pg.wait_for_function('window.AD&&AD.G&&!AD.busy')
+    pg.goto(B); go(pg); pg.evaluate("for(const i of[1,2])document.querySelector('#wBots [aria-label=More]').click()"); ok(pg.locator('#mid').get_by_text('Easy').count()==0 and pg.locator('#seatsL .skill').all_text_contents()==['Hard','Easy','Medium'],'bot levels sit in Configuration only'); ok(pg.evaluate("[...document.querySelectorAll('#seatsL .seat:has(.skill)')].every(s=>{const a=s.querySelector('.flap').getBoundingClientRect(),b=s.querySelector('.skill').getBoundingClientRect();return b.left>=a.right&&Math.abs(a.top+a.height/2-b.top-b.height/2)<4})"),'right of each name'); start(pg); pg.wait_for_function('window.AD&&AD.G&&!AD.busy')
     bots=3; want=['hard','easy','medium']
     spy="()=>{window.SK=[];const G=AD.G,f=G.think;G.think=(S,o)=>{SK.push([S.cur,o&&o.skill]);return f(S,o)}}"
     for again in (False,True):

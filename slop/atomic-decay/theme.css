@@ -55,11 +55,10 @@ em.beta,em.alpha,.pair small,#mOnline small,.tagb{display:inline-block;font:700 
 /* a panel that can be swapped sits loose in a dark well: the gap round it says it is not part of the table.
    Going away it drops, its light fades and it slides under; the next one slides in deep and dark, rises and locks */
 .swap{position:relative;height:112px;overflow:hidden;border-radius:6px;background:#050403;box-shadow:inset 0 0 0 1px #000,inset 0 3px 9px #000,0 1px 0 #6b61524d}
-.swap .lamps{position:absolute;inset:6px;border:4px solid transparent;border-image:url(img/plate.webp) 44 fill/14px;box-shadow:0 0 0 1px #6b615233,0 3px 5px #000;display:grid;grid-template-columns:1fr 1fr 88px;gap:3px;will-change:transform}
+.swap .lamps{position:absolute;inset:6px;border:4px solid transparent;border-image:url(img/plate.webp) 44 fill/14px;box-shadow:0 0 0 1px #6b615233,0 3px 5px #000;display:grid;grid-template-columns:1fr 1fr;gap:3px;will-change:transform}
 .swap .lamps::after,.shutter::after,.disc::after{content:"";position:absolute;inset:-4px;background:#000;opacity:0;pointer-events:none;z-index:5}.shutter::after,.disc::after{border-radius:50%;inset:0}
 .swap:not(.net) #remote,.swap.net #local{visibility:hidden}
 .lamps .key{flex-direction:column;gap:7px;min-height:0;height:100%;font-size:12px;border-image-source:url(img/tile.webp);color:var(--dim)}.lamps .key svg{width:32px;height:26px}.lamps .wide{grid-column:1/-1;font-size:14px;position:relative}.lamps .key.lit{color:#1d1204}
-#skills{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:1px}#skills .key{border-width:5px;font-size:11px;padding:0}#local:has(#skills[hidden]),#local:has(#skills:empty){grid-template-columns:1fr 1fr}
 @keyframes sink{0%{transform:none}35%{transform:scale(.94)}100%{transform:translateY(112%) scale(.94)}}
 @keyframes rise{0%{transform:translateY(-112%) scale(.94)}60%{transform:scale(.94)}88%{transform:scale(1.012)}100%{transform:none}}
 @keyframes dusk{0%{opacity:0}35%,100%{opacity:.72}}@keyframes dawn{0%,60%{opacity:.72}100%{opacity:0}}@keyframes gone{0%,99%{visibility:visible}100%{visibility:hidden}}
@@ -99,7 +98,7 @@ em.beta,em.alpha,.pair small,#mOnline small,.tagb{display:inline-block;font:700 
 .flap{background:none;border:6px solid transparent;border-image:url(img/lcd.webp) 18 fill/8px;color:#ffb347;font-family:var(--mono);letter-spacing:.06em;width:auto;max-width:100%;height:36px;line-height:24px;padding:0 4px}
 .seat>i{box-shadow:inset 0 -3px 5px #0007,inset 0 2px 3px #fff5,0 0 0 2px #15130f,0 0 0 3px #6b6254}
 #code{font:700 17px/1 var(--mono);white-space:nowrap;letter-spacing:0}
-.seat{font-family:var(--face)}.crew .seat .skill{font-size:12px}.foot .more{font-size:9.500px;letter-spacing:0;padding:0}
+.seat{font-family:var(--face)}.crew .seat{border-width:8px;border-image-width:14px;min-height:0;height:49px;padding:0 4px}.crew .seats{gap:4px}#seatsL .seat{grid-template-columns:20px minmax(0,1fr) 80px;gap:6px}#seatsL .skill{min-height:34px;font-size:11.500px;padding:0}.foot .more{font-size:9.500px;letter-spacing:0;padding:0}
 #lock{font-size:12px;margin:3px 0}#online .foot{height:auto;min-height:150px}#online .foot .plate{gap:4px}
 /* game: keys on top, the board with its thermometer, then the powers and the turn display */
 #game{gap:8px;padding:20px 20px 22px}
@@ -124,10 +123,13 @@ em.beta,em.alpha,.pair small,#mOnline small,.tagb{display:inline-block;font:700 
 .hud:has(.desk.four){grid-template:auto auto/auto}.desk.four{justify-content:center}.desk.four #bayB{width:auto;flex-direction:row;gap:2px;padding-top:5px}#bayB h3{display:none}#bayB .power>i{width:50px;height:50px}
 #rodpick,#fusepick{padding:0}#rodpick .key.cap{background:none;border:7px solid transparent;border-image:url(img/amber.webp) 16 fill/8px;border-radius:0;color:#1d1204}
 /* thermometer: the middle of the photo stretches; the liquid is the same photo, lit, cut off at the level. 0% is 26px up, 100% is 14px from the top */
-#gauge{--y:calc(26px + (100% - 40px)*var(--v,0));position:relative;width:35px;border:0;filter:drop-shadow(0 3px 5px #000a);overflow:clip}#gauge[hidden]{display:none}
-#gauge::before,#needle{content:"";position:absolute;inset:0;border:0 solid transparent;border-image:url(img/thermo.webp) 60 0 80 fill/30px 0 40px}#needle{border-image-source:url(img/liquid.webp);clip-path:inset(calc(100% - var(--y)) 0 0 0)}#gauge.hot #needle{filter:hue-rotate(248deg) saturate(1.3) brightness(1.15)}
+#gauge{--y:calc(26px + (100% - 40px)*var(--v,0));position:relative;width:35px;border:0;filter:drop-shadow(0 3px 5px #000a);isolation:isolate}#gauge[hidden]{display:none}
+#gauge::before,#needle{content:"";position:absolute;inset:0;border:0 solid transparent;border-image:url(img/thermo.webp) 60 0 80 fill/30px 0 40px}#needle{border-image-source:url(img/liquid.webp);clip-path:inset(calc(100% - var(--y)) 0 0 0)}
+/* it shimmers like the plasma, and glows more the higher it stands. Only the shimmer moves by itself, and that costs no repaint */
+#sheen{position:absolute;left:5px;width:9px;bottom:24px;height:calc(var(--y) - 25px);overflow:hidden;border-radius:4px 4px 0 0}#sheen b{position:absolute;inset:-90px 0 0;background:repeating-linear-gradient(172deg,#7ff0ff00 0,#8fe9ff47 14px,#ffffff45 24px,#ff9df24d 36px,#b57bff00 52px,#7ff0ff00 90px);will-change:transform;animation:sheen 3.6s linear infinite}@keyframes sheen{from{transform:translateY(90px)}to{transform:none}}
+#glow{position:absolute;inset:0 auto 0 -15px;width:48px;pointer-events:none;opacity:calc(.12 + .88*var(--v,0));background:linear-gradient(0deg,#3468ff 6%,#6854ff 30%,#a848ff 50%,#ff3aa0 72%,#ff2020 90%);-webkit-mask:linear-gradient(90deg,transparent,#0003 22%,#000a 36%,#0006 50%,#000a 64%,#0003 78%,transparent),linear-gradient(0deg,#000 calc(var(--y) - 14px),transparent calc(var(--y) + 14px));-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#0003 22%,#000a 36%,#0006 50%,#000a 64%,#0003 78%,transparent),linear-gradient(0deg,#000 calc(var(--y) - 14px),transparent calc(var(--y) + 14px));mask-composite:intersect}
 .mk{position:absolute;left:0;width:35px;height:33px;bottom:calc(26px + (100% - 40px)*var(--a,1)*var(--k,1) - 16px)}.mk.caution{--k:.5}#gauge.never .mk{display:none}
-#gauge #pct,#gauge.hot #pct{position:absolute;right:1px;bottom:7px;margin:0;font:700 9.500px/1 var(--mono);color:#ffb347}#gauge.hot #pct{color:#e0b8ff}
+#gauge #pct,#gauge.hot #pct{position:absolute;right:1px;bottom:7px;margin:0;font:700 9.500px/1 var(--mono);color:#c3c8ff}#gauge.hot #pct{color:#ffc2ee}
 #gauge #pct,#gauge.hot #pct{font-size:9px;right:0}
 #gauge.point{outline:0}#gauge.point::after{content:"";position:absolute;inset:0;z-index:2;border:3px solid #fffaeb;border-radius:8px;animation:ring .9s ease-in-out infinite alternate}@keyframes ring{to{opacity:.35}}
 /* lessons: their card has its own space above the board */
@@ -177,7 +179,7 @@ body:has(:is(#learnpop,#tune,#credpop,#histpop):not([hidden])) #hull{z-index:21}
 @media(max-height:700px){#game{gap:5px}.power>i{width:56px;height:56px}#beam>i{width:64px;height:64px}#game:has(.hud.drill) .stage{margin-top:114px}#brief,#over.dock{padding:6px 10px}.bar .key{min-height:40px}.panel{padding-bottom:14px}#console{padding-top:10px}#mid .in{gap:3px}}
 @media(max-height:700px) and (orientation:portrait){#game{padding:16px 16px 18px}}
 @media(max-height:620px){#console{overflow-y:auto;overflow-x:hidden}#window{flex:none;height:120px}}
-@media(max-width:374px){#code{font-size:15px}.pair .key{font-size:9px;gap:4px;letter-spacing:-.02em}#msg{font-size:11px;line-height:1.1}.power>i{width:52px;height:52px}#beam>i{width:62px;height:62px}.bay{width:53px}#bayL,.launch{width:64px}.power{font-size:9.500px;letter-spacing:-.04em}.startrow{grid-template-columns:82px minmax(0,1fr) 76px;gap:2px}.swap .lamps{grid-template-columns:1fr 1fr 76px}}
+@media(max-width:374px){#code{font-size:15px}.pair .key{font-size:9px;gap:4px;letter-spacing:-.02em}#msg{font-size:11px;line-height:1.1}.power>i{width:52px;height:52px}#beam>i{width:62px;height:62px}.bay{width:53px}#bayL,.launch{width:64px}.power{font-size:9.500px;letter-spacing:-.04em}.startrow{grid-template-columns:82px minmax(0,1fr) 76px;gap:2px}}
 @media (orientation:landscape) and (min-width:600px){#game:not([hidden]){grid-template-columns:350px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#game .topbar{grid-area:1/1}#game .hud{grid-area:3/1}#game .stage{grid-area:1/2/4/3;height:100%;min-height:0;margin-top:0!important}}
 @media(min-width:700px) and (min-height:900px){#console,#land{zoom:1.35}#learnpop .card,#tune .card,#credpop .card,#histpop .card{max-width:680px}.units{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.leaf{transition:none!important}.hole,.disc{visibility:hidden!important}.well.shut .hole{visibility:visible!important}}

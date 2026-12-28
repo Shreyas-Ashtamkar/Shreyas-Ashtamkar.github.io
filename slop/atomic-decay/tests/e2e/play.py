@@ -97,4 +97,21 @@ with sync_playwright() as p:
     pent=lambda:(dev(pg), flick(pg,'betapent'), (pg.click('#tok'), go(pg)))
     pent(); ok(pg.is_hidden('[data-b=pent]'),'a beta switched off is not shown'); pent(); ok(pg.is_visible('[data-b=pent]'),'and comes back')
     pg.reload(); go(pg); ok(pg.evaluate("document.getElementById('mHuman').getAttribute('aria-pressed')")=='true','settings remembered')
+    ok(errs==[],'no page errors %s'%errs)
+    # Each bot plays at its own level, also after Restart; a hard bot thinks in slices
+    pg.close(); pg=br.new_page(viewport={'width':412,'height':915}); pg.on('pageerror',lambda e:errs.append(str(e))); pg.route('**/peerjs*',lambda r:r.abort())
+    pg.add_init_script("""window.CR_ZOOM=0;window.CR_BOT_MS=50;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,count:2,skill:['hard','easy','medium']}))""")
+    pg.goto(B); go(pg); pg.evaluate("for(const i of[1,2])document.querySelector('#wBots [aria-label=More]').click()"); start(pg); pg.wait_for_function('window.AD&&AD.G&&!AD.busy')
+    bots=3; want=['hard','easy','medium']
+    spy="()=>{window.SK=[];const G=AD.G,f=G.think;G.think=(S,o)=>{SK.push([S.cur,o&&o.skill]);return f(S,o)}}"
+    for again in (False,True):
+        if again: pg.click('#again'); pg.wait_for_function('!AD.busy&&AD.S.turn===0')
+        pg.evaluate(spy); tap(pg,0); pg.wait_for_function('SK.length>=%d&&!AD.busy&&AD.S.cur===0'%bots,timeout=20000)
+        ok(pg.evaluate('SK')==[[i+1,k] for i,k in enumerate(want)],'bots play at their own level%s %s'%(' after Restart' if again else '',pg.evaluate('SK')))
+    ok(errs==[],'no page errors %s'%errs)
+    # The manual: closing and opening again while a page is still moving
+    pg.click('#exit'); pg.goto(B); pg.click('#how'); pg.click('.front'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(900)
+    ok(pg.locator('.front').count()==1,'the cover of the new opening stays'); pg.click('.front'); pg.wait_for_selector('.front',state='detached')
+    pg.click('.paper [data-go] >> nth=6'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(2500); ok(pg.locator('.front').count()==1 and pg.locator('.leaf').count()==2,'a jump cut short leaves a clean book')
+    pg.set_viewport_size({'width':320,'height':568}); pg.wait_for_timeout(300); ok(pg.evaluate("(e=>e.getBoundingClientRect().width/e.offsetWidth)(document.querySelector('.paper'))")>=1,'small screens keep full-size text')
     ok(errs==[],'no page errors %s'%errs); br.close()

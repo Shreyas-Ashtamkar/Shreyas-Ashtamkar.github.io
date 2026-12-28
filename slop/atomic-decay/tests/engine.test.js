@@ -127,6 +127,9 @@ for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,
 {RULES.rushAbove=1;RULES.rushBy=2;const H=Engine(makeBoard('sq',null,{rush:true})),F=H.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,13,1,2);put(F,29,1,1);A.equal(H.play(F,{t:'place',i:12}).S.c[12].t,3);A.equal(go(F,'place',12).c[12].t,5,'fast decay off');RULES.rushAbove=70;RULES.rushBy=1;}
 // the board can carry its own number of turns; expert starts plasma sooner, less so when big
 A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
+for(const[size,n]of[[[5,6],2],[[6,8],2],[[8,10],3],[[9,12],4]])A.equal(Engine(makeBoard('sq',size)).hold,n,'hold '+size);
+// the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more charge and rod per two extra sides
+for(const[t,n,k]of[['tri',5,2],['sq',4,2],['pent',3,2],['hex',2,3]]){const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[k,k],t);}
 RULES.plasmaAbove=50;A.deepEqual([[5,6],[6,8],[8,10]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[50,75,90]);
 // switched off: no plasma from anything, nothing to earn
 {const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false,ext:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0,0,0],[0,0,0,0]]);}A(S.win>=0);}

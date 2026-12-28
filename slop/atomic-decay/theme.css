@@ -99,7 +99,7 @@ em.beta,em.alpha,.pair small,#mOnline small,.tagb{display:inline-block;font:700 
 .flap{background:none;border:6px solid transparent;border-image:url(img/lcd.webp) 18 fill/8px;color:#ffb347;font-family:var(--mono);letter-spacing:.06em;width:auto;max-width:100%;height:36px;line-height:24px;padding:0 4px}
 .seat>i{box-shadow:inset 0 -3px 5px #0007,inset 0 2px 3px #fff5,0 0 0 2px #15130f,0 0 0 3px #6b6254}
 #code{font:700 17px/1 var(--mono);white-space:nowrap;letter-spacing:0}
-.seat{font-family:var(--face)}.crew .seat .skill{font-size:12px}
+.seat{font-family:var(--face)}.crew .seat .skill{font-size:12px}.foot .more{font-size:9.500px;letter-spacing:0;padding:0}
 #lock{font-size:12px;margin:3px 0}#online .foot{height:auto;min-height:150px}#online .foot .plate{gap:4px}
 /* game: keys on top, the board with its thermometer, then the powers and the turn display */
 #game{gap:8px;padding:20px 20px 22px}

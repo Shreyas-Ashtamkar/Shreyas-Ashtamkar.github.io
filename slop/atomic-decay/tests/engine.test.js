@@ -128,7 +128,7 @@ for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,
 // the board can carry its own number of turns; expert starts plasma sooner, less so when big
 A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
 for(const[size,n]of[[[5,6],2],[[6,8],2],[[8,10],3],[[9,12],4]])A.equal(Engine(makeBoard('sq',size)).hold,n,'hold '+size);
-// hexagons on Intermediate melt later
+// hexagons on Critical melt later
 for(const[size,n]of[[[5,7],50],[[6,9],70],[[8,10],90],[[9,11],95]])A.equal(Engine(makeBoard('hex',size,{plasma:true})).above(),n,'hex line '+size);
 A.equal(Engine(makeBoard('hex',[5,7],{plasma:true,hard:true})).above(),50);
 // the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more charge and rod per two extra sides

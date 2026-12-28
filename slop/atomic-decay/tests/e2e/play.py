@@ -29,15 +29,15 @@ with sync_playwright() as p:
     dev(pg); ok(pg.locator('#dials .dial').count()==24 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
     pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); (pg.click('#tok'), go(pg))
-    # Novice is where it starts: nothing but the countdown, five turns of it
-    ok(pg.get_attribute('#window','data-tier')=='novice' and pg.text_content('#tiername')=='Novice','starts on Novice'); start(pg); pg.wait_for_timeout(300)
+    # Stable is where it starts: nothing but the countdown, five turns of it
+    ok(pg.get_attribute('#window','data-tier')=='novice' and pg.text_content('#tiername')=='Stable','starts on Stable'); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod,AD.G.turns()]')==[False,False,False,5] and pg.is_hidden('#gauge') and pg.is_hidden('#graph'),'novice: no plasma, powers or gauge, 5 turns'); pg.click('#exit'); go(pg)
     box=pg.locator('#knob').bounding_box(); cx,cy=box['x']+box['width']/2,box['y']+box['height']/2
-    pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+50,cy+20,steps=5); pg.mouse.up(); ok(pg.text_content('#tiername')=='Expert','knob drags to Expert')
-    pg.click('.mark[data-lvl=novice]'); ok(pg.text_content('#tiername')=='Novice','tapping a mark sets the level')
-    pg.click('#knob'); ok(pg.text_content('#tiername')=='Intermediate','knob turns to Intermediate'); pg.screenshot(path='/tmp/ad-mid.png')
+    pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+50,cy+20,steps=5); pg.mouse.up(); ok(pg.text_content('#tiername')=='Meltdown','knob drags to Meltdown')
+    pg.click('.mark[data-lvl=novice]'); ok(pg.text_content('#tiername')=='Stable','tapping a mark sets the level')
+    pg.click('#knob'); ok(pg.text_content('#tiername')=='Critical','knob turns to Critical'); pg.screenshot(path='/tmp/ad-mid.png')
     pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.rush,AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,True,50,4],'expert: fast decay and plasma sooner'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
-    pg.click('#knob'); ok(pg.text_content('#tiername')=='Novice','and round again'); pg.click('#knob')
+    pg.click('#knob'); ok(pg.text_content('#tiername')=='Stable','and round again'); pg.click('#knob')
     for board in ['sq','hex','pent']:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)
         if not (pg.is_visible('#game') and pg.evaluate('AD.B.type')==board): pg.screenshot(path='/tmp/ad-fail.png'); ok(False,'start did not open '+board)
@@ -83,6 +83,9 @@ with sync_playwright() as p:
     pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('Medium' in pg.text_content('#right .pick .size'),'size picked on the setup screen')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
     start(pg); ok(pg.evaluate('AD.B.size')==[6,8] and pg.evaluate('AD.S.c.length')==48,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=54,'board fits without oversized cells'); pg.click('#exit'); go(pg)
+    # settings saved before the levels were renamed still load
+    kept=pg.evaluate("localStorage['ad-console']"); pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'mid',level:'critical',size:'custom',seen:true}))"); pg.reload(); go(pg)
+    ok(pg.text_content('#tiername')=='Critical' and 'Extreme' in pg.text_content('#left [data-more]'),'old saved settings load under the new names'); pg.evaluate("k=>localStorage.setItem('ad-console',k)",kept); pg.reload(); go(pg)
     # custom: columns, rows, plasma level and the on/off switches, on the setup card
     pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); pg.click('#right .pick [data-more]')
     for k in range(3): pg.click('#gridpop [data-sz][data-d="1"]')

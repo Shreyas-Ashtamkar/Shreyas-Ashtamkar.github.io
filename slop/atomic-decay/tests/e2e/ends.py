@@ -21,7 +21,7 @@ def tap(pg,i):
 def act(pg,kind):
     if kind in('laser','floor'): pg.click('#lid'); pg.wait_for_timeout(400); pg.click('#beam')
     tap(pg,MOVE[kind])
-def over(pg): pg.wait_for_selector('#over',state='visible',timeout=9000); return pg.inner_text('#oh')
+def over(pg): pg.wait_for_selector('#over',state='visible',timeout=9000); return pg.text_content('#oh')
 with sync_playwright() as p:
     br=p.chromium.launch(); errs=[]
     def page(ctx,name,extra):
@@ -56,12 +56,12 @@ with sync_playwright() as p:
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];[[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));S.ch[0]=[1,0,0,0];AD.S=S})()")
     pg.click('#lid'); pg.wait_for_timeout(400); pg.click('#beam'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.ch[0][0]===0')
-    ok(pg.inner_text('#beam .badge')=='0' and pg.locator('#lid').is_disabled(),'no shots left: cover locked')
-    pg.screenshot(path='/tmp/ad-wait.png'); pg.click('#undo'); ok(pg.evaluate('AD.S.ch[0][0]===1') and pg.inner_text('#lid')=='Lift','undo gives the shot back'); ctx.close()
+    ok(pg.text_content('#beam .badge')=='0' and pg.locator('#lid').is_disabled(),'no shots left: cover locked')
+    pg.screenshot(path='/tmp/ad-wait.png'); pg.click('#undo'); ok(pg.evaluate('AD.S.ch[0][0]===1') and pg.text_content('#lid')=='Lift','undo gives the shot back'); ctx.close()
     # three players: a knock-out gets a notice and play goes on (online endings are in online.py)
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human',people:3}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     pg.evaluate("(()=>{const S=AD.G.fresh(3);S.moved=[3,3,3];[[0,0,1],[1,1,1],[29,2,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));AD.S=S})()"); tap(pg,0)
-    pg.wait_for_selector('#toast',state='visible'); ok('out' in pg.inner_text('#toast'),'knock-out notice: '+pg.inner_text('#toast'))
+    pg.wait_for_selector('#toast',state='visible'); ok('out' in pg.text_content('#toast'),'knock-out notice: '+pg.text_content('#toast'))
     pg.screenshot(path='/tmp/ad-out.png'); ok(pg.is_hidden('#over') and pg.evaluate('AD.S.win<0'),'play goes on'); br.close()
     ok(not errs,'no page errors '+str(errs[:3]))

@@ -30,7 +30,7 @@ Board shape and size (very small to very large, or custom columns, rows and plas
 
 
 ## Look
-`theme.css` and `img/` hold the reactor console theme: photos of modelled metal parts, stretched round their corners or shown frame by frame. The layout is in `index.html`. The manual takes its numbers and the developer options from the game itself.
+`theme.css` and `img/` hold the reactor console theme: photos of modelled metal parts, stretched round their corners. The layout of the console and the game screen is there too; pop-ups are laid out in `index.html`. `switches.js` draws the moving switches: each is a small canvas that only ever shows one whole photo, so nothing flickers. The manual takes its numbers and the developer options from the game itself.
 
 ## Run
 Single page, no build: `python3 -m http.server` in this folder, then open http://localhost:8000. GitHub Pages serves `slop/atomic-decay/` as is.

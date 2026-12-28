@@ -42,7 +42,7 @@ def G1(br):
     deny="{const w=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='ad-lessons')throw new DOMException('quota','QuotaExceededError');return w.call(this,k,v)}}"
     pg=page(br,{},deny); pg.click('#menu'); pg.click('#learn'); pg.click('#llist .key >> nth=0'); said=[]
     for k in range(4):
-        brief(pg); solve(pg); said.append(pg.inner_text('#op'))
+        brief(pg); solve(pg); said.append(pg.text_content('#op'))
         if k<3: pg.click('#oagain')
     pg.click('#oback'); go(pg); ok(learned(pg)==4,'G1 four solved lessons count although saving fails')
     ok(sum('can’t save' in s for s in said)==1,'G1 says once that progress is for this session')
@@ -94,7 +94,7 @@ def R4(br):
     pg.evaluate("(()=>{window.__n=0;const f=AD.G.legal;AD.G.legal=(...a)=>{window.__n++;return f(...a)}})()"); pg.wait_for_timeout(600); ok(pg.evaluate('__n')==0,'R4 an idle pulse asks the engine nothing')
 def R6(br):
     pg=page(br,{'tier':'expert','unlock':True,'mode':'human'}); start(pg); at(pg,'c',0); idle(pg); pg.click('#graph'); at(pg,'e',0); idle(pg); at(pg,'c',29); idle(pg)
-    pg.click('#graph'); at(pg,'e',0); pg.click('#rodplus'); idle(pg); ok('make your move' not in pg.inner_text('#msg'),'R6 a whole-turn rod action does not ask the last player to move')
+    pg.click('#graph'); at(pg,'e',0); pg.click('#rodplus'); idle(pg); ok('make your move' not in pg.text_content('#msg'),'R6 a whole-turn rod action does not ask the last player to move')
 def R8(br):
     pg=page(br,{},w=320,h=568); pg.evaluate("document.getElementById('console').scrollTop=1e4"); b=pg.locator('#well').bounding_box(); ok(b['y']+b['height']<=568,'R8 the last row is reachable at 320x568')
 
@@ -119,9 +119,9 @@ same=lambda H,G:H.evaluate('JSON.stringify(AD.S)')==G.evaluate('JSON.stringify(A
 def B2(br):
     for a,b in[('You','Bob'),('Bob','You')]:
         H,G,online=room(br,a,b); join(G,online,H); begin(H,G)
-        heads=[H.inner_text('#turn'),G.inner_text('#turn')]; ok(heads[0]=='Your turn' and heads[1]!='Your turn','B2 %s/%s: only the mover reads “Your turn” %s'%(a,b,heads))
+        heads=[H.text_content('#turn'),G.text_content('#turn')]; ok(heads[0]=='Your turn' and heads[1]!='Your turn','B2 %s/%s: only the mover reads “Your turn” %s'%(a,b,heads))
         for i in(0,1,0): turn(H,G,i)
-        H.wait_for_selector('#over:not([hidden])'); G.wait_for_selector('#over:not([hidden])'); r=[H.inner_text('#oh'),G.inner_text('#oh')]
+        H.wait_for_selector('#over:not([hidden])'); G.wait_for_selector('#over:not([hidden])'); r=[H.text_content('#oh'),G.text_content('#oh')]
         ok(r[0]=='You win' and r[1]!='You win','B2 %s/%s: only the winner reads “You win” %s'%(a,b,r)); H.context.close()
 def N1(br):
     H,G,online=room(br,'Ann','Bob'); join(G,online,H); begin(H,G); turn(H,G,0); turn(H,G,29)
@@ -139,7 +139,7 @@ def N2(br):
     H.context.close()
 def N3(br):
     H,G,online=room(br,'Ann','Bob','window.CR_JOIN_MS=2500;'); H.evaluate('window.__lat=1e7'); join(G,online,H); G.wait_for_timeout(5000)
-    said=G.inner_text('#pl') if G.is_visible('#pop') else ''; ok('Couldn’t reach' in said and G.evaluate('!AD.net.role'),'N3 a join that never answers ends with a message')
+    said=G.text_content('#pl') if G.is_visible('#pop') else ''; ok('Couldn’t reach' in said and G.evaluate('!AD.net.role'),'N3 a join that never answers ends with a message')
     if said: G.click('#pok'); ok(G.is_visible('#join') and len(G.input_value('#jcode'))==7,'N3 and offers the same code again')
     H.context.close()
 def N4(br):

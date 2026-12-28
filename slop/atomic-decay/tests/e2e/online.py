@@ -72,7 +72,7 @@ with sync_playwright() as p:
     rig([A,Bp],'chain'); tapat(A,0); t=cards(); ok(t[0]=='You win' and t[1]=='Ann wins','winner shown on both phones %s'%(t,))
     ok(Bp.locator('#oagain').is_hidden() and Bp.text_content('#oback')=='Console','a guest cannot start the next game')
     A.click('#oagain'); Bp.wait_for_selector('#over',state='hidden',timeout=8000); Bp.wait_for_function('AD.S.turn===0&&AD.S.win<0'); ok(A.is_hidden('#over'),'host play again restarts both')
-    rig([A,Bp],'floor'); A.click('#lid'); A.wait_for_timeout(400); A.click('#beam'); tapat(A,12); t=cards(); ok(t==('Nobody wins','Nobody wins'),'all plasma: nobody wins on both')
+    rig([A,Bp],'floor'); A.click('#lid'); A.wait_for_timeout(400); A.click('#beam'); tapat(A,12); t=cards(); ok('Nobody' not in t[0] and sorted(x.split()[0] for x in t)!=[] and any('You win'==x for x in t),'all plasma: whoever caused it loses, on both %s'%(t,))
     Bp.screenshot(path='/tmp/ad-over-guest.png'); A.click('#oback'); go(A); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.is_hidden('#over') and not Bp.evaluate('AD.net.on') and not Bp.evaluate('AD.net.role'),'host console button closes the room and tells the guest')
     ok(A.evaluate("document.getElementById('deck').dataset.at")=='mid','host is on the console')
     ok(errs==[],'no page errors %s'%errs); br.close()

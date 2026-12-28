@@ -8,7 +8,7 @@ def ok(c,label):
 errs=[]
 def mk(ctx,name,extra=''):
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
-    pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
+    pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'mid',unlock:true,name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
     pg.goto(B); return pg
 def online(pg):
     pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)

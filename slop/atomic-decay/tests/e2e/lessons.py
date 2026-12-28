@@ -27,6 +27,10 @@ with sync_playwright() as p:
     pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50")
     pg.goto(B); pg.screenshot(path='/tmp/ad-l-menu.png')
     pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:30}))"); pg.reload()
+    locked=lambda:pg.eval_on_selector_all('.mark.locked','l=>l.map(b=>b.dataset.lvl).sort()')
+    ok(locked()==['expert','mid'],'only Novice is open at first')
+    pg.click('.mark[data-lvl=mid]'); ok(pg.inner_text('#tiername')=='Novice' and 'lessons 1 to 4' in pg.inner_text('#toast'),'a locked level says what opens it')
+    pg.click('#knob'); ok(pg.inner_text('#tiername')=='Novice','the knob stays on Novice')
     pg.click('#learn'); ok(pg.locator('#llist .key').count()==12 and pg.locator('#llist .key:disabled').count()==11,'twelve lessons, only the first open'); pg.screenshot(path='/tmp/ad-l-list.png')
     pg.click('#llist .key >> nth=0')
     for k in range(12):
@@ -38,8 +42,11 @@ with sync_playwright() as p:
         for m in pg.evaluate('AD.drill.T.L.sol.map(m=>AD.drill.T.real(m))'): do(pg,m)
         pg.wait_for_selector('#over',state='visible',timeout=10000)
         ok(pg.inner_text('#oh')=='Solved','lesson %d solved on screen (%s)'%(k+1,pg.inner_text('#oh')))
+        if k==3: ok('Intermediate is open' in pg.inner_text('#op'),'lesson 4 opens Intermediate')
+        if k==11: ok('Expert is open' in pg.inner_text('#op'),'lesson 12 opens Expert')
         if k<11: pg.click('#oagain')
     pg.click('#oback'); ok(pg.is_visible('#console') and pg.evaluate('AD.RULES.plasmaAbove')==30,'main menu, developer options back')
+    ok(locked()==[],'every level is open now')
     pg.reload(); pg.click('#learn'); ok(pg.locator('#llist .key.done').count()==12 and pg.locator('#llist .key:disabled').count()==0,'progress is remembered')
     pg.click('#llist .key >> nth=1'); pg.click('#bok'); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg)
     pg.wait_for_selector('#over',state='visible',timeout=10000); ok(pg.inner_text('#oh')=='Not yet' and pg.inner_text('#oagain')=='Try again','a miss offers another try')
@@ -47,4 +54,16 @@ with sync_playwright() as p:
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     if pg.is_visible('#pok'): pg.click('#pok')
     ok(pg.inner_text('#undo')=='Undo' and pg.evaluate('!AD.drill'),'a normal game is normal again')
+    pg.click('#exit')
+    # out of a game with two bots: watch, or start again
+    for choice in ['#owatch','#oagain']:
+        pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'novice',mode:'bot',bots:2,seen:true,sound:false}))"); pg.reload()
+        pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(300)
+        pg.evaluate("(()=>{const S=AD.G.fresh(3),put=(i,o)=>Object.assign(S.c[i],{o,n:1});S.moved=[1,1,1];put(0,1);put(1,0);put(29,2);AD.G.wake(S);S.c[0].t=1;AD.S=S;})()")
+        at(pg,'c',1); pg.wait_for_selector('#owatch',state='visible',timeout=10000); q=pg.evaluate('JSON.stringify(AD.S)'); pg.wait_for_timeout(600)
+        ok(pg.inner_text('#oh')=='You’re out' and q==pg.evaluate('JSON.stringify(AD.S)'),'knocked out: the bots wait')
+        if choice=='#owatch':
+            pg.click(choice); pg.wait_for_function('s=>JSON.stringify(AD.S)!==s',arg=q,timeout=10000); ok(pg.is_hidden('#over') or pg.is_hidden('#owatch'),'watch lets the bots play on')
+        else:
+            pg.click(choice); ok(pg.is_hidden('#over') and pg.evaluate('AD.S.c.every(c=>!c.n)||AD.S.cur===0'),'new game starts')
     ok(not errs,'no page errors '+str(errs))

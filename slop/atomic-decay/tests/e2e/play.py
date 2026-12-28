@@ -14,7 +14,7 @@ with sync_playwright() as p:
     br=p.chromium.launch(); pg=br.new_page(viewport={'width':412,'height':775}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.route('**/peerjs*',lambda r:r.abort())
-    pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50")
+    pg.add_init_script("""window.CR_ZOOM=0;window.CR_BOT_MS=50;localStorage.setItem('ad-lessons',JSON.stringify(['Count the sides','Capture','Chain','Self burst','Hold your fire','Open the wall','Energizer','Reinforce','Pressure','Extinguisher','Delay','Last charge']));""") # every level open
     pg.goto(B); pg.screenshot(path='/tmp/ad-console.png')
     pg.click('#dev'); ok(pg.locator('#dials .dial').count()==26 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')

@@ -78,7 +78,7 @@ with sync_playwright() as p:
     pg.click('#again'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); tap(pg,29); pg.wait_for_function('!AD.busy&&AD.S.cur===0')
     pg.click('#undo'); ok(pg.evaluate('AD.S.cur')==1 and pg.evaluate('AD.S.c[29].n')==0,'pass and play: undo steps back one move')
     pg.click('#again'); ok(pg.evaluate('AD.S.turn')==0,'restart'); pg.click('#exit'); go(pg)
-    pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); 
+    pg.click('#conf'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); 
     ok('Small' in pg.text_content('#right .pick .size'),'a phone starts small')
     pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('Medium' in pg.text_content('#right .pick .size'),'size picked on the setup screen')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     kept=pg.evaluate("localStorage['ad-console']"); pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'mid',level:'critical',size:'custom',seen:true}))"); pg.reload(); go(pg)
     ok(pg.text_content('#tiername')=='Critical' and 'Extreme' in pg.text_content('#left [data-more]'),'old saved settings load under the new names'); pg.evaluate("k=>localStorage.setItem('ad-console',k)",kept); pg.reload(); go(pg)
     # custom: columns, rows, plasma level and the on/off switches, on the setup card
-    pg.click('#conf'); pg.wait_for_timeout(700); pg.click('#next'); pg.wait_for_timeout(1000); pg.click('#right .pick [data-more]')
+    pg.click('#conf'); pg.wait_for_timeout(1000); pg.click('#right .pick [data-more]')
     for k in range(3): pg.click('#gridpop [data-sz][data-d="1"]')
     ok('Custom' in pg.text_content('#gridpop .size') and pg.is_visible('#gridpop .custom'),'custom size')
     pg.click('#gridpop [data-ax="0"][data-d="-1"]'); pg.click('#gridpop [data-lv][data-d="1"]'); pg.screenshot(path='/tmp/ad-setup.png')
@@ -96,7 +96,9 @@ with sync_playwright() as p:
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod]')==[False,False,False],'switches reach the game')
     ok(pg.is_hidden('#ext') and pg.is_hidden('#gauge') and pg.is_hidden('#beam') and pg.is_hidden('#graph'),'gauge and powers hidden'); pg.screenshot(path='/tmp/ad-plain.png'); pg.click('#exit'); go(pg)
-    ok(pg.is_visible('#gear') and pg.locator('#console #dev').count()==0 and pg.get_attribute('#ver','href').endswith('README.md'),'console has settings, no developer options'); ok(pg.get_attribute('#conf','aria-checked')=='true' and pg.get_attribute('#conf .spr','data-at')=='1','previous settings is on and its lever is up'); pg.click('#conf'); pg.wait_for_timeout(700); ok(pg.get_attribute('#conf .spr','data-at')=='0','its lever goes down'); ok(pg.get_attribute('#conf','aria-checked')=='false' and pg.is_visible('#next'),'off: Start becomes Configuration'); pg.click('#conf'); pg.wait_for_timeout(300)
+    ok(pg.is_visible('#gear') and pg.locator('#console #dev').count()==0 and pg.get_attribute('#ver','href').endswith('README.md'),'console has settings, no developer options'); ok(pg.evaluate("['knobbox','netbox','boards'].map(k=>document.getElementById(k).getBoundingClientRect().top).every((y,i,a)=>!i||y>a[i-1])") and pg.text_content('#shapet')=='Cell shape' and pg.text_content('[data-b=hex] span')=='Hex','level, internet, cell shape, top to bottom'); ok(pg.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),n=r('#netbox'),c=r('#confbox'),h=r('#swap'),b=r('#boards'),w=r('#well');return c.top>=n.bottom&&h.left>=c.right&&w.left>=b.right})()"),'Configure under Internet, players and Start on the right'); ok(pg.locator('#console .has .on').count()>0 and pg.evaluate("[...document.querySelectorAll('#mid button')].every(b=>!getComputedStyle(b).borderImageSource.includes('amber'))"),'yellow is for lamps only')
+    pg.click('#netbox .cover'); pg.wait_for_timeout(300); pg.click('#net'); ok(pg.is_disabled('#conf'),'online is set up in the room'); pg.click('#net'); ok(not pg.is_disabled('#conf'),'and Configure is back')
+    pg.wait_for_function('CR_TOY.rodIn',timeout=90000); ok('120' in pg.evaluate("document.querySelectorAll('#scene .rodin')[1].style.transform"),'console reactor: the graphite rod drops in by itself')
     pent=lambda:(dev(pg), flick(pg,'betapent'), (pg.click('#tok'), go(pg)))
     pent(); ok(pg.is_hidden('[data-b=pent]'),'a beta switched off is not shown'); pent(); ok(pg.is_visible('[data-b=pent]'),'and comes back')
     pg.reload(); go(pg); ok(pg.evaluate("document.getElementById('mHuman').getAttribute('aria-pressed')")=='true','settings remembered')

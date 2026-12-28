@@ -5,7 +5,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 ## Rules
 1. On your turn, place one particle in an empty cell or in one of yours. First you may use **one** power; only placing ends the turn.
 2. A cell needs as many particles as it has neighbours (shared sides). Full, it bursts: one particle to each neighbour, which becomes yours.
-3. One particle short, a cell is **activated**. Its owner has a few turns to use it, set by the cell shape (triangle 5, square 4, pentagon 3, hexagon 2; one more on Stable); left unused, it bursts by itself. It pulses from 1 s down to 0.4 s as that nears (developer options can show a number instead; with Glow off the number is always shown).
+3. One particle short, a cell is **activated**. Its owner has a few turns to use it, set by the cell shape (triangle 5, square 4, pentagon 3, hexagon 2; one more on Stable); left unused, it bursts by itself. It pulses from 1 s down to 0.4 s as that nears (Settings can also write the turns left as a number, with or without the glow).
 4. **Plasma pressure** ("pressure" for short) = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 30% on Critical and 50% on Meltdown (boards up to 36 cells); bigger boards start later (Critical 50/70/80%, Meltdown 75/90/95%; Critical hexagons start 20 points later).
 5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
 6. **Lasers** (Meltdown): one battery of 2 charges per player per game (3 on hexagons), never recharged. One button: **Energizer** (bursts any atom at once and leaves plasma), then **De-energizer** (strips any atom to one particle), then off. Colour never changes.
@@ -19,7 +19,7 @@ Board shape and size (very small to very large, or custom columns, rows and plas
 
 ## Play
 - **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
-- **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, fast, sound, countdown style.
+- **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, numbers, fast, sound. Start always plays with the last settings; the round Configure button changes them.
 - **Learn first**: nothing is locked, but lifting Start's cover before the lessons for that setup asks first (Skip, or never ask).
 - **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Stable, 1 to 7 before Critical and all 12 before Meltdown.
 - If every person is knocked out while bots play on, you can watch or start again.

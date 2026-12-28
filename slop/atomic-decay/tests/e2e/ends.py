@@ -43,14 +43,14 @@ with sync_playwright() as p:
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     got=pg.evaluate("[5,4,3,2,1].map(t=>Math.round(AD.pulseOf({t},false,1).period))"); ok(got[0]==1000 and got[1]==1000 and got[-1]==400 and got==sorted(got,reverse=True),'pulse speeds up: %s'%got)
     ok(pg.evaluate("AD.pulseOf({t:1},true,1).period")==0,'held by a rod: steady'); ctx.close()
-    # countdown as a number: picked in developer options, and on by itself with the glow off
+    # glow and numbers are two separate switches
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
-    pg.click('[id^=gear]:visible'); pg.click('[data-count=num]'); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-console')).count")=='num','number countdown saved'); pg.click('#sok')
+    pg.click('[id^=gear]:visible'); pg.click('[data-t=num]'); ok(pg.evaluate("(o=>o.num&&o.glow)(JSON.parse(localStorage.getItem('ad-console')))"),'numbers on, glow still on'); pg.click('#sok')
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
     pg.evaluate("(()=>{const S=AD.G.fresh(2),C=5;S.moved=[3,3];S.turn=9;const put=(i,o,n,t)=>Object.assign(S.c[i],{o,n,t});put(0,0,1,4);put(12,0,3,1);put(14,1,3,3);S.w[AD.B.eid['12_13']]=1;put(27,1,2,2);AD.S=S})()"); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/ad-number.png'); ctx.close()
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human',glow:false}"); pg.route('**/peerjs*',lambda r:r.abort())
-    pg.click('[id^=gear]:visible'); ok(pg.is_disabled('[data-count=glow]') and pg.get_attribute('[data-count=num]','aria-pressed')=='true','glow off: number is on by itself'); ctx.close()
+    pg.click('[id^=gear]:visible'); on=lambda k:pg.get_attribute('[data-t=%s]'%k,'aria-checked')=='true'; ok(on('num') and not on('glow'),'old settings with the glow off keep their numbers'); pg.click('[data-t=glow]'); ok(on('num') and on('glow'),'turning one on leaves the other'); pg.click('[data-t=num]'); ok(on('glow') and not on('num'),'and off too'); ctx.close()
     # the count on the Energizer goes down, and Undo gives it back
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')

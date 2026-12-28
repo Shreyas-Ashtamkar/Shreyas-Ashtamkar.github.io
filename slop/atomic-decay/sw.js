@@ -1,7 +1,7 @@
 // Atomic Decay service worker: offline play + installable. Bump V to force a refresh of the shell.
-const V = 'ad-v14';
+const V = 'ad-v15';
 const SHELL = ['./', 'index.html', 'theme.css', 'manual.js', 'switches.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  ...['amber', 'brass', 'cell', 'conf', 'cover', 'dial', 'disc', 'enamel', 'ext', 'fuse', 'graphite', 'green', 'hazard', 'key', 'knob', 'lamp', 'laser', 'lcd', 'link', 'liquid', 'manual', 'mark-caution.svg', 'mark-plasma.svg', 'net', 'page', 'panel', 'plate', 'rim', 'rings', 'rod', 'screw', 'start', 'steel', 'tag', 'thermo', 'tile', 'toggle', 'vessel', 'wall', 'white', 'window'].map(n => `img/${n}${n.endsWith('.svg') ? '' : '.webp'}`)];
+  ...['b-hex', 'b-pent', 'b-sq', 'b-tri', 'blue', 'blue0', 'brass', 'cell', 'cover', 'configure', 'dial', 'enamel', 'ext', 'fuse', 'glass', 'graphite', 'green', 'green0', 'hazard', 'key', 'knob', 'lamp', 'laser', 'lcd', 'link', 'liquid', 'manual', 'mark-caution.svg', 'mark-plasma.svg', 'net', 'page', 'panel', 'plate', 'rim', 'rings', 'rod', 'rod-handle', 'rod-long', 'screw', 'start', 'steel', 'tag', 'thermo', 'tile', 'toggle', 'vessel', 'wall', 'white', 'window'].map(n => `img/${n}${n.endsWith('.svg') ? '' : '.webp'}`)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

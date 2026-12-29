@@ -7,12 +7,13 @@ const STD={...RULES};
 RULES.plasmaAbove=30;
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1,0,1],[1,1,0,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i,d:1}:t==='laser'?{t,i,d:1}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
-for(const[t,n,q]of[['sq',30,4],['hex',35,6],['tri',42,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
+for(const[t,n,q]of[['sq',30,4],['hex',35,6],['tri',54,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
 // every board is a full rectangle, and a cell needs exactly as many particles as it has sides shared with other cells
 const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
 for(const t of['sq','hex','tri','pent']){const b=makeBoard(t),g=Engine(b),F=g.fresh(2);A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,t+' fills its rectangle');
   b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,c]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,c,0],[y,c,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-c)-(c-y)*(e-a)>=-1e-6,t+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,t+' cell '+i);A.equal(g.need(F,i),p.length-rim);});}
-{const b=makeBoard('tri'),g=Engine(b),F=g.fresh(2);A.deepEqual([1,8,9].map(i=>g.need(F,i)),[2,3,3]);}
+{const b=makeBoard('tri'),g=Engine(b),F=g.fresh(2);// every cell is a triangle at every size, and none has fewer than two neighbours
+for(const c of[5,7,9,11])for(let r=4;r<=10;r++){const t=makeBoard('tri',[c,r]);A(t.poly.every(p=>p.length===3),'triangles '+c+'x'+r);A(t.nb.every(l=>l.length>=2&&l.length<=3),'neighbours '+c+'x'+r);A(Math.abs(t.poly.reduce((s,p)=>s+area(p),0)-t.W*t.H)<1e-6,'rectangle '+c+'x'+r);}}
 // plasma depth: the corner may have two layers round it; with a third it returns. A whole board of plasma can't happen.
 {const near=n=>{const F=G.fresh(2);for(let i=0;i<30;i++)if((i/5|0)+i%5<=n)F.c[i].m=5;return F;};let F=near(2);G.limit(F);A.equal(F.c[0].m,5);F=near(3);G.limit(F);A.equal(F.c[0].m,0);A.equal(F.c[1].m,5);F=near(99);G.limit(F);A(F.c.some(c=>!c.m));}
 let S=mk();A.deepEqual([12,2,0].map(i=>G.need(S,i)),[4,3,2]);
@@ -101,7 +102,7 @@ for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;
   for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(gauge>g.above()){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}}else if(f.post)gauge=f.post.heat;}S=R.S;}}A(hot>0);}
 // every grid size on offer: a full rectangle of convex cells, connected, neighbours = sides shared with other cells
 {const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
- for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]),id=ty+' '+c+'x'+r;A.deepEqual(b.size,[c,r],id);A.equal(b.N,c*r,id);
+ for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]),id=ty+' '+c+'x'+r;A.deepEqual(b.size,[c,r],id);A.equal(b.N,ty==='tri'?c*r+2*r:c*r,id); // each rim cell of a triangle board is two triangles
   A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,id+' fills its rectangle');const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');
   b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,d]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,d,0],[y,d,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-d)-(d-y)*(e-a)>=-1e-6,id+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,id+' cell '+i);});}}
  A.deepEqual(fit('pent',[99,5]),[8,6]);A.deepEqual(fit('tri',['x',null]),[7,6]);}

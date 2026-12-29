@@ -94,7 +94,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.56</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.57</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -167,8 +167,14 @@ const BOARDS={
   hex(C,H){const o=[],A=60/Math.sqrt(3),L=8,R=60*C+22,k=.75*A;for(let r=0;r<H;r++)for(let c=0;c<C;c++){const odd=r&1,X=60*(c+.5+odd/2),Y=A+r*A*1.5,u=r===0?k:A/2,d=r===H-1?k:A/2;
     const top=r===0?[]:[[X,Y-A]],bot=r===H-1?[]:[[X,Y+A]],rt=[[X+30,Y-u],[X+30,Y+d]],lt=[[X-30,Y+d],[X-30,Y-u]],LE=[[L,Y+k],[L,Y-k]],RE=[[R,Y-k],[R,Y+k]];
     o.push(c===0?(odd?[...top,...rt,...bot,...LE]:[...rt,...LE]):c===C-1?(odd?[...RE,...lt]:[...top,...RE,...bot,...lt]):[...top,...rt,...bot,...lt]);}return o;},
-  tri(C,R){const o=[],w=88,h=76;for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=c*w/2,y=r*h,up=(r+c)%2===0,m=x+w/2,e=x+w,b=y+h;
-    o.push(up?(c===0?[[x,y],[m,y],[e,b],[x,b]]:c===C-1?[[m,y],[e,y],[e,b],[x,b]]:[[m,y],[e,b],[x,b]]):c===0?[[x,y],[e,y],[m,b],[x,b]]:c===C-1?[[x,y],[e,y],[e,b],[m,b]]:[[x,y],[e,y],[m,b]]);}return o;},
+  // Every cell has three corners. At the two rims the cell is stretched to the straight edge and cut along a diagonal,
+  // picked so that neither piece is left with fewer than two neighbours.
+  tri(C,R){const o=[],w=88,h=76;for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=c*w/2,y=r*h,up=(r+c)%2===0,m=x+w/2,e=x+w,b=y+h,L=c===0,T=c===C-1;
+    if(!L&&!T){o.push(up?[[m,y],[e,b],[x,b]]:[[x,y],[e,y],[m,b]]);continue;}
+    // half = the y of the short side that reaches the rim cell's middle, full = the y of its long side
+    const half=up?y:b,full=up?b:y,edge=r===(up?0:R-1),far=L?e:x,rim=L?x:e,
+      cw=p=>(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0])>0?p:[p[0],p[2],p[1]];
+    for(const p of edge?[[[rim,half],[m,half],[far,full]],[[rim,half],[far,full],[rim,full]]]:[[[rim,half],[m,half],[rim,full]],[[m,half],[far,full],[rim,full]]])o.push(cw(p));}return o;},
   // House-shaped pentagons: flat ends back to back, roofs interlocking
   pent(C,H){const o=[],w=62,a=44,b=24,L=8,R=(C+.5)*w-8;for(let r=0;r<H;r++){const y=(r>>1)*(2*a+b)+(r&1?a:0),half=[0,1,1,0][r%4],m=y+(r&1?b/2:a+b/2);for(let c=0;c<C;c++){const x=(c+half/2)*w,e=x+w,z=x+w/2;
     if(r&1){const f=y+a+b,ap=[z,y],sl=[x,y+b],sr=[e,y+b];o.push(c===0?[[L,m],...(half?[ap]:[]),sr,[e,f],[L,f]]:c===C-1?[sl,...(half?[]:[ap]),[R,m],[R,f],[x,f]]:[sl,ap,sr,[e,f],[x,f]]);}
@@ -305,8 +311,8 @@ const Engine=B=>{
     const foes=i=>B.nb[i].filter(j=>S.c[j].n&&S.c[j].o!==p).length;
     if(!(no&&no.ext)){const f=S.c.findIndex((c,i)=>c.x===RULES.extTurns&&c.xp===p&&c.o===p&&c.n===need(S,i)-2&&foes(i)>1&&legal(S,{t:'place',i}));if(f>=0&&S.used)return{t:'place',i:f};
       const a=S.c.findIndex((c,i)=>c.n&&c.o===p&&active(S,i)&&c.n<need(S,i)&&foes(i)>1&&legal(S,{t:'ext',i}));if(a>=0&&S.moved.every((m,q)=>m||S.out[q]))return{t:'ext',i:a};}
-    if(!(no&&no.laser)&&S.ch[p][0]&&S.moved.every((m,q)=>m||S.out[q])){let l=null,lv=now+2.5;S.c.forEach((c,i)=>{for(const d of(no&&no.dirs)||[1,-1]){const m={t:'laser',i,d};if(!legal(S,m))continue;const v=score(play(S,m,true).S,p);if(v>lv){lv=v;l=m;}}});if(l)return l;}
-    if(!(no&&no.rod)&&S.ch[p][1]){let w=null,wv=now+1.2;B.edges.forEach((_,e)=>{const m={t:'wall',e,d:1};if(S.w[e]||!legal(S,m))return;const T=clone(S);T.w[e]=1;const v=score(T,p)+Math.random()*.2;if(v>wv){wv=v;w=m;}});if(w)return w;}
+    if(!(no&&no.laser)&&S.ch[p][0]&&S.moved.every((m,q)=>m||S.out[q])){let l=null,lv=now+2.5;for(let i=0;i<S.c.length;i++)for(const d of(no&&no.dirs)||[1,-1]){const m={t:'laser',i,d};if(!legal(S,m))continue;const v=score(play(S,m,true).S,p);if(v>lv){lv=v;l=m;}yield;}if(l)return l;}
+    if(!(no&&no.rod)&&S.ch[p][1]){let w=null,wv=now+1.2;for(let e=0;e<B.edges.length;e++){const m={t:'wall',e,d:1};if(S.w[e]||!legal(S,m))continue;const T=clone(S);T.w[e]=1;const v=score(T,p)+Math.random()*.2;if(v>wv){wv=v;w=m;}yield;}if(w)return w;}
     if(skill==='easy'&&puts.length&&Math.random()<.6)return puts[Math.random()*puts.length|0][0];
     for(const[m,T]of puts){const v=score(T,p)+Math.random()*(skill==='easy'?6:skill==='hard'?.3:1.2);m.v=v;if(v>bv){bv=v;best=m;}}
     if(skill==='hard'&&puts.length){bv=-1e9;const top=[...puts].sort((a,b)=>b[0].v-a[0].v).slice(0,8);
@@ -579,7 +585,16 @@ const show=async(fr,my)=>{const k=cfg.fast?.5:1;let n=0;const run=async(a,d)=>{a
 const go=async m=>{const my=gen,who=S.cur,was=S.turn,quitter=m.t==='quit'?nm(m.p):'';if(!inGame())hist.push(G.clone(S));busy=true;arm=0;note='';lid=false;const{S:T,fr}=G.play(S,m);hud();if(!await show(fr,my))return;
   const gone=S.out;S=V=T;busy=false;if(T.win<0)T.out.forEach((o,p)=>{if(o&&!gone[p])knocked(p);});note=m.t==='quit'?quitter+' left the game.':m.t==='place'?'':!mine(who)||T.turn>was&&T.cur!==who?nm(who)+({wall:m.d<0?' removed a control rod.':' used a control rod.',ext:' used the extinguisher.',fuse:' lit a fuse.',link:' coupled two atoms.'}[m.t]||(m.d<0?' fired the De-energizer.':' fired the Energizer.')):({wall:m.d<0?'Rod removed.':'Rod in place.',ext:'Extinguisher used.',fuse:'Fuse lit.',link:'Atoms coupled.'}[m.t]||(m.d<0?'De-energizer fired.':'Energizer fired.'))+' Now make your move.';hud();if(S.win>=0){beep(440,.5,'triangle',.2,880);ended();return;}if(benched(S))return showOut();next(m.t==='place'?350:700);};
 // One bot turn, at that seat's level, in slices of about a frame
-const botMove=async my=>{const it=G.think(S,{skill:seats[S.cur].skill});let r,t=performance.now();while(!(r=it.next()).done)if(performance.now()-t>12){await wait(0);if(my!==gen)return;t=performance.now();}return r.value;};
+// The engine is plain code, so a worker can run it from the same script text, and the screen never waits for it
+let brain=null,thought=0;
+const think=()=>{if(brain!==null)return brain;try{const src=$('engine').textContent+";onmessage=e=>{const m=e.data;Object.assign(RULES,m.rules);const G=Engine(makeBoard(...m.board));postMessage({id:m.id,move:G.bot(m.S,{skill:m.skill})});}";
+  brain=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));}catch(e){brain=false;}return brain;};
+const dropBrain=()=>{if(brain)brain.terminate();if(brain!==false)brain=null;};
+const askBrain=skill=>new Promise(done=>{const w=think();if(!w)return done(null);const id=++thought,end=m=>{clearTimeout(t);w.onmessage=w.onerror=null;done(m);},t=setTimeout(()=>{dropBrain();end(null);},window.CR_THINK_MS||20000);
+  w.onmessage=e=>{if(e.data.id===id)end(e.data.move);};w.onerror=()=>{dropBrain();brain=false;end(null);};
+  try{w.postMessage({id,rules:{...RULES},board:[B.type,B.size,B.opt],S,skill});}catch(e){end(null);}});
+const botMove=async my=>{const skill=seats[S.cur].skill,got=await askBrain(skill);if(my!==gen)return;if(got&&G.legal(S,got))return got;
+  const it=G.think(S,{skill});let r,t=performance.now();while(!(r=it.next()).done)if(performance.now()-t>12){await wait(0);if(my!==gen)return;t=performance.now();}return r.value;};
 const next=async ms=>{if(S.win>=0||inGame()||!isBot(S.cur))return;const my=gen;busy=true;hud();await wait(window.CR_BOT_MS??ms*(cfg.fast?.5:1));if(my!==gen)return;const m=await botMove(my);if(my!==gen)return;await go(m);if(my===gen)while(hist.length&&isBot(hist[hist.length-1].cur))hist.pop();};
 let from='mid';
 const why=m=>{const high=B.opt.plasma&&S.heat>RULES.lockAbove;if(m.t!=='place'&&RULES.onePower&&S.used)return'One power a turn. Now make your move.';
@@ -801,7 +816,7 @@ const nameOf=(p,d)=>(p.name||'').trim()||d;const solo=[{name:'You'},{name:'Bot 1
 // Everything set on the console is remembered, so Start can go straight into a game
 const SKILL={easy:'Easy',medium:'Medium',hard:'Hard'};
 const CK='ad-console',keepCfg=()=>{try{localStorage.setItem(CK,JSON.stringify({name:cfg.name,grid:cfg.sizes,num:cfg.num,tri:cfg.tri,pent:cfg.pent,online:cfg.online,skill:cfg.skill,fuse:cfg.fuse,link:cfg.link,unlock:cfg.unlock,nogate:cfg.nogate,size:cfg.size,level:cfg.level,tier:cfg.tier,rush:cfg.rush,turns:cfg.turns,plasma:cfg.plasma,laser:cfg.laser,rod:cfg.rod,ext:cfg.ext,board:cfg.board,glow:cfg.glow,fast:cfg.fast,sound:cfg.sound,seen:cfg.seen,mode:cfg.net?cfg.last:cfg.mode,bots,people,solo:solo.map(p=>p.name),crew:crew.map(p=>p.name)}));}catch(e){}};
-try{const o=JSON.parse(localStorage.getItem(CK)||'{}');if(typeof o.name==='string')cfg.name=o.name.slice(0,7);if(o.grid)for(const k in SIZES)if(Array.isArray(o.grid[k]))cfg.sizes[k]=fit(k,o.grid[k]);if(['sq','hex','tri','pent'].includes(o.board))cfg.board=o.board;cfg.pent=o.pent!==false;cfg.online=o.online!==false;if(Array.isArray(o.skill))cfg.skill=cfg.skill.map((d,i)=>SKILL[o.skill[i]]?o.skill[i]:d);if(!cfg.pent&&cfg.board==='pent')cfg.board='sq';cfg.num=typeof o.num==='boolean'?o.num:o.count==='num'||o.glow===false;cfg.tri=o.tri===true;cfg.fuse=o.fuse===true;cfg.link=o.link===true;cfg.unlock=o.unlock===true;cfg.nogate=o.nogate===true;if(['xs','s','m','l','xl','custom'].includes(o.size))cfg.size=o.size;if(['stable','active','volatile','critical'].includes(o.level))cfg.level=o.level;if(TIERS[o.tier]){cfg.tier=o.tier;Object.assign(cfg,TIERS[o.tier]);for(const k of['plasma','laser','rod','ext','rush'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(o.turns>=1&&o.turns<=9)cfg.turns=o.turns|0;}for(const k of['glow','fast','sound','seen'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(o.mode==='human')cfg.mode='human';if([1,2,3].includes(o.bots))bots=o.bots;if([2,3,4].includes(o.people))people=o.people;for(const[l,n]of[[solo,o.solo],[crew,o.crew]])if(Array.isArray(n))l.forEach((p,i)=>{if(typeof n[i]==='string')p.name=n[i].slice(0,7);});}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(CK)||'{}');if(typeof o.name==='string')cfg.name=o.name.slice(0,7);if(o.grid)for(const k in SIZES)if(Array.isArray(o.grid[k]))cfg.sizes[k]=fit(k,o.grid[k]);if(['sq','hex','tri','pent'].includes(o.board))cfg.board=o.board;cfg.pent=o.pent!==false;cfg.online=o.online!==false;if(Array.isArray(o.skill))cfg.skill=cfg.skill.map((d,i)=>SKILL[o.skill[i]]?o.skill[i]:d);if(!cfg.pent&&cfg.board==='pent')cfg.board='sq';cfg.num=typeof o.num==='boolean'?o.num:o.count==='num'||o.glow===false;cfg.tri=o.tri===true;cfg.fuse=o.fuse===true;cfg.link=o.link===true;cfg.unlock=o.unlock===true;cfg.nogate=o.nogate===true;if(['xs','s','m','l','xl','custom'].includes(o.size))cfg.size=o.size;if(['stable','active','volatile','critical'].includes(o.level))cfg.level=o.level;if(TIERS[o.tier]){cfg.tier=o.tier;Object.assign(cfg,TIERS[o.tier]);for(const k of['plasma','laser','rod','ext','rush'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(o.turns>=1&&o.turns<=9)cfg.turns=o.turns|0;}for(const k of['glow','fast','sound','seen'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(!cfg.glow)cfg.num=true;if(o.mode==='human')cfg.mode='human';if([1,2,3].includes(o.bots))bots=o.bots;if([2,3,4].includes(o.people))people=o.people;for(const[l,n]of[[solo,o.solo],[crew,o.crew]])if(Array.isArray(n))l.forEach((p,i)=>{if(typeof n[i]==='string')p.name=n[i].slice(0,7);});}catch(e){}
 // Start plays at once with the last settings. The rules pop up the first time only; the ? key shows them again.
 const brief=f=>{if(cfg.seen)return f();cfg.seen=true;keepCfg();pop('How to play',rules(),f);};
 const launch=()=>{from='mid';const bot=cfg.mode==='bot';brief(()=>begin((bot?solo.slice(0,bots+1):crew.slice(0,people)).map((p,i)=>({name:nameOf(p,bot?(i?'Bot '+i:'You'):CN[i]),bot:bot&&i>0,skill:bot&&i>0?cfg.skill[i-1]:undefined,you:bot&&!i}))));};
@@ -889,16 +904,22 @@ $('play').onclick=()=>{clunk();toConsole();};$('menu').onclick=()=>{click();if(n
 $('land').querySelector('.hero').innerHTML=vessel('M');document.querySelectorAll('.vessel').forEach(v=>rigs&&rigs.observe(v));toy($('land').querySelector('.live'));toy($('scene').children[1].querySelector('.live'));
 $('netbox').querySelector('.cover').onclick=()=>{$('netbox').classList.toggle('open');clunk();$('net').tabIndex=$('netbox').classList.contains('open')?0:-1;};$('net').tabIndex=-1;$('net').onclick=()=>{if(!cfg.net)cfg.last=cfg.mode;cfg.net=!cfg.net;cfg.mode=cfg.net?'online':cfg.last;gm.close();clunk();ui();};
 for(const[id,m]of[['mBot','bot'],['mHuman','human'],['mOnline','online']])$(id).onclick=()=>{if(cfg.mode===m)return;cfg.mode=m;click();ui();keepCfg();};
-document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{click();setBoard(b.dataset.b);});document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cfg[b.dataset.t]=!cfg[b.dataset.t];click();ui();keepCfg();});
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{click();setBoard(b.dataset.b);});document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;cfg[k]=!cfg[k];if(!cfg.glow&&!cfg.num)cfg[k==='glow'?'num':'glow']=true;click();ui();keepCfg();});
 $('wellR').addEventListener('refuse',()=>{$('lcdR').textContent='Not everyone is ready';});
 $('conf').onclick=()=>{slide();gm.close();ui();slideTo(cfg.mode==='bot'?'left':'right');};
 // Save keeps the settings and slides back to the console, where Start plays with them
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{keepCfg();slide();home();});
-const share=()=>{slide();host();slideTo('right');};
+// Online needs the newest build: an open tab or an installed copy can be old, so look first and reload if it is
+const latest=async invite=>{let v='';try{const r=await fetch(location.pathname,{cache:'no-store',signal:AbortSignal.timeout(4000)});v=(/id="ver"[^>]*>(v[\d.]+)</.exec(await r.text())||[])[1];}catch(e){}
+  let tried='';try{tried=sessionStorage.getItem('ad-new');}catch(e){}
+  if(!v||v===VER||tried===v)return true;if(invite)location.hash=invite; // the invite survives the reload
+  try{sessionStorage.setItem('ad-new',v);for(const k of await caches.keys())if(k.startsWith('ad-v'))await caches.delete(k);}catch(e){}
+  pop('New version',[`This copy is ${VER}, the newest is ${v}. It reloads now.`],()=>location.reload());setTimeout(()=>location.reload(),2500);return false;};
+const share=async()=>{if(!await latest())return;slide();host();slideTo('right');};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{slide();leave();home();});
 $('copy').onclick=async()=>{const u=location.origin+location.pathname+'#'+net.code;try{await navigator.clipboard.writeText('Atomic Decay room '+pretty(net.code)+'\n'+u);$('copy').textContent='Copied';}catch(e){$('copy').textContent='Code: '+pretty(net.code);}setTimeout(()=>$('copy').textContent='Copy code',1800);};
 // ---- online: the host owns the game. Everyone runs the same engine on the same frozen options; only moves travel, each with a hash of the result. ----
-const PROTO=10,PEER='adx9-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const VER=$('ver').textContent.trim(),PROTO=VER,PEER='adx9-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const takeBoard=m=>{const o=m.opt||{};net.board=TN[m.board]?m.board:'sq';net.size=fit(net.board,m.size);net.preset=PRESETS[m.preset]?m.preset:'custom';net.opt={tier:TIERS[o.tier]?o.tier:'mid',hard:o.tier==='expert',rush:!!o.rush,turns:Math.max(1,Math.min(9,o.turns|0||4)),plasma:o.plasma!==false,laser:o.laser!==false,rod:o.rod!==false,ext:o.ext!==false,fuse:!!o.fuse,link:!!o.link,level:LEVEL[o.level]?o.level:'active'};};
 const takeSetup=t=>{net.board=t;net.size=sizeOf(t);net.preset=presetOf(t);net.opt=optsNow(t);};
 const boardNow=()=>({board:net.board,size:net.size,preset:net.preset,opt:net.opt});
@@ -940,10 +961,11 @@ const host=(tries=0)=>{teardown();net.role='host';net.rev=1;takeSetup(cfg.board)
   p.on('disconnected',()=>{setTimeout(()=>{if(my===room_gen&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},1000);});
   p.on('error',e=>{if(my!==room_gen)return;if(e.type==='unavailable-id'&&tries<3)host(tries+1);else if(!net.guests.length)say('Can’t reach the room server. Press Back and try again.');});
   p.on('connection',c=>{let g=null;c.on('data',m=>{if(my!==room_gen||!m||typeof m!=='object')return;
-      if(m.t==='hello'&&!g){if(m.v!==PROTO)return post(c,{t:'end',why:'That room runs a different version. Reload and try again.'});
-        if(net.on)return post(c,{t:'end',why:'That game has already started.'});if(net.guests.length>=3)return post(c,{t:'end',why:'That room is full.'});
+      const refuse=x=>c.open?post(c,x):c.on('open',()=>post(c,x)); // a refusal can be ready before the channel is
+      if(m.t==='hello'&&!g){if(m.v!==PROTO)return refuse({t:'end',v:VER,why:`That room runs ${VER}, you have ${typeof m.v==='string'?m.v:'an older one'}. Both reload, then try again.`});
+        if(net.on)return refuse({t:'end',why:'That game has already started.'});if(net.guests.length>=3)return refuse({t:'end',why:'That room is full.'});
         g={c,name:clean(m.name),ready:false,sync:false,token:Math.random().toString(36).slice(2,10),seat:0,heard:Date.now()};net.guests.push(g);beep(660,.1,'sine',.1);lobby();}
-      else if(m.t==='rejoin'&&!g){const old=net.guests.find(x=>x.token===m.token);if(!old||!net.on)return post(c,{t:'end',why:'That game has moved on without you.'});
+      else if(m.t==='rejoin'&&!g){const old=net.guests.find(x=>x.token===m.token);if(!old||!net.on)return refuse({t:'end',why:'That game has moved on without you.'});
         g=old;clearTimeout(g.gone);const was=g.c;g.c=c;g.heard=Date.now();if(was!==c)try{was.close();}catch(e){}sendState(g);}
       else if(g&&g.c===c){g.heard=Date.now();fromGuest(g,m);}});
     // data can beat 'open': send what was waiting once the channel is up
@@ -966,13 +988,13 @@ const fromGuest=(g,m)=>{
 const canon=v=>{if(!v||!['place','laser','wall','ext','fuse','link'].includes(v.t))return null;const n=k=>Number.isInteger(v[k])?v[k]:-1,d=v.d<0?-1:1;
   return v.t==='fuse'?{t:v.t,i:n('i'),k:n('k')}:v.t==='link'?n('j')<0?null:{t:v.t,i:n('i'),j:n('j')}:v.t==='wall'?{t:v.t,e:n('e'),d}:v.t==='laser'?{t:v.t,i:n('i'),d}:{t:v.t,i:n('i')};};
 // The only way the game changes online
-const commit=m=>{net.L=G.play(net.L,m,true).S;toGuests({t:'ev',q:net.q,m,h:hashOf(net.L)});net.q++;net.queue.push(m);pump();};
-const startOnline=()=>{net.on=true;net.q=0;net.names=net.seats.map(seatName);net.guests.forEach((g,i)=>{g.seat=i+1;g.heard=Date.now();post(g.c,{t:'start',rev:net.rev,...boardNow(),rules:rulesNow(),names:net.names,me:g.seat,token:g.token});});net.me=0;table();};
+const commit=m=>{net.L=G.play(net.L,m,true).S;toGuests({t:'ev',rev:net.rev,q:net.q,m,h:hashOf(net.L)});net.q++;net.queue.push(m);pump();};
+const startOnline=()=>{net.on=true;net.q=0;net.rev++;net.names=net.seats.map(seatName);net.guests.forEach((g,i)=>{g.seat=i+1;g.heard=Date.now();post(g.c,{t:'start',rev:net.rev,...boardNow(),rules:rulesNow(),names:net.names,me:g.seat,token:g.token});});net.me=0;table();};
 const backToRoom=()=>{net.on=false;net.rev++;gr.close();net.queue=[];net.seats[0].ready=false;net.guests.forEach(g=>clearTimeout(g.gone));net.guests=net.guests.filter(g=>g.c.open&&g.token);net.guests.forEach(g=>g.ready=false);closeTable();lobby();};
 
 // ---- guest ----
 const table=()=>{begin(net.names.map((n,i)=>({name:i===net.me?'You':n,you:i===net.me,bot:false})),net.board,net.size,net.opt);net.L=S;net.queue=[];net.pumping=false;net.sent=false;hud();};
-const join=code=>{teardown();toConsole();net.role='guest';net.code=sane(code);if(noPeer()){slideTo('right');return;}slideTo('right');say('Joining…');connect(false);};
+const join=async code=>{if(!await latest(sane(code)))return;teardown();toConsole();net.role='guest';net.code=sane(code);if(noPeer()){slideTo('right');return;}slideTo('right');say('Joining…');connect(false);};
 const connect=again=>{const my=room_gen,old=net.peer,p=newPeer();net.peer=p;if(old)old.destroy();let over=false;
   const live=()=>my===room_gen&&net.peer===p,linked=()=>live()&&!!net.conn&&net.conn.open;
   const fail=(why,retry)=>{if(over||!live())return;over=true;clearTimeout(net.deadline);if(!again)return gone(why,retry);if(++net.tries>8)return gone('Lost the connection to the host.');clearTimeout(net.retry);net.retry=setTimeout(()=>{if(my===room_gen)connect(true);},beat());};
@@ -990,16 +1012,17 @@ const gone=(why,retry)=>{const was=inGame(),code=net.code;teardown();if(was)clos
 // Back into the game this tab was in before it was reloaded
 const resume=()=>{let r=null;try{r=JSON.parse(sessionStorage.getItem(BK)||'null');}catch(e){}forget();
   if(!r||typeof r.token!=='string'||!r.token||typeof Peer==='undefined'||Date.now()-r.at>(window.CR_BACK_MS||60000))return false;
-  teardown();toConsole();net.role='guest';net.code=sane(r.code);net.token=r.token;net.back=true;slideTo('right');say('Rejoining…');connect(true);return true;};
+  teardown();toConsole();if(!cfg.net)cfg.last=cfg.mode;cfg.net=true;cfg.mode='online';ui();net.role='guest';net.code=sane(r.code);net.token=r.token;net.back=true;slideTo('right');say('Rejoining…');connect(true);return true;};
 const names=a=>(Array.isArray(a)?a:[]).slice(0,4).map((n,i)=>clean(n)||(i?'Guest '+i:'Host'));
 const fromHost=m=>{net.tries=0;
+  if(m.t==='end'&&m.v&&m.v!==VER){gone(String(m.why||'').slice(0,80));return void latest();}
   if(m.t==='end')return gone(String(m.why||'The room closed.').slice(0,80));
   if(m.t==='ping'){if(net.on&&m.q>net.q&&!net.queue.length)post(net.conn,{t:'sync'});return;}
   if(m.t==='lobby'){net.rev=m.rev|0;if(net.on){net.on=false;net.queue=[];closeTable();}takeRules(m.rules);takeBoard(m);net.me=m.me|0;net.token=String(m.token);
     net.seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,4).map(p=>({name:clean(p.name),ready:!!p.ready,sync:!!p.sync,away:!!p.away}));post(net.conn,{t:'ack',h:hashOf(rulesNow())});net.status='';renderRoom();return;}
   if(m.t==='start'||m.t==='state'){net.rev=m.rev|0;net.back=false;takeRules(m.rules);takeBoard(m);net.names=names(m.names);net.me=m.me|0;net.token=String(m.token);net.q=m.q|0;const again=net.on;net.on=true;table();
     if(m.t==='state'){S=V=net.L=m.S;hud();if(S.win>=0)showEnd();}else if(!again)beep(660,.1,'sine',.1);return;}
-  if(m.t==='ev'&&net.on){if(m.q!==net.q)return post(net.conn,{t:'sync'});net.L=G.play(net.L,m.m,true).S;net.q++;net.sent=false;if(hashOf(net.L)!==m.h)return post(net.conn,{t:'sync'});net.queue.push(m.m);pump();}};
+  if(m.t==='ev'&&net.on&&m.rev===net.rev){if(m.q!==net.q)return post(net.conn,{t:'sync'});net.L=G.play(net.L,m.m,true).S;net.q++;net.sent=false;if(hashOf(net.L)!==m.h)return post(net.conn,{t:'sync'});net.queue.push(m.m);pump();}};
 // Animate queued moves one at a time
 const pump=async()=>{if(net.pumping)return;net.pumping=true;const my=gen;while(my===gen&&net.queue.length)await go(net.queue.shift());if(my===gen){net.pumping=false;hud();}};
 const move=m=>{if(net.role==='host')commit(m);else if(!net.sent){net.sent=true;post(net.conn,{t:'move',rev:net.rev,q:net.q,m});hud();}};

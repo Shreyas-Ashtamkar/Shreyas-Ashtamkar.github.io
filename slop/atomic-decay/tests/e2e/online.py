@@ -35,7 +35,7 @@ def startGame(host,guests):
     for pg in [host]+guests: pg.wait_for_function('AD.net.on',timeout=8000)
 random.seed(4)
 with sync_playwright() as p:
-    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':412,'height':775})
+    br=p.chromium.launch(); ctx=br.new_context(viewport={'width':412,'height':775},service_workers='block') # one page is served an old copy
     ctx.route('**/peerjs*',lambda r:r.fulfill(body=MOCK,content_type='application/javascript'))
     # separate storage per phone is not possible in one context, so each page seeds it before loading
     A=mk(ctx,'Ann','{"plasmaAbove":45,"laserWait":3}'); online(A); code=A.text_content('#code'); ok(len(code)==7,'host gets a room code')
@@ -75,4 +75,17 @@ with sync_playwright() as p:
     rig([A,Bp],'floor'); A.click('#lid'); A.wait_for_timeout(400); A.click('#beam'); tapat(A,12); t=cards(); ok(t==('Nobody wins','Nobody wins'),'all plasma: nobody wins on both')
     Bp.screenshot(path='/tmp/ad-over-guest.png'); A.click('#oback'); go(A); Bp.wait_for_selector('#pop:not([hidden])',timeout=8000); ok(Bp.is_hidden('#over') and not Bp.evaluate('AD.net.on') and not Bp.evaluate('AD.net.role'),'host console button closes the room and tells the guest')
     ok(A.evaluate("document.getElementById('deck').dataset.at")=='mid','host is on the console')
+    for pg in ctx.pages: pg.close()
+    # join, play, the guest reloads, the host asks for a rematch: the guest is still in the online room, and a second match starts
+    A=mk(ctx,'Ann'); online(A); code=A.text_content('#code'); Bp=mk(ctx,'Bob'); join(Bp,code); A.wait_for_function('AD.net.seats.length===2&&AD.net.seats[1].sync',timeout=8000); startGame(A,[Bp]); play([A,Bp],4)
+    r=A.evaluate('AD.net.rev'); Bp.reload(); Bp.wait_for_function('window.AD&&AD.net.on&&AD.S&&AD.S.turn>=4',timeout=20000); A.click('#again'); Bp.wait_for_function('!AD.net.on',timeout=8000); Bp.wait_for_selector('#myname',timeout=8000)
+    ok(Bp.get_attribute('#net','aria-checked')=='true' and Bp.is_visible('#online') and Bp.is_hidden('#pass'),'a reloaded guest comes back to the online room'); startGame(A,[Bp]); play([A,Bp],4); ok(A.evaluate('AD.net.rev')>r,'the second match has its own number')
+    for pg in ctx.pages: pg.close()
+    # a phone on an old copy: told which versions clash
+    A=mk(ctx,'Ann'); online(A); code=A.text_content('#code')
+    old=ctx.new_page(); old.on('pageerror',lambda e:errs.append(str(e))); old.route(B,lambda r:r.fulfill(response=(x:=r.fetch()),body=__import__('re').sub(r'>v3\.0\.\d+<','>v1.0.0<',x.text())))
+    old.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({unlock:true,name:'Old',sound:false,seen:true}))"); old.goto(B); go(old); online(old); old.click('#joinKey'); old.fill('#jcode',code); old.click('#jform button[type=submit]'); old.wait_for_selector('#pop:not([hidden])',timeout=8000)
+    ok('Both reload' in old.text_content('#pop') and A.evaluate('AD.net.seats.length')==1,'mixed versions are refused with a clear message')
+    # an open tab behind the deployed build reloads before going online
+    n=mk(ctx,'Nan'); n.evaluate("window.fetch=async()=>new Response('<a id=\"ver\" x>v9.9.9<')"); online(n); n.wait_for_selector('#pop:not([hidden])',timeout=8000); ok('New version' in n.text_content('#pop'),'a stale copy is told to reload')
     ok(errs==[],'no page errors %s'%errs); br.close()

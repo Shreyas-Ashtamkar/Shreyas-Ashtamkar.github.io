@@ -108,12 +108,21 @@ with sync_playwright() as p:
     pg.add_init_script("""window.CR_ZOOM=0;window.CR_BOT_MS=50;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,count:2,skill:['hard','easy','medium']}))""")
     pg.goto(B); go(pg); pg.evaluate("for(const i of[1,2])document.querySelector('#wBots [aria-label=More]').click()"); ok(pg.locator('#mid').get_by_text('Easy').count()==0 and pg.locator('#seatsL .skill').all_text_contents()==['Hard','Easy','Medium'],'bot levels sit in Configuration only'); ok(pg.evaluate("[...document.querySelectorAll('#seatsL .seat:has(.skill)')].every(s=>{const a=s.querySelector('.flap').getBoundingClientRect(),b=s.querySelector('.skill').getBoundingClientRect();return b.left>=a.right&&Math.abs(a.top+a.height/2-b.top-b.height/2)<4})"),'right of each name'); start(pg); pg.wait_for_function('window.AD&&AD.G&&!AD.busy')
     bots=3; want=['hard','easy','medium']
-    spy="()=>{window.SK=[];const G=AD.G,f=G.think;G.think=(S,o)=>{SK.push([S.cur,o&&o.skill]);return f(S,o)}}"
+    spy="()=>{window.SK=[];if(window.spied)return;window.spied=1;const f=Worker.prototype.postMessage;Worker.prototype.postMessage=function(m,...a){SK.push([m.S.cur,m.skill]);return f.call(this,m,...a)}}"
     for again in (False,True):
         if again: pg.click('#again'); pg.wait_for_function('!AD.busy&&AD.S.turn===0')
         pg.evaluate(spy); tap(pg,0); pg.wait_for_function('SK.length>=%d&&!AD.busy&&AD.S.cur===0'%bots,timeout=20000)
         ok(pg.evaluate('SK')==[[i+1,k] for i,k in enumerate(want)],'bots play at their own level%s %s'%(' after Restart' if again else '',pg.evaluate('SK')))
     ok(errs==[],'no page errors %s'%errs)
+    # Leaving while a bot thinks: nothing from the old game lands in the next one
+    pg.evaluate('SK=[]'); tap(pg,0); pg.wait_for_function('SK.length>0'); pg.click('#exit'); go(pg); start(pg); pg.wait_for_timeout(1500); ok(pg.evaluate('AD.S.turn===0&&AD.S.cur===0'),'exit while a bot thinks: the next game is untouched')
+    # Glow and Numbers: one of the two is always on
+    pg.click('#gear2'); on=lambda k:pg.get_attribute('[data-t=%s]'%k,'aria-checked')=='true'
+    pg.click('[data-t=glow]'); ok(not on('glow') and on('num'),'glow off turns numbers on'); pg.click('[data-t=num]'); ok(on('glow') and not on('num'),'numbers off turns glow on'); pg.click('#sok')
+    # No worker: the bot still plays, in slices on the page
+    q=br.new_page(viewport={'width':412,'height':915}); q.on('pageerror',lambda e:errs.append(str(e))); q.route('**/peerjs*',lambda r:r.abort())
+    q.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;delete window.Worker;window.Worker=undefined;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,skill:['hard','hard','hard']}))")
+    q.goto(B); go(q); start(q); q.wait_for_function('window.AD&&AD.G&&!AD.busy'); tap(q,0); q.wait_for_function('AD.S.turn>=2&&!AD.busy&&AD.S.cur===0',timeout=20000); ok(True,'without a worker the bot still plays'); q.close()
     # The manual: closing and opening again while a page is still moving
     # the manual is a real pop-up: Tab stays in it, the menu behind is out of reach, reading moves on with the page
     pg.click('#exit'); pg.goto(B); pg.focus('#how'); pg.keyboard.press('Enter'); ok(pg.evaluate("document.getElementById('land').inert&&document.activeElement.className.includes('front')"),'manual: the menu behind is inert, focus on the cover')

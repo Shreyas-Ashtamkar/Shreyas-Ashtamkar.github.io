@@ -94,7 +94,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.57</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.58</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -777,17 +777,19 @@ $('boards').innerHTML=TYPES.map(([k,n,d,beta])=>`<button type="button" class="sh
 // The game setup: shape and size on every setup screen; the card adds custom options and the on/off switches
 const step=(name,attr)=>`<div class="step"><span>${name}</span><button type="button" class="key" ${attr} data-d="-1" aria-label="Less: ${name}">−</button><output></output><button type="button" class="key" ${attr} data-d="1" aria-label="More: ${name}">+</button></div>`;
 document.querySelectorAll('.pick').forEach(el=>{const full=el.classList.contains('full');el.innerHTML=`<div class="types">${TYPES.map(([k,n,d])=>`<button type="button" class="key" data-pt="${k}" aria-label="${n}">${icon(d)}</button>`).join('')}</div><div class="size"><button type="button" class="key" data-sz data-d="-1" aria-label="Smaller board">−</button><output></output><button type="button" class="key" data-sz data-d="1" aria-label="Bigger board">+</button></div>`+
-  (full?`${step('Level','data-tier')}<div class="custom">${step('Columns','data-ax="0"')}${step('Rows','data-ax="1"')}${step('Plasma level','data-lv')}</div>${step('Turns on square cells','data-turns')}<div class="switches">${SWITCH.map(([k])=>`<button type="button" class="key" data-on="${k}"></button>`).join('')}</div>`:'<button type="button" class="key more" data-more></button>');});
+  (full?`${step('Level','data-tier')}<div class="custom">${step('Columns','data-ax="0"')}${step('Rows','data-ax="1"')}${step('Plasma level','data-lv')}</div>${step('Splits by itself after','data-turns')}<div class="switches">${SWITCH.map(([k])=>`<button type="button" class="key" data-on="${k}"></button>`).join('')}</div>`:'<button type="button" class="key more" data-more></button>');});
 const chosen=()=>net.role?{t:net.board,z:net.size,p:net.preset,o:net.opt}:{t:cfg.board,z:sizeOf(cfg.board),p:presetOf(cfg.board),o:optsNow(cfg.board)};
 // The level's name, with a star when something differs from its defaults
 const summary=o=>TIER[o.tier]+(Object.entries(TIERS[o.tier]).some(([k,v])=>o[k]!==v)?' *':'');
+// The setting is stored as the square board's number; each side more takes one turn off. Setup shows what this board really gets.
+const splitShift=t=>({tri:3,sq:4,pent:5,hex:6})[t]-4,splitLow=t=>Math.max(1,1+splitShift(t)),splitTurns=(t,n)=>Math.max(1,n-splitShift(t));
 const paintPicks=()=>{const{t,z,p,o}=chosen();document.querySelectorAll('.pick').forEach(el=>{el.querySelectorAll('button').forEach(b=>b.disabled=false);
   el.querySelectorAll('[data-pt]').forEach(b=>{const on=b.dataset.pt===t;b.classList.toggle('lit',on);b.setAttribute('aria-pressed',on);});
   const[less,out,more]=el.querySelector('.size').children;out.innerHTML=`${PRESETS[p]}<small>${z[0]} × ${z[1]}</small>`;less.disabled=p===ORDER[0];more.disabled=p==='custom';
   const m=el.querySelector('[data-more]');if(m){m.textContent='⚙ '+summary(o)+(p==='custom'&&o.plasma?' · '+LEVEL[o.level]:'');return;}
   const box=el.querySelector('.custom');box.hidden=p!=='custom';
   const set=(attr,text,low,high)=>{const[,dn,val,up]=el.querySelector(`[${attr}]`).parentElement.children;val.textContent=text;dn.disabled=low;up.disabled=high;},names=Object.keys(TIERS);
-  set('data-tier',TIER[o.tier],o.tier===names[0],o.tier===names[2]);set('data-turns',o.turns,o.turns<=1,o.turns>=9);
+  set('data-tier',TIER[o.tier],o.tier===names[0],o.tier===names[2]);const n=splitTurns(t,o.turns);set('data-turns',n+(n===1?' turn':' turns'),o.turns<=splitLow(t),o.turns>=9);
   box.querySelectorAll('.step').forEach((row,a)=>{const[dn,val,up]=[...row.children].slice(1);
     if(a<2){const[lo,hi]=SIZES[t][a?'r':'c'];val.textContent=z[a];dn.disabled=z[a]<=lo;up.disabled=z[a]>=hi;}
     else{const L=Object.keys(LEVEL),i=L.indexOf(o.level);row.hidden=!o.plasma;val.textContent=LEVEL[o.level];dn.disabled=i<=0;up.disabled=i>=L.length-1;}});
@@ -805,7 +807,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.pick button');i
   else if(D.lv!==undefined)setUp(()=>{const L=Object.keys(LEVEL);cfg.level=L[Math.max(0,Math.min(L.length-1,L.indexOf(o.level)+d))];});
   else if(D.on)setUp(()=>{cfg[D.on]=!o[D.on];});
   else if(D.tier!==undefined){const L=Object.keys(TIERS);setTier(L[Math.max(0,Math.min(2,L.indexOf(o.tier)+d))]);}
-  else if(D.turns!==undefined)setUp(()=>{cfg.turns=Math.max(1,Math.min(9,o.turns+d));});});
+  else if(D.turns!==undefined)setUp(()=>{cfg.turns=Math.max(splitLow(t),Math.min(9,splitTurns(t,o.turns)+splitShift(t)+d));});});
 $('gridKey').onclick=()=>{click();$('gridpop').hidden=false;paintPicks();$('gdone').focus({preventScroll:true});};$('gdone').onclick=()=>{$('gridpop').hidden=true;click();};
 $('togs').innerHTML=TG.map(([k,n])=>`<button type="button" class="tog" role="switch" data-t="${k}"><i class="bat"></i>${n}</button>`).join('');
 const startHtml=t=>`<div class="start locked"><button type="button" class="go" tabindex="-1">${t}</button><button type="button" class="cover"><span>Lift</span></button></div>`;

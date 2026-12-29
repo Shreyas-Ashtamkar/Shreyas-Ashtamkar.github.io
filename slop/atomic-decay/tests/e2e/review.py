@@ -144,7 +144,7 @@ def N3(br):
     H.context.close()
 def N4(br):
     H,G,online=room(br,'Ann','Bob'); join(G,online,H); G.wait_for_selector('#rme'); G.evaluate('window.__lat=1100'); G.wait_for_timeout(300); G.click('#rme')
-    H.click('#gridKey'); H.click('#gridpop .size button >> nth=-1'); H.click('#gdone'); H.wait_for_timeout(3000)
+    H.click('#online [data-sz] >> nth=-1'); H.wait_for_timeout(3000)
     ok(not H.evaluate('AD.net.seats[1].ready'),'N4 a “Ready” for the old setup does not count for the new one')
     G.evaluate('window.__lat=0'); G.wait_for_timeout(2000); G.click('#rme'); H.wait_for_function('AD.net.seats[1].ready',timeout=8000); ok(True,'N4 a fresh “Ready” does'); H.context.close()
 def N7(br):

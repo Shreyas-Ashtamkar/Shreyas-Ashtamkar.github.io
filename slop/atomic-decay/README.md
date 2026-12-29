@@ -13,7 +13,7 @@ A turn-based board game for 2–6 players. Put marbles ("particles") into cells;
 8. **Extinguisher** (Critical and Meltdown): you start with none and earn one when your own tap sets off 3 or more splits; hold at most 2 (3 on large boards, 4 on the biggest). It clears one plasma tile, or sprays an atom so it holds one more particle for 2 of your moves; then, with its normal full number, it bursts at once.
 9. One power a turn. **Untested beta** (Developer options): triangle boards, Fuse, Coupled cores.
 
-**Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods and, above 70% pressure, shortens countdowns. Every part can be changed on the setup card. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
+**Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods and, above 70% pressure, shortens countdowns. Every part can be changed in Configuration. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 
 Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle without its tips, the pentagon board a Cairo weave. Every cell has at least two neighbours.
 
@@ -22,7 +22,7 @@ Board shape, size (every board that fits the screen, by cell count) and plasma l
 ## Play
 - **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
 - **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, numbers (one of the two stays on), fast, sound, loading screen. Start always plays with the last settings; the round Configure button changes them.
-- **Setting up reactor**: nothing is locked. Starting a game on this device shows the reactor being set up for about 5 s (tap to skip, or open the lessons); the real board is behind the glass, the mist clears, and the zoom lands on it. Settings can turn it off. Online it only covers real waits.
+- **Setting up reactor**: nothing is locked. Starting a game on this device shows the reactor being set up for about 5 s ("How to play" opens the manual and the game waits until it closes); the real board is behind the glass, the mist clears, and the zoom lands on it. Settings can turn it off. Online it only covers real waits.
 - **Hint line**: one line above the board on what to do next, in a player's first turns and when a power is picked; after 10 idle seconds, whose turn it is.
 - **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Stable, 1 to 7 before Critical and all 12 before Meltdown.
 - If every person is knocked out while bots play on, you can watch or start again.

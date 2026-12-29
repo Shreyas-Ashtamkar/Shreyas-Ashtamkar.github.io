@@ -16,7 +16,7 @@ def tap(pg,i):
     pg.mouse.click(q['x'],q['y'])
 def start(pg):
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
-    if pg.is_visible('#kskip'): pg.click('#kskip')
+    if pg.is_visible('#setup'): pg.mouse.click(8,8)
 with sync_playwright() as p:
     br=p.chromium.launch(); pg=br.new_page(viewport={'width':412,'height':775}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -74,28 +74,29 @@ with sync_playwright() as p:
     pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];S.fz=[1,1];S.lk=[1,1];[[12,0,3],[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));AD.S=S})()")
     pg.click('#fuse'); tap(pg,12); pg.click('#fusepick [data-k="2"]'); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.c[12].t===2&&AD.S.c[12].f===1'),'fuse lit for 2 turns')
     pg.evaluate("AD.S=Object.assign(AD.S,{used:false})"); pg.click('#link'); tap(pg,0); tap(pg,20); pg.wait_for_function('!AD.busy'); ok(pg.evaluate('AD.S.links.length')==1,'two atoms coupled'); pg.screenshot(path='/tmp/ad-beta.png')
-    ok(pg.is_hidden('[data-pt=tri]') and pg.is_hidden('[data-b=tri]'),'triangle is out of the normal setup')
+    ok(pg.is_hidden('[data-b=tri]'),'triangle is out of the normal setup')
     pg.click('#again'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.cur===1'); tap(pg,29); pg.wait_for_function('!AD.busy&&AD.S.cur===0')
     pg.click('#undo'); ok(pg.evaluate('AD.S.cur')==1 and pg.evaluate('AD.S.c[29].n')==0,'pass and play: undo steps back one move')
     pg.click('#again'); ok(pg.evaluate('AD.S.turn')==0,'restart'); pg.click('#exit'); go(pg)
     pg.click('#conf'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); 
-    ok('30 cells' in pg.text_content('#right .pick .size'),'a phone starts at 30 cells')
-    pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('30 cells' in pg.text_content('#right .pick .size') and pg.text_content('#right .pick .custom, #right .pick .size')!=None,'plus steps to the next grid, here the wider 30')
-    pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('32 cells' in pg.text_content('#right .pick .size'),'then the next count up')
-    bb=pg.locator('#right .pick [data-sz][data-d="1"]').bounding_box(); pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2); pg.mouse.down(); pg.wait_for_timeout(1400); pg.mouse.up()
-    held=int(pg.text_content('#right .pick .size output').split()[0]); ok(held>=40,'holding plus runs ahead (%d)'%held); pg.wait_for_timeout(400); ok(int(pg.text_content('#right .pick .size output').split()[0])==held,'and stops on release')
-    pg.evaluate("document.querySelector('#right .pick [data-sz][data-d=\"-1\"]').click()"); ok(int(pg.text_content('#right .pick .size output').split()[0])<=held,'minus goes back')
+    ok('30 cells' in pg.text_content('#pass .pick .size'),'a phone starts at 30 cells')
+    pg.locator('#pass .pick [data-sz][data-d="1"]').click(); ok('30 cells' in pg.text_content('#pass .pick .size'),'plus steps to the next grid, here the wider 30')
+    pg.locator('#pass .pick [data-sz][data-d="1"]').click(); ok('32 cells' in pg.text_content('#pass .pick .size'),'then the next count up')
+    bb=pg.locator('#pass .pick [data-sz][data-d="1"]').bounding_box(); pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2); pg.mouse.down(); pg.wait_for_timeout(1400); pg.mouse.up()
+    held=int(pg.text_content('#pass .pick .size output').split()[0]); ok(held>=40,'holding plus runs ahead (%d)'%held); pg.wait_for_timeout(400); ok(int(pg.text_content('#pass .pick .size output').split()[0])==held,'and stops on release')
+    pg.evaluate("document.querySelector('#pass .pick [data-sz][data-d=\"-1\"]').click()"); ok(int(pg.text_content('#pass .pick .size output').split()[0])<=held,'minus goes back')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
     start(pg); n=pg.evaluate('AD.B.N'); ok(n>32 and pg.evaluate('AD.S.c.length')==n,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=54,'board fits without oversized cells'); pg.click('#exit'); go(pg)
     # settings saved before the levels were renamed still load
     kept=pg.evaluate("localStorage['ad-console']"); pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'mid',level:'critical',size:'custom',seen:true}))"); pg.reload(); go(pg)
-    ok(pg.text_content('#tiername')=='Critical' and 'Extreme' in pg.text_content('#left [data-more]'),'old saved settings load under the new names'); pg.evaluate("k=>localStorage.setItem('ad-console',k)",kept); pg.reload(); go(pg)
-    # custom: columns, rows, plasma level and the on/off switches, on the setup card
-    pg.click('#conf'); pg.wait_for_timeout(1000); pg.click('#right .pick [data-more]')
-    ok('cells' in pg.text_content('#gridpop .size') and pg.is_visible('#gridpop .custom'),'columns and rows are on the setup card')
-    pg.locator('#gridpop [data-ax="0"]:enabled').first.click(); pg.click('#gridpop [data-lv][data-d="1"]'); pg.screenshot(path='/tmp/ad-setup.png')
-    for k in ('plasma','laser','rod','ext'): pg.click('#gridpop [data-on=%s]'%k)
-    ok(pg.is_hidden('#gridpop [data-lv][data-d="1"]'),'no plasma level without plasma'); pg.click('#gdone'); pg.screenshot(path='/tmp/ad-lobby.png')
+    ok(pg.text_content('#tiername')=='Critical','old saved settings load under the new names'); pg.evaluate("k=>localStorage.setItem('ad-console',k)",kept); pg.reload(); go(pg)
+    # every option sits on the setup panel itself, which covers the reactor
+    pg.click('#conf'); pg.wait_for_timeout(1000); ok(pg.locator('#pass .types, #gridpop, [data-more]').count()==0,'no shapes and no second setup screen')
+    ok(pg.evaluate("(()=>{const w=document.getElementById('window').getBoundingClientRect(),p=document.getElementById('right').getBoundingClientRect();return p.top<=w.top+1&&p.bottom>=w.bottom})()"),'the reactor is covered'); pg.screenshot(path='/tmp/ad-setup.png')
+    t0=pg.text_content('#pass .pick [data-turns] >> nth=0 >> xpath=..'); ok('Decay after' in t0,'decay sits there too: '+t0)
+    for k in ('plasma','laser','rod','ext'): 
+        if pg.get_attribute('#pass [data-on=%s]'%k,'aria-checked')=='true': pg.click('#pass [data-on=%s]'%k)
+    ok(pg.locator('#pass [data-on=rush]').is_disabled(),'no fast decay without plasma'); pg.screenshot(path='/tmp/ad-lobby.png')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod]')==[False,False,False],'switches reach the game')
     ok(pg.is_hidden('#ext') and pg.is_hidden('#gauge') and pg.is_hidden('#beam') and pg.is_hidden('#graph'),'gauge and powers hidden'); pg.screenshot(path='/tmp/ad-plain.png'); pg.click('#exit'); go(pg)
@@ -149,7 +150,7 @@ with sync_playwright() as p:
     # the console's LCD says what Start will launch
     lcd=lambda:pg.text_content('#next'); go(pg); pg.click('#mBot'); a=lcd(); ok(a.startswith('1 bot · ') and 'Square' in a,'LCD: '+a)
     pg.click('#mHuman'); a=lcd(); ok(a.startswith('2 players · Square'),'LCD: '+a); pg.click('#boards [data-b=hex]') if pg.locator('#boards [data-b=hex]').count() else pg.click('#boards button >> nth=1'); a=lcd(); ok('Hex' in a,'LCD: '+a); pg.click('#boards button >> nth=0'); pg.click('#mBot')
-    pg.click('#conf'); pg.wait_for_timeout(700); t=lcd(); pg.click('#seatsL .skill'); ok(lcd()!=t,'LCD follows the bot skill: '+lcd()); pg.click('#left [data-save]'); pg.wait_for_timeout(700); pg.click('#menu')
+    pg.click('#conf'); pg.wait_for_timeout(700); t=lcd(); pg.click('#seatsL .skill'); ok(lcd()==t and not any(k in t for k in('Easy','Medium','Hard')),'LCD leaves the bot level out: '+lcd()); pg.click('#left [data-save]'); pg.wait_for_timeout(700); pg.click('#menu')
     pg.click('#how'); pg.click('.front'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(900)
     ok(pg.locator('.front').count()==1,'the cover of the new opening stays'); pg.click('.front'); pg.wait_for_selector('.front',state='detached')
     pg.click('.paper [data-go] >> nth=6'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(2500); ok(pg.locator('.front').count()==1 and pg.locator('.leaf').count()==2,'a jump cut short leaves a clean book')

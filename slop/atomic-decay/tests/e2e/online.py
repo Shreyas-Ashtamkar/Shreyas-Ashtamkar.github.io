@@ -30,7 +30,7 @@ def play(pgs,turns):
         ok(len({state(x) for x in pgs})==1,'turn %d identical'%t) if t%5==0 else (len({state(x) for x in pgs})==1 or ok(False,'differ at %d'%t))
 def startGame(host,guests):
     for g in guests: g.click('#rme')
-    guests[0].wait_for_selector('#setup.wait'); guests[0].wait_for_timeout(700); ok('Waiting for' in guests[0].text_content('#kp') and guests[0].is_hidden('#kskip'),'a ready guest waits at the reactor: '+guests[0].text_content('#kp')); guests[0].screenshot(path='/tmp/ad-o-wait.png'); guests[0].click('#kback'); guests[0].wait_for_selector('#setup',state='hidden'); guests[0].click('#rme')
+    guests[0].wait_for_selector('#setup.wait'); guests[0].wait_for_timeout(700); ok('Waiting for' in guests[0].text_content('#kp') and guests[0].is_hidden('#kmanual'),'a ready guest waits at the reactor: '+guests[0].text_content('#kp')); guests[0].screenshot(path='/tmp/ad-o-wait.png'); guests[0].click('#kback'); guests[0].wait_for_selector('#setup',state='hidden'); guests[0].click('#rme')
     host.click('#rme'); host.wait_for_function("!document.querySelector('#wellR .start').classList.contains('locked')",timeout=8000)
     host.click('#wellR .cover'); host.wait_for_timeout(450); host.click('#wellR .go')
     for pg in [host]+guests: pg.wait_for_function('AD.net.on',timeout=8000)
@@ -43,17 +43,18 @@ with sync_playwright() as p:
     Bp=mk(ctx,'Bob'); join(Bp,code); A.wait_for_function('AD.net.seats.length===2&&AD.net.seats[1].sync',timeout=8000)
     ok(Bp.evaluate('[AD.RULES.plasmaAbove,AD.RULES.laserWait]')==[45,3],'guest holds the host\'s developer options')
     ok(A.evaluate("document.querySelector('#wellR .start').classList.contains('locked')"),'start locked until everyone is ready')
-    ok(Bp.locator('#gridKey').is_disabled(),'only the host can change the grid')
-    A.click('#gridKey'); A.click('#gridpop [data-sz][data-d="1"]'); A.click('#gridpop [data-on=rod]'); A.click('#gdone'); Bp.wait_for_function('AD.net.size[0]===6&&AD.net.opt.rod===false',timeout=8000)
+    ok(Bp.locator('#online .pick button:enabled').count()==0,'only the host can change the grid')
+    A.screenshot(path='/tmp/ad-room1.png'); A.click('#online [data-sz][data-d="1"]'); A.click('#online [data-on=rod]'); Bp.wait_for_function('AD.net.size[0]===6&&AD.net.opt.rod===false',timeout=8000)
     # A board too big for one guest: they stay, can't be Ready, and the host is told who
-    Bp.set_viewport_size({'width':320,'height':540}); A.click('#gridKey')
-    for k in range(9): A.click('#gridpop [data-ax="1"]:enabled >> nth=-1') if A.locator('#gridpop [data-ax="1"][data-d="1"]').is_enabled() else None
-    A.click('#gdone'); Bp.wait_for_function("document.querySelector('#rme')?.disabled",timeout=8000); ok('too big' in Bp.text_content('#lcdR'),'the guest is told: '+Bp.text_content('#lcdR'))
+    Bp.set_viewport_size({'width':320,'height':540})
+    for k in range(60):
+        if A.locator('#online [data-sz][data-d="1"]').is_enabled(): A.click('#online [data-sz][data-d="1"]')
+    Bp.wait_for_function("document.querySelector('#rme')?.disabled",timeout=8000); ok('too big' in Bp.text_content('#lcdR'),'the guest is told: '+Bp.text_content('#lcdR'))
     A.wait_for_function("AD.net.seats[1].small",timeout=8000); ok('Bob' in A.text_content('#lcdR') and 'too small' in A.text_content('#seatsR').lower(),'the host sees who: '+A.text_content('#lcdR'))
-    Bp.screenshot(path='/tmp/ad-toobig.png'); A.click('#gridKey')
-    for k in range(9):
-        if A.locator('#gridpop [data-ax="1"][data-d="-1"]').is_enabled() and A.evaluate('AD.net.size[1]')>5: A.click('#gridpop [data-ax="1"][data-d="-1"]')
-    A.click('#gdone'); Bp.wait_for_function("!document.querySelector('#rme').disabled",timeout=8000); ok(True,'Ready unlocks when the host picks a smaller board'); Bp.set_viewport_size({'width':412,'height':775}); Bp.wait_for_timeout(600)
+    Bp.screenshot(path='/tmp/ad-toobig.png')
+    for k in range(80):
+        if A.evaluate("AD.net.size.join()!=='6,5'"): A.click('#online [data-sz][data-d="-1"]')
+    Bp.wait_for_function("!document.querySelector('#rme').disabled",timeout=8000); ok(True,'Ready unlocks when the host picks a smaller board'); Bp.set_viewport_size({'width':412,'height':775}); Bp.wait_for_timeout(600)
     A.screenshot(path='/tmp/ad-room.png'); startGame(A,[Bp]); ok(Bp.is_hidden('#graph') and Bp.evaluate('AD.B.opt.rod')==False,'guest gets the host\'s switches'); play([A,Bp],16)
     ok(Bp.evaluate('[AD.B.size[0],AD.S.c.length]')==[6,30],'guest plays on the host\'s grid')
     Bp.set_viewport_size({'width':320,'height':540}); Bp.wait_for_timeout(600); ok(Bp.evaluate('AD.net.on&&!!AD.B'),'a guest who rotates or resizes mid-match stays in'); Bp.set_viewport_size({'width':412,'height':775})
@@ -62,7 +63,7 @@ with sync_playwright() as p:
     Bp.evaluate('AD.net.conn.close()'); Bp.wait_for_function('AD.net.conn&&AD.net.conn.open',timeout=15000); Bp.wait_for_timeout(800); ok(state(A)==state(Bp) and not A.evaluate('AD.net.L.out[1]'),'a dropped guest reconnects into the same game')
     if A.evaluate('AD.net.L.win<0'): play([A,Bp],4)
     A.click('#exit'); go(A); Bp.wait_for_function('!AD.net.on',timeout=8000); ok(A.evaluate("document.getElementById('deck').dataset.at")=='mid','host exit goes to the console and closes the room')
-    ok(Bp.locator('#left [data-pt]:disabled, #left [data-on]:disabled').count()==0,'a guest who has left can set up their own game again')
+    ok(Bp.locator('#left [data-sz][data-d="1"]:disabled, #left [data-on=laser]:disabled').count()==0,'a guest who has left can set up their own game again')
     for pg in ctx.pages: pg.close()
     A=mk(ctx,'Ann','{"laserWait":3}'); online(A); code=A.text_content('#code')
     Bp=mk(ctx,'Bob'); join(Bp,code); C=mk(ctx,'Cat'); join(C,code); A.wait_for_function('AD.net.seats.length===3&&AD.net.seats.every(s=>s.sync)',timeout=8000); A.wait_for_timeout(500)

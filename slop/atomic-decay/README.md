@@ -17,7 +17,7 @@ A turn-based board game for 2–8 players. Put marbles ("particles") into cells;
 
 Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle without its tips, the pentagon board a Cairo weave. Every cell has at least two neighbours.
 
-A board is best for as many players as its cells have corners (triangle 3 … octagon 8); more is allowed, with one note that can be switched off. Heptagon and octagon boards are alpha, switched on in Developer options: the graphite gaps between their cells absorb every particle that hits them, and they are not balanced.
+A board is best for as many players as its cells have corners (triangle 3 … hexagon 6); more is allowed, with one note that can be switched off.
 
 Board shape, size (every board that fits the screen, by cell count) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 

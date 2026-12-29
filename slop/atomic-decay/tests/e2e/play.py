@@ -145,15 +145,9 @@ with sync_playwright() as p:
     ok(a.evaluate("(()=>{const r=[...document.querySelectorAll('#seatsL .seat')].at(-1).getBoundingClientRect(),p=document.querySelector('#left .pick').getBoundingClientRect();return r.bottom<=p.top+1})()"),'all eight seats sit above the rules on a small phone')
     a.click('#wBots [aria-label=Fewer]'); a.wait_for_selector('#advise:not([hidden])',timeout=5000); a.check('#advno'); a.click('#advok'); a.click('#wBots [aria-label=Fewer]'); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'and never again once ticked')
     a.reload(); go(a); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'also after a reload'); a.close()
-    # Heptagon and octagon are alpha: off until switched on, and picking one says so
+    # A saved setup that names a removed shape opens on squares
     a=br.new_page(viewport={'width':412,'height':775}); a.on('pageerror',lambda e:errs.append(str(e))); a.route('**/peerjs*',lambda r:r.abort())
-    a.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,mode:'human',people:8}))}"); a.goto(B); ok(a.is_hidden('[data-b=hept]') and a.is_hidden('[data-b=oct]'),'alpha boards start off')
-    a.evaluate("document.getElementById('betahept').click();document.getElementById('betaoct').click()"); go(a)
-    for k,n in(('hept',23),('oct',20)):
-        a.click('[data-b=%s]'%k); ok('balanced' in a.text_content('#pl'),k+' says it is not balanced'); a.click('#pok'); a.screenshot(path='/tmp/ad-shapes.png')
-        start(a); a.wait_for_function('window.AD&&AD.B'); ok(a.evaluate('[AD.B.type,AD.B.N,AD.S.P]')==[k,n,8],'%s starts with eight players'%k); a.wait_for_timeout(300); a.screenshot(path='/tmp/ad-%s.png'%k); a.click('#exit'); go(a); a.wait_for_timeout(1200)
-        if a.is_visible('#advise'): a.click('#advok')
-    a.close()
+    a.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,board:'oct',oct:true}))"); a.goto(B); go(a); ok(a.get_attribute('[data-b=sq]','aria-pressed')=='true' and a.locator('[data-b=oct],[data-b=hept]').count()==0,'a removed shape falls back to squares'); a.close()
     # The manual: closing and opening again while a page is still moving
     # the manual is a real pop-up: Tab stays in it, the menu behind is out of reach, reading moves on with the page
     pg.click('#exit'); pg.goto(B); pg.focus('#how'); pg.keyboard.press('Enter'); ok(pg.evaluate("document.getElementById('land').inert&&document.activeElement.className.includes('front')"),'manual: the menu behind is inert, focus on the cover')

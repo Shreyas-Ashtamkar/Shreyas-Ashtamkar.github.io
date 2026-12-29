@@ -11,9 +11,9 @@ for(const[t,n,q]of[['sq',30,4],['hex',30,6],['tri',33,3],['pent',30,5]]){const b
 // every board is a full rectangle, and a cell needs exactly as many particles as it has sides shared with other cells
 const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
 // every size of every shape: equal sides, none cut at the rim, at least two neighbours, all connected
-for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){if(''+fit(ty,[c,r])!==''+[c,r])continue;const b=makeBoard(ty,[c,r]),g=Engine(b),F=g.fresh(2),id=ty+' '+c+'x'+r,corners={sq:[4],hex:[6],tri:[3],pent:[5],hept:[7],oct:[8]}[ty];
+for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){if(''+fit(ty,[c,r])!==''+[c,r])continue;const b=makeBoard(ty,[c,r]),g=Engine(b),F=g.fresh(2),id=ty+' '+c+'x'+r,corners={sq:[4],hex:[6],tri:[3],pent:[5]}[ty];
   const sides=b.poly.flatMap(p=>p.map(([x,y],k)=>{const[u,v]=p[(k+1)%p.length];return Math.hypot(u-x,v-y);}));A(Math.max(...sides)-Math.min(...sides)<.01,id+' equal sides');
-  b.poly.forEach((p,i)=>{A(corners.includes(p.length),id+' corners '+i);A(b.nb[i].length>=2&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length+(b.walls?b.walls[i].length:0));b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
+  b.poly.forEach((p,i)=>{A(corners.includes(p.length),id+' corners '+i);A(b.nb[i].length>=2&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length);b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
   const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}}
 // plasma depth: the corner may have two layers round it; with a third it returns. A whole board of plasma can't happen.
 {const near=n=>{const F=G.fresh(2);for(let i=0;i<30;i++)if((i/5|0)+i%5<=n)F.c[i].m=5;return F;};let F=near(2);G.limit(F);A.equal(F.c[0].m,5);F=near(3);G.limit(F);A.equal(F.c[0].m,0);A.equal(F.c[1].m,5);F=near(99);G.limit(F);A(F.c.some(c=>!c.m));}
@@ -146,9 +146,6 @@ console.log('first-turn rods ok');
 // the countdown badge stays inside its own cell on every shape and size
 {const badgeSpot=new Function(src+';return badgeSpot')();for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]);b.poly.forEach((P,i)=>{const q=badgeSpot(b,i);P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,ty+' '+c+'x'+r+' cell '+i);});});}}console.log('badges ok');}
 
-// graphite gaps: an inner octagon needs 8, sends 4 to its neighbours and the gaps take 4; the edge of the board is not a gap
-{const b=makeBoard('oct',[4,5]),g=Engine(b),need=i=>g.need(g.fresh(2),i);A.deepEqual([need(0),need(1),need(5)],[3,5,8]);const F=g.fresh(2);F.moved=[3,3];put(F,5,0,7);put(F,19,1,1);const T=g.play(F,{t:'place',i:5}).S;A.equal(T.c[5].n,0);A.equal(T.c.reduce((a,c)=>a+c.n,0),5,'four arrive, four are gone');}
-{const b=makeBoard('hept',[3,5]);A(b.walls.some(w=>w.length>0),'heptagon boards have gaps');A(b.walls.every((w,i)=>w.length+b.nb[i].length<=7));}
 // a rod can be placed and reinforced in one turn: two rods, one power, and the move is still yours
 {const g=Engine(makeBoard('sq',null,{rod:true}));let F=g.fresh(2);F.moved=[3,3];F.ch=[[0,3,0,0],[0,3,0,0]];put(F,12,0,1);put(F,29,1,1);const e=makeBoard('sq').eid['12_13'],m={t:'wall',e,d:1};
   let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed takes a second');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,1,0]);A(!g.legal(T,m));A(g.legal(T,{t:'place',i:0}));

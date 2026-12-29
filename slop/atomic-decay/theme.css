@@ -108,7 +108,7 @@ em.beta,em.alpha,.shape small,#mOnline small,.tagb{display:inline-block;font:700
 .pair{--s:73px;display:flex;flex-wrap:wrap;gap:0;align-content:center;justify-content:center}
 .shape{position:relative;flex:none;width:var(--s);height:calc(var(--s)*.94);display:grid;place-items:center;font:700 11px/1 var(--face);text-transform:uppercase;letter-spacing:-.01em;background-repeat:no-repeat;background-color:transparent;background-position:0 50%;background-size:calc(var(--s)*2.18) calc(var(--s)*1.09);transition:transform .07s;color:#d8d0c0}
 .shape{background-position:calc(var(--s)*-.045) 50%}.shape.lit{background-position:calc(var(--s)*-1.135) 50%;color:#17130d}.shape:active{transform:scale(.96)}
-.shape[data-b=hept]{background-image:url(img/b-hept.webp)}.shape[data-b=oct]{background-image:url(img/b-oct.webp)}.shape[data-b=sq]{background-image:url(img/b-sq.webp)}.shape[data-b=hex]{background-image:url(img/b-hex.webp)}.shape[data-b=pent]{background-image:url(img/b-pent.webp)}.shape[data-b=tri]{background-image:url(img/b-tri.webp)}.shape[data-b=tri] span{margin-top:28%}
+.shape[data-b=sq]{background-image:url(img/b-sq.webp)}.shape[data-b=hex]{background-image:url(img/b-hex.webp)}.shape[data-b=pent]{background-image:url(img/b-pent.webp)}.shape[data-b=tri]{background-image:url(img/b-tri.webp)}.shape[data-b=tri] span{margin-top:28%}
 .shape small{position:absolute;right:0;top:2px;font-size:9px;padding:2px 3px}
 .pair:has([data-b=pent][hidden]):has([data-b=tri][hidden]){--s:86px}
 .startbay{display:grid;place-items:center}
@@ -219,8 +219,6 @@ body:has(:is(#learnpop,#tune,#credpop,#histpop):not([hidden])) #hull{z-index:21}
 @media(max-width:345px){#seatsL .seat{grid-template-columns:18px minmax(0,1fr) 62px;gap:4px}#seatsL .skill{font-size:10.5px}.flips .tog{font-size:8.5px}}
 .turnbox:has(#score>:nth-child(5)) #turn{font-size:12px!important}.turnbox.news #score{display:none}#msg{min-height:0}
 /* six shape buttons need to be smaller */
-.pair:has(.shape[data-b=hept]:not([hidden]),.shape[data-b=oct]:not([hidden])){--s:60px}.pair:has(.shape[data-b=hept]:not([hidden]),.shape[data-b=oct]:not([hidden])) .shape{font-size:9.5px}
-@media(max-height:740px){.pair:has(.shape[data-b=hept]:not([hidden]),.shape[data-b=oct]:not([hidden])){--s:48px}.pair:has(.shape[data-b=hept]:not([hidden]),.shape[data-b=oct]:not([hidden])) .shape{font-size:8.5px}}
 /* a room of more than four: your own seat across the top, everyone else two to a row */
 #online .seats:has(>:nth-child(5)){grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:3px;min-height:0;overflow-y:auto}#online .seats:has(>:nth-child(5)) .seat{height:auto;min-height:36px;border-width:5px;padding:0 2px}#online .seats:has(>:nth-child(5)) .seat.mine{grid-column:1/-1}
 #online .seats:has(>:nth-child(5)) .seat:not(.mine){grid-template-columns:14px minmax(0,1fr);gap:0 6px;font-size:11px;line-height:1.15}#online .seats:has(>:nth-child(5)) .seat:not(.mine)>i{width:12px;height:12px;grid-row:span 2}#online .seats:has(>:nth-child(5)) .seat:not(.mine) span{grid-column:2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

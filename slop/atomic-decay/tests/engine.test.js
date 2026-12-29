@@ -147,3 +147,5 @@ console.log('engine ok');
 {const b=makeBoard('sq'),g=Engine(b),e=b.eid['0_1'];let S=g.fresh(3);S=g.play(S,{t:'place',i:0}).S;S=g.play(S,{t:'wall',e,d:1}).S;S=g.play(S,{t:'place',i:29}).S;
   A.equal(S.cur,2);A(!g.legal(S,{t:'wall',e,d:1}));A(!g.legal(S,{t:'wall',e,d:-1}));A(g.legal(S,{t:'place',i:14}));}
 console.log('first-turn rods ok');
+// the countdown badge stays inside its own cell on every shape and size
+{const badgeSpot=new Function(src+';return badgeSpot')();for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]);b.poly.forEach((P,i)=>{const q=badgeSpot(b,i);P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,ty+' '+c+'x'+r+' cell '+i);});});}}console.log('badges ok');}

@@ -46,7 +46,7 @@ with sync_playwright() as p:
     ok(Bp.locator('#gridKey').is_disabled(),'only the host can change the grid')
     A.click('#gridKey'); A.click('#gridpop [data-sz][data-d="1"]'); A.click('#gridpop [data-on=rod]'); A.click('#gdone'); Bp.wait_for_function('AD.net.size[0]===6&&AD.net.opt.rod===false',timeout=8000)
     A.screenshot(path='/tmp/ad-room.png'); startGame(A,[Bp]); ok(Bp.is_hidden('#graph') and Bp.evaluate('AD.B.opt.rod')==False,'guest gets the host\'s switches'); play([A,Bp],16)
-    ok(Bp.evaluate('[AD.B.size[0],AD.S.c.length]')==[6,48],'guest plays on the host\'s grid')
+    ok(Bp.evaluate('[AD.B.size[0],AD.S.c.length]')==[6,30],'guest plays on the host\'s grid')
     ok(Bp.locator('#again').is_hidden() and Bp.locator('#undo').is_hidden(),'no undo or rematch for a guest')
     q=A.evaluate('AD.net.q'); Bp.evaluate("AD.net.conn.send({t:'move',q:999,m:{t:'place',i:0}});AD.net.conn.send({t:'move',q:%d,m:{t:'quit',p:0}})"%q); A.wait_for_timeout(400); ok(A.evaluate('AD.net.q')==q,'stale and forged moves are ignored')
     Bp.evaluate('AD.net.conn.close()'); Bp.wait_for_function('AD.net.conn&&AD.net.conn.open',timeout=15000); Bp.wait_for_timeout(800); ok(state(A)==state(Bp) and not A.evaluate('AD.net.L.out[1]'),'a dropped guest reconnects into the same game')
@@ -88,5 +88,5 @@ with sync_playwright() as p:
     old.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({load:false,name:'Old',sound:false,seen:true}))"); old.goto(B); go(old); online(old); old.click('#joinKey'); old.fill('#jcode',code); old.click('#jform button[type=submit]'); old.wait_for_selector('#pop:not([hidden])',timeout=8000)
     ok('Both reload' in old.text_content('#pop') and A.evaluate('AD.net.seats.length')==1,'mixed versions are refused with a clear message')
     # an open tab behind the deployed build reloads before going online
-    n=mk(ctx,'Nan'); n.evaluate("window.fetch=async()=>new Response('<a id=\"ver\" x>v9.9.9<')"); online(n); n.wait_for_selector('#pop:not([hidden])',timeout=8000); ok('New version' in n.text_content('#pop'),'a stale copy is told to reload')
+    n=ctx.new_page(); n.on('pageerror',lambda e:errs.append(str(e))); n.add_init_script("const f=window.fetch;window.fetch=async(...a)=>a[1]&&a[1].cache==='no-store'?new Response('<a id=\"ver\" x>v9.9.9<'):f(...a)"); n.goto(B); n.wait_for_selector('#pop:not([hidden])',timeout=8000); ok('New version' in n.text_content('#pop'),'a stale copy is told to reload')
     ok(errs==[],'no page errors %s'%errs); br.close()

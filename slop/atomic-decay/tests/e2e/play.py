@@ -79,18 +79,21 @@ with sync_playwright() as p:
     pg.click('#undo'); ok(pg.evaluate('AD.S.cur')==1 and pg.evaluate('AD.S.c[29].n')==0,'pass and play: undo steps back one move')
     pg.click('#again'); ok(pg.evaluate('AD.S.turn')==0,'restart'); pg.click('#exit'); go(pg)
     pg.click('#conf'); pg.wait_for_timeout(1000); ok(pg.is_visible('#seatsP .flap'),'configure slides to the lobby'); 
-    ok('Small' in pg.text_content('#right .pick .size'),'a phone starts small')
-    pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('Medium' in pg.text_content('#right .pick .size'),'size picked on the setup screen')
+    ok('30 cells' in pg.text_content('#right .pick .size'),'a phone starts at 30 cells')
+    pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('30 cells' in pg.text_content('#right .pick .size') and pg.text_content('#right .pick .custom, #right .pick .size')!=None,'plus steps to the next grid, here the wider 30')
+    pg.locator('#right .pick [data-sz][data-d="1"]').click(); ok('32 cells' in pg.text_content('#right .pick .size'),'then the next count up')
+    bb=pg.locator('#right .pick [data-sz][data-d="1"]').bounding_box(); pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2); pg.mouse.down(); pg.wait_for_timeout(1400); pg.mouse.up()
+    held=int(pg.text_content('#right .pick .size output').split()[0]); ok(held>=40,'holding plus runs ahead (%d)'%held); pg.wait_for_timeout(400); ok(int(pg.text_content('#right .pick .size output').split()[0])==held,'and stops on release')
+    pg.evaluate("document.querySelector('#right .pick [data-sz][data-d=\"-1\"]').click()"); ok(int(pg.text_content('#right .pick .size output').split()[0])<=held,'minus goes back')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000)
-    start(pg); ok(pg.evaluate('AD.B.size')==[6,8] and pg.evaluate('AD.S.c.length')==48,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=54,'board fits without oversized cells'); pg.click('#exit'); go(pg)
+    start(pg); n=pg.evaluate('AD.B.N'); ok(n>32 and pg.evaluate('AD.S.c.length')==n,'the game uses it'); ok(pg.evaluate("(()=>{const a=document.getElementById('cv').getBoundingClientRect();return a.width/(AD.B.W+24)*60})()")<=54,'board fits without oversized cells'); pg.click('#exit'); go(pg)
     # settings saved before the levels were renamed still load
     kept=pg.evaluate("localStorage['ad-console']"); pg.evaluate("localStorage.setItem('ad-console',JSON.stringify({tier:'mid',level:'critical',size:'custom',seen:true}))"); pg.reload(); go(pg)
     ok(pg.text_content('#tiername')=='Critical' and 'Extreme' in pg.text_content('#left [data-more]'),'old saved settings load under the new names'); pg.evaluate("k=>localStorage.setItem('ad-console',k)",kept); pg.reload(); go(pg)
     # custom: columns, rows, plasma level and the on/off switches, on the setup card
     pg.click('#conf'); pg.wait_for_timeout(1000); pg.click('#right .pick [data-more]')
-    for k in range(3): pg.click('#gridpop [data-sz][data-d="1"]')
-    ok('Custom' in pg.text_content('#gridpop .size') and pg.is_visible('#gridpop .custom'),'custom size')
-    pg.click('#gridpop [data-ax="0"][data-d="-1"]'); pg.click('#gridpop [data-lv][data-d="1"]'); pg.screenshot(path='/tmp/ad-setup.png')
+    ok('cells' in pg.text_content('#gridpop .size') and pg.is_visible('#gridpop .custom'),'columns and rows are on the setup card')
+    pg.locator('#gridpop [data-ax="0"]:enabled').first.click(); pg.click('#gridpop [data-lv][data-d="1"]'); pg.screenshot(path='/tmp/ad-setup.png')
     for k in ('plasma','laser','rod','ext'): pg.click('#gridpop [data-on=%s]'%k)
     ok(pg.is_hidden('#gridpop [data-lv][data-d="1"]'),'no plasma level without plasma'); pg.click('#gdone'); pg.screenshot(path='/tmp/ad-lobby.png')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
@@ -123,6 +126,14 @@ with sync_playwright() as p:
     q=br.new_page(viewport={'width':412,'height':915}); q.on('pageerror',lambda e:errs.append(str(e))); q.route('**/peerjs*',lambda r:r.abort())
     q.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;delete window.Worker;window.Worker=undefined;localStorage.setItem('ad-console',JSON.stringify({seen:true,load:false,skill:['hard','hard','hard']}))")
     q.goto(B); go(q); start(q); q.wait_for_function('window.AD&&AD.G&&!AD.busy'); tap(q,0); q.wait_for_function('AD.S.turn>=2&&!AD.busy&&AD.S.cur===0',timeout=20000); ok(True,'without a worker the bot still plays'); q.close()
+    # Screens too small to play on say so, and nothing can be pressed until they are big enough
+    v=br.new_page(viewport={'width':412,'height':775}); v.on('pageerror',lambda e:errs.append(str(e))); v.route('**/peerjs*',lambda r:r.abort())
+    v.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,size:'xl'}))"); v.goto(B); ok(v.is_hidden('#small'),'a phone is big enough')
+    for w,h,small in((300,600,True),(360,500,True),(320,540,False),(740,360,False),(640,300,True)):
+        v.set_viewport_size({'width':w,'height':h}); v.wait_for_timeout(150); ok(v.is_visible('#small')==small,'%dx%d %s'%(w,h,'is refused' if small else 'plays'))
+    # A board too big for the screen can't be picked, and a saved one shrinks to what fits; every size is a cell count
+    v.set_viewport_size({'width':320,'height':540}); go(v); v.wait_for_timeout(200); shown=int(v.text_content('#next').split('·')[-1].split()[0]); ok(shown<108,'a saved very large board shrinks on a small screen (%d cells)'%shown)
+    start(v); v.wait_for_function('window.AD&&AD.B'); ok(v.evaluate('AD.B.N')==shown,'and Start launches the board it names'); v.close()
     # The manual: closing and opening again while a page is still moving
     # the manual is a real pop-up: Tab stays in it, the menu behind is out of reach, reading moves on with the page
     pg.click('#exit'); pg.goto(B); pg.focus('#how'); pg.keyboard.press('Enter'); ok(pg.evaluate("document.getElementById('land').inert&&document.activeElement.className.includes('front')"),'manual: the menu behind is inert, focus on the cover')

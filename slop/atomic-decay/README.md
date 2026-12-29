@@ -15,7 +15,7 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 
 **Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods and, above 70% pressure, shortens countdowns. Every part can be changed on the setup card. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 
-Board shape and size (very small to very large, or custom columns, rows and plasma level) are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
+Board shape, size (every grid that fits the screen, by cell count; or columns and rows one at a time) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
 ## Play
 - **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.

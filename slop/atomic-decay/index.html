@@ -95,7 +95,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.60</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.61</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -1007,7 +1007,7 @@ const noPeer=()=>{if(typeof Peer!=='undefined')return false;say('Online play can
 const beat=()=>window.CR_PING_MS||3000;
 
 // ---- host ----
-const lobbySeats=()=>[{name:net.seats[0].name,ready:net.seats[0].ready,sync:true},...net.guests.map(g=>({name:g.name,ready:g.ready,sync:g.sync,away:!g.c.open}))];
+const lobbySeats=()=>[{name:net.seats[0].name,ready:net.seats[0].ready,sync:true},...net.guests.map(g=>({name:g.name,ready:g.ready,sync:g.sync,small:g.small,away:!g.c.open}))];
 const lobby=()=>{if(net.role!=='host')return;net.seats=lobbySeats();net.guests.forEach((g,i)=>post(g.c,{t:'lobby',rev:net.rev,...boardNow(),rules:rulesNow(),seats:net.seats,me:i+1,token:g.token}));renderRoom();};
 const host=(tries=0)=>{teardown();net.role='host';net.rev=1;takeSetup(cfg.board);net.code=Array.from({length:6},()=>ABC[Math.random()*ABC.length|0]).join('');net.seats=[{name:myName(),ready:false,sync:true}];
   if(noPeer()){renderRoom();return;}say('Opening the room…');const my=room_gen,p=newPeer(PEER+net.code);net.peer=p;
@@ -1033,8 +1033,8 @@ const drop=g=>{clearTimeout(g.gone);if(net.on&&net.guests.includes(g)&&!net.L.ou
 const sendState=g=>post(g.c,{t:'state',rev:net.rev,...boardNow(),rules:rulesNow(),names:net.names,S:net.L,q:net.q,me:g.seat,token:g.token});
 const fromGuest=(g,m)=>{
   if(m.t==='name'&&!net.on){g.name=clean(m.name);lobby();}
-  else if(m.t==='ack'){const ok=m.h===hashOf(rulesNow());if(g.sync!==ok){g.sync=ok;lobby();}}
-  else if(m.t==='ready'&&!net.on){g.ready=!!m.v&&m.rev===net.rev;lobby();}
+  else if(m.t==='ack'){const ok=m.h===hashOf(rulesNow()),small=!!m.small;if(g.sync!==ok||!!g.small!==small){g.sync=ok;g.small=small;if(small)g.ready=false;lobby();}}
+  else if(m.t==='ready'&&!net.on){g.ready=!!m.v&&m.rev===net.rev&&!g.small;lobby();}
   else if(m.t==='bye'){if(net.on){drop(g);g.token='';}else{net.guests=net.guests.filter(x=>x!==g);lobby();}}
   else if(m.t==='sync'&&net.on)sendState(g);
   else if(m.t==='move'&&net.on&&m.rev===net.rev){const v=canon(m.m);if(m.q===net.q&&g.seat===net.L.cur&&v&&G.legal(net.L,v))commit(v);else if(m.q===net.q)sendState(g);}};
@@ -1068,12 +1068,16 @@ const resume=()=>{let r=null;try{r=JSON.parse(sessionStorage.getItem(BK)||'null'
   if(!r||typeof r.token!=='string'||!r.token||typeof Peer==='undefined'||Date.now()-r.at>(window.CR_BACK_MS||60000))return false;
   teardown();toConsole();if(!cfg.net)cfg.last=cfg.mode;cfg.net=true;cfg.mode='online';ui();net.role='guest';net.code=sane(r.code);net.token=r.token;net.back=true;slideTo('right');say('Rejoining…');connect(true);return true;};
 const names=a=>(Array.isArray(a)?a:[]).slice(0,4).map((n,i)=>clean(n)||(i?'Guest '+i:'Host'));
+// A guest says whether the host's board is too big to tap on their screen; the host holds Ready back until it isn't.
+// While a name is being typed the keyboard has shrunk the window, so the last answer stands. Matches in play are left alone.
+let small=false;const ack=()=>{const a=document.activeElement;if(!a||a.tagName!=='INPUT')small=!fits(net.board,net.size);post(net.conn,{t:'ack',h:hashOf(rulesNow()),small});};
+const resized=()=>{if(net.role==='guest'&&!net.on&&net.conn?.open&&net.seats.length){ack();renderRoom();}};
 const fromHost=m=>{net.tries=0;
   if(m.t==='end'&&m.v&&m.v!==VER){gone(String(m.why||'').slice(0,80));return void latest();}
   if(m.t==='end')return gone(String(m.why||'The room closed.').slice(0,80));
   if(m.t==='ping'){if(net.on&&m.q>net.q&&!net.queue.length)post(net.conn,{t:'sync'});return;}
   if(m.t==='lobby'){net.rev=m.rev|0;if(net.on){net.on=false;net.queue=[];closeTable();}takeRules(m.rules);takeBoard(m);net.me=m.me|0;net.token=String(m.token);
-    net.seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,4).map(p=>({name:clean(p.name),ready:!!p.ready,sync:!!p.sync,away:!!p.away}));post(net.conn,{t:'ack',h:hashOf(rulesNow())});net.status='';renderRoom();return;}
+    net.seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,4).map(p=>({name:clean(p.name),ready:!!p.ready,sync:!!p.sync,small:!!p.small,away:!!p.away}));ack();net.status='';renderRoom();return;}
   if(m.t==='start'||m.t==='state'){net.rev=m.rev|0;net.back=false;takeRules(m.rules);takeBoard(m);net.names=names(m.names);net.me=m.me|0;net.token=String(m.token);net.q=m.q|0;const again=net.on;net.on=true;settle();table();if(!zooming)unrig();
     if(m.t==='state'){S=V=net.L=m.S;hud();if(S.win>=0)showEnd();}else if(!again)beep(660,.1,'sine',.1);return;}
   if(m.t==='ev'&&net.on&&m.rev===net.rev){if(m.q!==net.q)return post(net.conn,{t:'sync'});net.L=G.play(net.L,m.m,true).S;net.q++;net.sent=false;if(hashOf(net.L)!==m.h)return post(net.conn,{t:'sync'});net.queue.push(m.m);pump();}};
@@ -1085,11 +1089,11 @@ const move=m=>{if(net.role==='host')commit(m);else if(!net.sent){net.sent=true;p
 const renderRoom=()=>{if(!net.role)return;{const R=net.seats,me=R[net.me],wait=net.on?'':net.status.endsWith('…')?net.status:net.role==='guest'&&me&&me.ready?(R.every(p=>p.ready&&p.sync)?'Waiting for the host':'Waiting for the others'):'';if(wait){$('kback').textContent=net.status?'Back':'Not ready';rig(wait);}else if(!rigged&&!zooming)unrig();}const isHost=net.role==='host',R=net.seats,box=$('seatsR'),f=document.activeElement,typing=f&&f.id==='myname'?f.selectionStart:-1;
   $('code').textContent=pretty(net.code);
   box.innerHTML=[0,1,2,3].slice(0,Math.min(4,Math.max(2,R.length+1))).map(i=>{const p=R[i];if(!p)return`<div class="seat plate empty"><i></i><span>Waiting for a player</span></div>`;const mine=i===net.me;
-    return`<div class="seat plate${mine?' mine':''}"><i style="background:${COL[i]}"></i>${mine?'<input class="flap" id="myname" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Your name" placeholder="NAME">':'<span></span>'}${mine?`<button type="button" class="key ready${p.ready?' lit':''}" id="rme" aria-pressed="${p.ready}">${p.ready?'Ready':'Ready?'}</button>`:`<span>${p.away?'Away':p.ready?'Ready':p.sync?(i?'Options received':'Host'):'Joined'}</span>`}</div>`;}).join('');
+    return`<div class="seat plate${mine?' mine':''}"><i style="background:${COL[i]}"></i>${mine?'<input class="flap" id="myname" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Your name" placeholder="NAME">':'<span></span>'}${mine?`<button type="button" class="key ready${p.ready?' lit':''}" id="rme" aria-pressed="${p.ready}">${p.ready?'Ready':'Ready?'}</button>`:`<span>${p.away?'Away':p.small?'Screen too small':p.ready?'Ready':p.sync?(i?'Options received':'Host'):'Joined'}</span>`}</div>`;}).join('');
   R.forEach((p,i)=>{const row=box.children[i];if(i!==net.me)row.querySelector('span').textContent=seatName(p,i);});
   const n=$('myname');if(n){n.value=R[net.me].name;n.oninput=()=>{cfg.name=n.value;keepCfg();R[net.me].name=n.value;if(isHost)lobby();else post(net.conn,{t:'name',name:n.value});};if(typing>=0){n.focus();n.setSelectionRange(typing,typing);}
-    $('rme').onclick=()=>{click();if(isHost){net.seats[0].ready=!net.seats[0].ready;lobby();}else post(net.conn,{t:'ready',v:!R[net.me].ready,rev:net.rev});};}
-  $('lcdR').textContent=net.status||(R.length<2?'Room open':R.every(p=>p.ready&&p.sync)?(isHost?'All ready':'Waiting for the host to start'):(isHost?'Players joining':'Players ready?'));
+    $('rme').onclick=()=>{click();if(isHost){net.seats[0].ready=!net.seats[0].ready;lobby();}else post(net.conn,{t:'ready',v:!R[net.me].ready,rev:net.rev});};if(!isHost&&R[net.me].small)$('rme').disabled=true;}
+  const big=R.map((p,i)=>p.small&&i!==net.me?seatName(p,i):'').filter(Boolean);$('lcdR').textContent=net.status||(!isHost&&R[net.me]?.small?'This board is too big for your screen.':isHost&&big.length?`Board too big for ${big.join(', ')}. Pick a smaller one.`:R.length<2?'Room open':R.every(p=>p.ready&&p.sync)?(isHost?'All ready':'Waiting for the host to start'):(isHost?'Players joining':'Players ready?'));
   const mod=DIAL.filter(([k])=>RULES[k]!==STD[k]).length,what=mod?mod+' changed':'all standard';
   $('lock').textContent=isHost?`Developer options: ${what}. Shared with everyone.`:`Host's developer options: ${what}.`;
   $('gridKey').textContent=`${TN[net.board]} · ${cellsOf(net.board,net.size)} cells · ${summary(net.opt)}`;$('gridKey').disabled=!isHost;paintPicks();
@@ -1103,8 +1107,8 @@ addEventListener('pageshow',e=>{if(e.persisted)forget();});
 // An invite link opens the join box with its code filled in
 const invite=()=>{const c=sane(location.hash.slice(1));if(c.length===6){history.replaceState(null,'',location.pathname+location.search);toConsole();cfg.net=true;cfg.mode='online';ui();askJoin(pretty(c));}};
 const checkScreen=()=>{const a=document.activeElement;if(a&&a.tagName==='INPUT')return; // an on-screen keyboard shrinks the window while you type
-  const was=!$('small').hidden,now=tooSmall();$('small').hidden=!now;if(now&&!was)$('small').focus();if(!$('console').hidden)ui();};
-addEventListener('resize',checkScreen);
+  const was=!$('small').hidden,now=tooSmall();$('small').hidden=!now;if(now&&!was)$('small').focus();if(!$('console').hidden)ui();resized();};
+addEventListener('resize',checkScreen);addEventListener('focusout',()=>setTimeout(checkScreen,400));
 {const c=sane(location.hash.slice(1));latest(c.length===6?c:'');}
 home();checkScreen();if(!resume())invite();wheel('wBots','Number of bots',1,3,()=>bots,v=>bots=v);wheel('wPlayers','Number of players',2,4,()=>people,v=>{people=v;});Switches(calm);requestAnimationFrame(loop);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

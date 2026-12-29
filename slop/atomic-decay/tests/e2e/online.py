@@ -45,8 +45,18 @@ with sync_playwright() as p:
     ok(A.evaluate("document.querySelector('#wellR .start').classList.contains('locked')"),'start locked until everyone is ready')
     ok(Bp.locator('#gridKey').is_disabled(),'only the host can change the grid')
     A.click('#gridKey'); A.click('#gridpop [data-sz][data-d="1"]'); A.click('#gridpop [data-on=rod]'); A.click('#gdone'); Bp.wait_for_function('AD.net.size[0]===6&&AD.net.opt.rod===false',timeout=8000)
+    # A board too big for one guest: they stay, can't be Ready, and the host is told who
+    Bp.set_viewport_size({'width':320,'height':540}); A.click('#gridKey')
+    for k in range(9): A.click('#gridpop [data-ax="1"]:enabled >> nth=-1') if A.locator('#gridpop [data-ax="1"][data-d="1"]').is_enabled() else None
+    A.click('#gdone'); Bp.wait_for_function("document.querySelector('#rme')?.disabled",timeout=8000); ok('too big' in Bp.text_content('#lcdR'),'the guest is told: '+Bp.text_content('#lcdR'))
+    A.wait_for_function("AD.net.seats[1].small",timeout=8000); ok('Bob' in A.text_content('#lcdR') and 'too small' in A.text_content('#seatsR').lower(),'the host sees who: '+A.text_content('#lcdR'))
+    Bp.screenshot(path='/tmp/ad-toobig.png'); A.click('#gridKey')
+    for k in range(9):
+        if A.locator('#gridpop [data-ax="1"][data-d="-1"]').is_enabled() and A.evaluate('AD.net.size[1]')>5: A.click('#gridpop [data-ax="1"][data-d="-1"]')
+    A.click('#gdone'); Bp.wait_for_function("!document.querySelector('#rme').disabled",timeout=8000); ok(True,'Ready unlocks when the host picks a smaller board'); Bp.set_viewport_size({'width':412,'height':775}); Bp.wait_for_timeout(600)
     A.screenshot(path='/tmp/ad-room.png'); startGame(A,[Bp]); ok(Bp.is_hidden('#graph') and Bp.evaluate('AD.B.opt.rod')==False,'guest gets the host\'s switches'); play([A,Bp],16)
     ok(Bp.evaluate('[AD.B.size[0],AD.S.c.length]')==[6,30],'guest plays on the host\'s grid')
+    Bp.set_viewport_size({'width':320,'height':540}); Bp.wait_for_timeout(600); ok(Bp.evaluate('AD.net.on&&!!AD.B'),'a guest who rotates or resizes mid-match stays in'); Bp.set_viewport_size({'width':412,'height':775})
     ok(Bp.locator('#again').is_hidden() and Bp.locator('#undo').is_hidden(),'no undo or rematch for a guest')
     q=A.evaluate('AD.net.q'); Bp.evaluate("AD.net.conn.send({t:'move',q:999,m:{t:'place',i:0}});AD.net.conn.send({t:'move',q:%d,m:{t:'quit',p:0}})"%q); A.wait_for_timeout(400); ok(A.evaluate('AD.net.q')==q,'stale and forged moves are ignored')
     Bp.evaluate('AD.net.conn.close()'); Bp.wait_for_function('AD.net.conn&&AD.net.conn.open',timeout=15000); Bp.wait_for_timeout(800); ok(state(A)==state(Bp) and not A.evaluate('AD.net.L.out[1]'),'a dropped guest reconnects into the same game')

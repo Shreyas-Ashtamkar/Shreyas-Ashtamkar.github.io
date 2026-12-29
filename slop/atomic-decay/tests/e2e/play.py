@@ -16,7 +16,7 @@ def tap(pg,i):
     pg.mouse.click(q['x'],q['y'])
 def start(pg):
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
-    if pg.is_visible('#pok'): pg.click('#pok')
+    if pg.is_visible('#kskip'): pg.click('#kskip')
 with sync_playwright() as p:
     br=p.chromium.launch(); pg=br.new_page(viewport={'width':412,'height':775}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     ok(errs==[],'no page errors %s'%errs)
     # Each bot plays at its own level, also after Restart; a hard bot thinks in slices
     pg.close(); pg=br.new_page(viewport={'width':412,'height':915}); pg.on('pageerror',lambda e:errs.append(str(e))); pg.route('**/peerjs*',lambda r:r.abort())
-    pg.add_init_script("""window.CR_ZOOM=0;window.CR_BOT_MS=50;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,count:2,skill:['hard','easy','medium']}))""")
+    pg.add_init_script("""window.CR_ZOOM=0;window.CR_BOT_MS=50;localStorage.setItem('ad-console',JSON.stringify({seen:true,load:false,count:2,skill:['hard','easy','medium']}))""")
     pg.goto(B); go(pg); pg.evaluate("for(const i of[1,2])document.querySelector('#wBots [aria-label=More]').click()"); ok(pg.locator('#mid').get_by_text('Easy').count()==0 and pg.locator('#seatsL .skill').all_text_contents()==['Hard','Easy','Medium'],'bot levels sit in Configuration only'); ok(pg.evaluate("[...document.querySelectorAll('#seatsL .seat:has(.skill)')].every(s=>{const a=s.querySelector('.flap').getBoundingClientRect(),b=s.querySelector('.skill').getBoundingClientRect();return b.left>=a.right&&Math.abs(a.top+a.height/2-b.top-b.height/2)<4})"),'right of each name'); start(pg); pg.wait_for_function('window.AD&&AD.G&&!AD.busy')
     bots=3; want=['hard','easy','medium']
     spy="()=>{window.SK=[];if(window.spied)return;window.spied=1;const f=Worker.prototype.postMessage;Worker.prototype.postMessage=function(m,...a){SK.push([m.S.cur,m.skill]);return f.call(this,m,...a)}}"
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     pg.click('[data-t=glow]'); ok(not on('glow') and on('num'),'glow off turns numbers on'); pg.click('[data-t=num]'); ok(on('glow') and not on('num'),'numbers off turns glow on'); pg.click('#sok')
     # No worker: the bot still plays, in slices on the page
     q=br.new_page(viewport={'width':412,'height':915}); q.on('pageerror',lambda e:errs.append(str(e))); q.route('**/peerjs*',lambda r:r.abort())
-    q.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;delete window.Worker;window.Worker=undefined;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,skill:['hard','hard','hard']}))")
+    q.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;delete window.Worker;window.Worker=undefined;localStorage.setItem('ad-console',JSON.stringify({seen:true,load:false,skill:['hard','hard','hard']}))")
     q.goto(B); go(q); start(q); q.wait_for_function('window.AD&&AD.G&&!AD.busy'); tap(q,0); q.wait_for_function('AD.S.turn>=2&&!AD.busy&&AD.S.cur===0',timeout=20000); ok(True,'without a worker the bot still plays'); q.close()
     # The manual: closing and opening again while a page is still moving
     # the manual is a real pop-up: Tab stays in it, the menu behind is out of reach, reading moves on with the page
@@ -132,6 +132,9 @@ with sync_playwright() as p:
     pg.focus('.paper [data-go] >> nth=1'); pg.keyboard.press('Enter'); pg.wait_for_function("document.activeElement.tagName==='ARTICLE'&&document.activeElement.getAttribute('aria-label').startsWith('Bursting')",timeout=9000); ok(True,'manual: focus follows a jump')
     pg.focus('.bkeys button >> nth=2'); pg.keyboard.press('Enter'); pg.wait_for_function("document.querySelector('.bk .sr').textContent.startsWith('Decay, page')",timeout=5000); ok(pg.evaluate("document.activeElement.getAttribute('aria-label')")=='Next page','manual: the page is announced, focus stays on the key')
     pg.keyboard.press('Escape'); pg.wait_for_function("document.activeElement.id==='how'"); ok(not pg.evaluate("document.getElementById('land').inert"),'manual: closing gives focus back')
+    # tabs: one tap to a section, from the closed cover too; Index goes back to the contents
+    head="document.querySelector('.binder>.paper:not(.curl) h2').textContent"; pg.click('#how'); pg.wait_for_timeout(200); pg.click('.tab >> nth=3'); pg.wait_for_function("document.querySelectorAll('.leaf').length===1&&%s==='Lasers'"%head,timeout=9000); ok(pg.text_content('.tab.here')=='Powers','a tab lifts the cover and flips to its section')
+    pg.click('.tab.index'); pg.wait_for_function("document.querySelectorAll('.leaf').length===1&&%s==='Contents'"%head,timeout=9000); ok(pg.text_content('.tab.here')=='Index','the Index tab flips back'); pg.keyboard.press('Escape')
     # the console's LCD says what Start will launch
     lcd=lambda:pg.text_content('#next'); go(pg); pg.click('#mBot'); a=lcd(); ok(a.startswith('1 bot · ') and 'Square' in a,'LCD: '+a)
     pg.click('#mHuman'); a=lcd(); ok(a.startswith('2 players · Square'),'LCD: '+a); pg.click('#boards [data-b=hex]') if pg.locator('#boards [data-b=hex]').count() else pg.click('#boards button >> nth=1'); a=lcd(); ok('Hex' in a,'LCD: '+a); pg.click('#boards button >> nth=0'); pg.click('#mBot')

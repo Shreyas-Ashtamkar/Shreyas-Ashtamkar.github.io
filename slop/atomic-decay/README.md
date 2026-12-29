@@ -19,8 +19,9 @@ Board shape and size (very small to very large, or custom columns, rows and plas
 
 ## Play
 - **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
-- **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, numbers, fast, sound. Start always plays with the last settings; the round Configure button changes them.
-- **Learn first**: nothing is locked, but lifting Start's cover before the lessons for that setup asks first (Skip, or never ask).
+- **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, numbers (one of the two stays on), fast, sound, loading screen. Start always plays with the last settings; the round Configure button changes them.
+- **Setting up reactor**: nothing is locked. Starting a game on this device shows the reactor being set up for about 5 s (tap to skip, or open the lessons); the real board is behind the glass, the mist clears, and the zoom lands on it. Settings can turn it off. Online it only covers real waits.
+- **Hint line**: one line above the board on what to do next, in a player's first turns and when a power is picked; after 10 idle seconds, whose turn it is.
 - **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Stable, 1 to 7 before Critical and all 12 before Meltdown.
 - If every person is knocked out while bots play on, you can watch or start again.
 - **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.

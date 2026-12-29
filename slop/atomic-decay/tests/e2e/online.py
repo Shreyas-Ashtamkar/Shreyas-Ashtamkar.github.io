@@ -10,7 +10,7 @@ def ok(c,label):
 errs=[]
 def mk(ctx,name,extra=''):
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
-    pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'expert',unlock:true,name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
+    pg.add_init_script("window.CR_ZOOM=0;window.CR_PING_MS=700;window.CR_AWAY_MS=2500;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({tier:'expert',load:false,name:%r,sound:false,fast:true,seen:true}));localStorage.setItem('ad-tuning',%r)}"%(name,extra or '{}'))
     pg.goto(B); go(pg); return pg
 def online(pg):
     pg.click('#netbox .cover'); pg.wait_for_timeout(500); pg.click('#net'); pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go'); pg.wait_for_timeout(1200)
@@ -30,6 +30,7 @@ def play(pgs,turns):
         ok(len({state(x) for x in pgs})==1,'turn %d identical'%t) if t%5==0 else (len({state(x) for x in pgs})==1 or ok(False,'differ at %d'%t))
 def startGame(host,guests):
     for g in guests: g.click('#rme')
+    guests[0].wait_for_selector('#setup.wait'); guests[0].wait_for_timeout(700); ok('Waiting for' in guests[0].text_content('#kp') and guests[0].is_hidden('#kskip'),'a ready guest waits at the reactor: '+guests[0].text_content('#kp')); guests[0].screenshot(path='/tmp/ad-o-wait.png'); guests[0].click('#kback'); guests[0].wait_for_selector('#setup',state='hidden'); guests[0].click('#rme')
     host.click('#rme'); host.wait_for_function("!document.querySelector('#wellR .start').classList.contains('locked')",timeout=8000)
     host.click('#wellR .cover'); host.wait_for_timeout(450); host.click('#wellR .go')
     for pg in [host]+guests: pg.wait_for_function('AD.net.on',timeout=8000)
@@ -84,7 +85,7 @@ with sync_playwright() as p:
     # a phone on an old copy: told which versions clash
     A=mk(ctx,'Ann'); online(A); code=A.text_content('#code')
     old=ctx.new_page(); old.on('pageerror',lambda e:errs.append(str(e))); old.route(B,lambda r:r.fulfill(response=(x:=r.fetch()),body=__import__('re').sub(r'>v3\.0\.\d+<','>v1.0.0<',x.text())))
-    old.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({unlock:true,name:'Old',sound:false,seen:true}))"); old.goto(B); go(old); online(old); old.click('#joinKey'); old.fill('#jcode',code); old.click('#jform button[type=submit]'); old.wait_for_selector('#pop:not([hidden])',timeout=8000)
+    old.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({load:false,name:'Old',sound:false,seen:true}))"); old.goto(B); go(old); online(old); old.click('#joinKey'); old.fill('#jcode',code); old.click('#jform button[type=submit]'); old.wait_for_selector('#pop:not([hidden])',timeout=8000)
     ok('Both reload' in old.text_content('#pop') and A.evaluate('AD.net.seats.length')==1,'mixed versions are refused with a clear message')
     # an open tab behind the deployed build reloads before going online
     n=mk(ctx,'Nan'); n.evaluate("window.fetch=async()=>new Response('<a id=\"ver\" x>v9.9.9<')"); online(n); n.wait_for_selector('#pop:not([hidden])',timeout=8000); ok('New version' in n.text_content('#pop'),'a stale copy is told to reload')

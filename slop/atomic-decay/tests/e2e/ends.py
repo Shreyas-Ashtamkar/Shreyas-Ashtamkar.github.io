@@ -26,7 +26,7 @@ with sync_playwright() as p:
     br=p.chromium.launch(); errs=[]
     def page(ctx,name,extra):
         pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
-        pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;window.CR_PING_MS=700;localStorage.setItem('ad-console',JSON.stringify(Object.assign({tier:'expert',unlock:true,name:'%s',sound:false,fast:true,seen:true},%s)));"%(name,extra)); pg.goto(B); go(pg); return pg
+        pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;window.CR_PING_MS=700;localStorage.setItem('ad-console',JSON.stringify(Object.assign({tier:'expert',load:false,name:'%s',sound:false,fast:true,seen:true},%s)));"%(name,extra)); pg.goto(B); go(pg); return pg
     for mode in('bot','human'):
         ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'%s'}"%mode); pg.route('**/peerjs*',lambda r:r.abort())
         pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')

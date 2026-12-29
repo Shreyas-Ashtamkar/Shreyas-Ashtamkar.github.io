@@ -95,7 +95,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.68</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.69</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -437,7 +437,8 @@ const ball=(x,p,X,Y,s)=>{s*=Math.min(1,Math.pow(64/(60*(parseFloat(cv.style.widt
 const huddle=n=>{const k=Math.min(8,n),r=RULES.ball,R=k<2?0:r*.98/Math.sin(Math.PI/k);return{r,at:Array.from({length:k},(_,j)=>{const a=j*2*Math.PI/k+(k===4?-Math.PI*.75:k===2?Math.PI:-Math.PI/2);return[Math.cos(a)*R,Math.sin(a)*R];})};};
 // ---- game ----
 let B,G,S,V,lid=false,act=null,busy=false,arm=0,seats=[],hist=[],gen=0,note='',cur=-1,sc=1,playing=false,paths=new Map(),needle=0,shown='';const M=12,cv=$('cv'),x=cv.getContext('2d'),main=x;
-const size=()=>{if(!playing)return;const b=cv.parentElement.getBoundingClientRect(),W=B.W+2*M,H=B.H+2*M,s=Math.min((b.width-($('gauge').hidden?0:40))/W,b.height/H);if(s<=0)return;$('gauge').style.height=H*s+'px';const d=Math.min(2,devicePixelRatio||1,1600/(Math.max(W,H)*s));cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.width=layer.width=Math.round(W*s*d);cv.height=layer.height=Math.round(H*s*d);sc=s*d;floorKey=drawnKey='';};
+let cssScale=1;
+const size=()=>{if(!playing)return;const b=cv.parentElement.getBoundingClientRect(),W=B.W+2*M,H=B.H+2*M,s=Math.min((b.width-($('gauge').hidden?0:40))/W,b.height/H);if(s<=0)return;cssScale=s;$('gauge').style.height=H*s+'px';const d=Math.min(2,devicePixelRatio||1,1600/(Math.max(W,H)*s));cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.width=layer.width=Math.round(W*s*d);cv.height=layer.height=Math.round(H*s*d);sc=s*d;floorKey=drawnKey='';};
 const ro=new ResizeObserver(size);ro.observe(cv.parentElement);
 // Cell outline from the board's own polygon, pulled in by g and with soft corners. q may be nudged from the centre.
 const cellPath=(q,g=0,x=main)=>{const i=q.i??B.pos.indexOf(q),c=B.pos[i],key=i+'_'+g;let v=paths.get(key);if(!v){const p=B.poly[i],d=g,n=p.map((a,k)=>{const b=p[(k+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(a[1]-b[1])/l,(b[0]-a[0])/l];});v=p.map((a,k)=>{const m=n[(k+p.length-1)%p.length],o=n[k],f=d/(1+m[0]*o[0]+m[1]*o[1]);return[a[0]-c.x+(m[0]+o[0])*f,a[1]-c.y+(m[1]+o[1])*f];});paths.set(key,v);}
@@ -544,7 +545,7 @@ const pools=(t,over)=>{const now=performance.now(),key=floorKey+(t?'':'still');c
 const pulseOf=(c,held,t)=>{const N=G.turns();if(held||c.t<=0||!t)return{u:0,beat:.6,period:0};const u=N>1?1-(Math.min(c.t,N)-1)/(N-1):1,period=1000-600*u;return{u,period,beat:.5-.5*Math.cos(2*Math.PI*((t%period)/period))};};
 const numbers=()=>calm||cfg.num; // with reduced motion there is no pulse to read, so it is always written
 // A tag at the bottom right of an activated atom: its owner's turns left before it bursts. Grey while a rod holds it.
-const tag=(c,i)=>{if(!c.n||c.t<=0||c.n<G.need(V,i)-1)return;const q=(B.badge||(B.badge=[]))[i]||(B.badge[i]=badgeSpot(B,i)),held=G.held(V,i),X=q.x,Y=q.y;x.fillStyle=held?'#4a443f':'#f3ede4';x.strokeStyle='#0b0a09';x.lineWidth=2;x.beginPath();x.arc(X,Y,q.r,0,7);x.fill();x.stroke();x.fillStyle=held?'#b9aea2':'#14110f';x.font=`700 ${Math.round(q.r*1.55)}px B612,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.min(c.t,G.turns()),X,Y+1);};
+const tag=(c,i)=>{if(!c.n||c.t<=0||c.n<G.need(V,i)-1)return;const q=(B.badge||(B.badge=[]))[i]||(B.badge[i]=badgeSpot(B,i)),held=G.held(V,i),c0=B.pos[i],r=Math.max(q.r,8.3/1.55/cssScale),f=Math.min(1,(r-q.r)/(Math.hypot(c0.x-q.x,c0.y-q.y)||1)),X=q.x+(c0.x-q.x)*f,Y=q.y+(c0.y-q.y)*f;x.fillStyle=held?'#4a443f':'#f3ede4';x.strokeStyle='#0b0a09';x.lineWidth=2;x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.stroke();x.fillStyle=held?'#b9aea2':'#14110f';x.font=`700 ${Math.round(r*1.55)}px B612,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.min(c.t,G.turns()),X,Y+1);};
 // Walls a rod action is open on, kept until the position changes
 let rodMode=1,wallsFor=null,wallsOk=[];const rodWalls=()=>{const key=rodMode;if(wallsFor!==S||wallsOk.mode!==key){wallsFor=S;wallsOk=B.edges.map((q,e)=>G.legal(S,{t:'wall',e,d:rodMode}));wallsOk.mode=key;}return wallsOk;};
 // What a lesson step points at: rings on cells, arrows into the cells they touch, bars on walls
@@ -584,7 +585,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)),nm=p=>seats[p].name,isBot=p=>sea
 const hud=()=>{if(!playing)return;const n=G.count(S),me=mine(S.cur),end=S.win>=0;document.querySelector('.turnbox').style.setProperty('--c',COL[end&&S.win<S.P?S.win:S.cur]||COL[0]);$('turn').textContent=end?winTitle():nm(S.cur)==='You'?'Your turn':nm(S.cur)+'’s turn';
   $('score').innerHTML=n.map((c,p)=>`<span class="${S.out[p]?'gone':''}"><i style="background:${COL[p]}"></i>${c}</span>`).join('');const lock=busy||!me||end||net.sent;
   const high=B.opt.plasma&&S.heat>RULES.lockAbove,ch=me?S.ch[S.cur]:[0,0,0],held=lock||!!RULES.onePower&&S.used||!!S.left,w=S.lw[inGame()?net.me:isBot(S.cur)?0:S.cur]||0;
-  const shut=held||w>0||!!RULES.lockLaser&&high,zap=shut||!ch[0],plain=S.w.some((w,e)=>w&&!S.r[e]),off={beam:shut||!ch[0],graph:held||!(ch[1]&&!high||plain),ext:held||!ch[2]||!S.c.some(c=>c.m||c.n&&!c.x),fuse:held||!(me&&S.fz[S.cur]),link:held||!(me&&S.lk[S.cur])};
+  const shut=held||w>0||!!RULES.lockLaser&&high,zap=shut||!ch[0],plain=S.w.some((w,e)=>w&&!S.r[e]),off={beam:shut||!ch[0],graph:!(me&&S.np!==undefined&&G.legal(S,{t:'wall',e:S.np,d:1}))&&(held||!(ch[1]&&!high||plain)),ext:held||!ch[2]||!S.c.some(c=>c.m||c.n&&!c.x),fuse:held||!(me&&S.fz[S.cur]),link:held||!(me&&S.lk[S.cur])};
   for(const[id,a]of[['beam',1],['graph',2],['ext',4],['fuse',5],['link',6]]){const b=$(id),mine_=id==='beam'?[1,3]:[a];b.disabled=off[id];if(off[id]&&mine_.includes(arm))arm=0;b.setAttribute('aria-pressed',mine_.includes(arm));}
   $('beam').dataset.mode=arm===3?'minus':arm===1?'plus':'';$('beamname').textContent=arm===1?'Energizer':arm===3?'De-energizer':'Lasers';
   $('graph').querySelector('.badge').textContent=ch[1];$('ext').querySelector('.badge').textContent=ch[2];{const b=$('beam').querySelector('.badge');b.textContent=ch[0];b.style.setProperty('--n',ch[0]);b.style.setProperty('--m',Math.max(1,G.stock(RULES.lasers),ch[0]));}$('fuse').querySelector('.badge').textContent=me?S.fz[S.cur]:0;$('link').querySelector('.badge').textContent=me?S.lk[S.cur]:0;if(arm!==5)$('fusepick').hidden=true;if(arm!==6)linkA=-1;
@@ -647,6 +648,7 @@ const why=m=>{const high=B.opt.plasma&&S.heat>RULES.lockAbove;if(m.t!=='place'&&
 // A wall that already has a rod: a small choice right there
 let rodE=-1;const rodAt=e=>{if(busy||net.sent||!mine(S.cur))return;const q=B.edges[e],r=cv.getBoundingClientRect(),k=r.width/(B.W+2*M),el=$('rodpick');rodE=e;el.hidden=false;el.style.left=Math.max(62,Math.min(innerWidth-62,r.left+(q.x+M)*k))+'px';el.style.top=Math.max(40,r.top+(q.y+M)*k-44)+'px';
   for(const[id,d,face]of[['rodplus',1,'Reinforce?'],['rodminus',-1,'Remove?']]){const b=$(id);b.hidden=d!==rodMode;b.textContent=face;b.classList.add('cap');b.disabled=!G.legal(S,{t:'wall',e,d});}
+  if(document.activeElement===cv){const b=$(rodMode<0?'rodminus':'rodplus');if(!b.disabled)b.focus();}
   clunk();$('msg').textContent=rodMode<0?'Removing takes your whole move and gives you the rod. Tap to do it.':S.np===e?'Reinforcing uses one more rod. You still get your move. Tap to do it.':'Reinforcing takes your whole move. Tap to do it.';};
 // Both take your whole move, so each asks first, like lifting the laser cover
 for(const[id,d]of[['rodplus',1],['rodminus',-1]])$(id).onclick=()=>{$('rodpick').hidden=true;tap({t:'wall',e:rodE,d});};
@@ -656,6 +658,7 @@ const linkTap=i=>{if(linkA<0||i===linkA||!G.legal(S,{t:'link',i})){if(!G.legal(S
 const tap=m=>{if(blocked()||busy||net.sent||S.win>=0||!mine(S.cur)||drill&&drill.T.end)return;if(G.legal(S,m)){if(drill)lessonMove(m);else if(inGame()){arm=0;lid=false;note='';move(m);}else go(m);}else{beep(140,.12);note=why(m);hud();}};
 // The wall under the finger, usable or not: a near miss must never spend a rod somewhere else. -1 none, -2 between two.
 const wallAt=(X,Y)=>{const d=B.edges.map((q,i)=>{const u=Math.cos(q.ang),v=Math.sin(q.ang),t=Math.max(-q.half,Math.min(q.half,(X-q.x)*u+(Y-q.y)*v));return[Math.hypot(X-q.x-t*u,Y-q.y-t*v),i];}).sort((a,b)=>a[0]-b[0]);return!d.length||d[0][0]>22?-1:d[1]&&d[1][0]-d[0][0]<4?-2:d[0][1];};
+$('graph').addEventListener('click',()=>setTimeout(()=>{if(arm===2&&S.np!==undefined)cur=S.np;}));
 const useWall=e=>{$('rodpick').hidden=true;if(rodMode>0&&!S.w[e]||!rodWalls()[e])return tap({t:'wall',e,d:rodMode});rodAt(e);};
 const useCell=i=>{if(arm===5)return fuseAt(i);if(arm===6)return linkTap(i);tap(arm===1?{t:'laser',i,d:1}:arm===3?{t:'laser',i,d:-1}:arm===4?{t:'ext',i}:{t:'place',i});};
 const pick=(X,Y)=>{if(blocked())return;$('rodpick').hidden=true;
@@ -1050,7 +1053,7 @@ const host=(tries=0)=>{teardown();net.role='host';net.rev=1;takeSetup(cfg.board)
       if(m.t==='hello'&&!g){if(m.v!==PROTO)return refuse({t:'end',v:VER,why:`That room runs ${VER}, you have ${typeof m.v==='string'?m.v:'an older one'}. Both reload, then try again.`});
         if(net.on)return refuse({t:'end',why:'That game has already started.'});if(net.guests.length>=7)return refuse({t:'end',why:'That room is full.'});
         g={c,name:clean(m.name),ready:false,sync:false,token:Math.random().toString(36).slice(2,10),seat:0,heard:Date.now()};net.guests.push(g);beep(660,.1,'sine',.1);lobby();}
-      else if(m.t==='rejoin'&&!g){const old=net.guests.find(x=>x.token===m.token);if(!old||!net.on)return refuse({t:'end',why:'That game has moved on without you.'});
+      else if(m.t==='rejoin'&&!g){if(m.v!==PROTO)return refuse({t:'end',v:VER,why:`That room runs ${VER}, you have ${typeof m.v==='string'?m.v:'an older one'}. Both reload, then try again.`});const old=net.guests.find(x=>x.token===m.token);if(!old||!net.on)return refuse({t:'end',why:'That game has moved on without you.'});
         g=old;clearTimeout(g.gone);const was=g.c;g.c=c;g.heard=Date.now();if(was!==c)try{was.close();}catch(e){}sendState(g);}
       else if(g&&g.c===c){g.heard=Date.now();fromGuest(g,m);}});
     // data can beat 'open': send what was waiting once the channel is up
@@ -1061,7 +1064,7 @@ const host=(tries=0)=>{teardown();net.role='host';net.rev=1;takeSetup(cfg.board)
 // A guest vanished: free the seat in the lobby; in a game, wait a while before wiping them out.
 const lost=g=>{if(!net.on){net.guests=net.guests.filter(x=>x!==g);lobby();return;}clearTimeout(g.gone);g.gone=setTimeout(()=>drop(g),window.CR_AWAY_MS||30000);};
 const drop=g=>{clearTimeout(g.gone);if(net.on&&net.guests.includes(g)&&!net.L.out[g.seat]&&net.L.win<0)commit({t:'quit',p:g.seat});};
-const sendState=g=>post(g.c,{t:'state',rev:net.rev,...boardNow(),rules:rulesNow(),names:net.names,S:net.L,q:net.q,me:g.seat,token:g.token});
+const sendState=g=>post(g.c,{t:'state',v:PROTO,rev:net.rev,...boardNow(),rules:rulesNow(),names:net.names,S:net.L,q:net.q,me:g.seat,token:g.token});
 const fromGuest=(g,m)=>{
   if(m.t==='name'&&!net.on){g.name=clean(m.name);lobby();}
   else if(m.t==='ack'){const ok=m.h===hashOf(rulesNow()),small=!!m.small;if(g.sync!==ok||!!g.small!==small){g.sync=ok;g.small=small;if(small)g.ready=false;lobby();}}
@@ -1089,7 +1092,7 @@ const connect=again=>{const my=room_gen,old=net.peer,p=newPeer();net.peer=p;if(o
   p.on('disconnected',()=>{setTimeout(()=>{if(live()&&!p.destroyed&&p.disconnected)try{p.reconnect();}catch(e){}},1000);});
   p.on('error',e=>{if(linked()&&e.type!=='peer-unavailable')return;fail(e.type==='peer-unavailable'?'No room has that code.':'Can’t reach the room server.',true);});
   let dialled=false;p.on('open',()=>{if(!live()||over||dialled)return;dialled=true;const c=p.connect(PEER+net.code,{reliable:true});net.conn=c;
-    c.on('open',()=>{net.heard=Date.now();post(c,again?{t:'rejoin',token:net.token}:{t:'hello',v:PROTO,name:myName()});});
+    c.on('open',()=>{net.heard=Date.now();post(c,again?{t:'rejoin',v:PROTO,token:net.token}:{t:'hello',v:PROTO,name:myName()});});
     c.on('data',m=>{if(my===room_gen&&net.conn===c&&m&&typeof m==='object'){net.heard=Date.now();if(m.t!=='ping')clearTimeout(net.deadline);fromHost(m);}});
     c.on('close',()=>{if(my===room_gen&&net.conn===c){if(!net.on&&!net.back)return gone('The host closed the room.');again=true;over=false;fail('');}});});
   clearInterval(net.timer);net.timer=setInterval(()=>{if(net.conn&&net.conn.open){post(net.conn,{t:'pong'});if(net.heard<Date.now()-beat()*4){const c=net.conn;net.conn=null;c.close();if(!net.on&&!net.back)return gone('Lost the connection to the host.');again=true;connect(true);}}},beat());};
@@ -1109,6 +1112,8 @@ const fromHost=m=>{net.tries=0;
   if(m.t==='ping'){if(net.on&&m.q>net.q&&!net.queue.length)post(net.conn,{t:'sync'});return;}
   if(m.t==='lobby'){net.rev=m.rev|0;if(net.on){net.on=false;net.queue=[];closeTable();}takeRules(m.rules);takeBoard(m);net.me=m.me|0;net.token=String(m.token);
     net.seats=(Array.isArray(m.seats)?m.seats:[]).slice(0,8).map(p=>({name:clean(p.name),ready:!!p.ready,sync:!!p.sync,small:!!p.small,away:!!p.away}));ack();net.status='';renderRoom();return;}
+  // an older host takes a rejoin without looking, so the guest checks what comes back
+  if(m.t==='state'&&m.v!==PROTO)return fromHost({t:'end',v:typeof m.v==='string'?m.v:'',why:`That room runs ${typeof m.v==='string'?m.v:'an older version'}, you have ${VER}. Both reload, then try again.`});
   if(m.t==='start'||m.t==='state'){net.rev=m.rev|0;net.back=false;takeRules(m.rules);takeBoard(m);net.names=names(m.names);net.me=m.me|0;net.token=String(m.token);net.q=m.q|0;const again=net.on;net.on=true;settle();table();
     if(m.t==='state'){S=V=net.L=m.S;hud();if(S.win>=0)showEnd();}else if(!again)beep(660,.1,'sine',.1);return;}
   if(m.t==='ev'&&net.on&&m.rev===net.rev){if(m.q!==net.q)return post(net.conn,{t:'sync'});net.L=G.play(net.L,m.m,true).S;net.q++;net.sent=false;if(hashOf(net.L)!==m.h)return post(net.conn,{t:'sync'});net.queue.push(m.m);pump();}};

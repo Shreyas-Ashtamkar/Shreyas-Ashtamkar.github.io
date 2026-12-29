@@ -11,9 +11,9 @@ for(const[t,n,q]of[['sq',30,4],['hex',30,6],['tri',33,3],['pent',30,5]]){const b
 // every board is a full rectangle, and a cell needs exactly as many particles as it has sides shared with other cells
 const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
 // every size of every shape: equal sides, none cut at the rim, at least two neighbours, all connected
-for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){if(''+fit(ty,[c,r])!==''+[c,r])continue;const b=makeBoard(ty,[c,r]),g=Engine(b),F=g.fresh(2),id=ty+' '+c+'x'+r,corners={sq:4,hex:6,tri:3,pent:5}[ty];
-  const sides=b.poly.flatMap(p=>p.map(([x,y],k)=>{const[u,v]=p[(k+1)%p.length];return Math.hypot(u-x,v-y);}));A(Math.max(...sides)-Math.min(...sides)<1e-6,id+' equal sides');
-  b.poly.forEach((p,i)=>{A.equal(p.length,corners,id+' corners '+i);A(b.nb[i].length>=2&&b.nb[i].length<=corners,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length);b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
+for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){if(''+fit(ty,[c,r])!==''+[c,r])continue;const b=makeBoard(ty,[c,r]),g=Engine(b),F=g.fresh(2),id=ty+' '+c+'x'+r,corners={sq:[4],hex:[6],tri:[3],pent:[5],hept:[7],oct:[8]}[ty];
+  const sides=b.poly.flatMap(p=>p.map(([x,y],k)=>{const[u,v]=p[(k+1)%p.length];return Math.hypot(u-x,v-y);}));A(Math.max(...sides)-Math.min(...sides)<.01,id+' equal sides');
+  b.poly.forEach((p,i)=>{A(corners.includes(p.length),id+' corners '+i);A(b.nb[i].length>=2&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length+(b.walls?b.walls[i].length:0));b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
   const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}}
 // plasma depth: the corner may have two layers round it; with a third it returns. A whole board of plasma can't happen.
 {const near=n=>{const F=G.fresh(2);for(let i=0;i<30;i++)if((i/5|0)+i%5<=n)F.c[i].m=5;return F;};let F=near(2);G.limit(F);A.equal(F.c[0].m,5);F=near(3);G.limit(F);A.equal(F.c[0].m,0);A.equal(F.c[1].m,5);F=near(99);G.limit(F);A(F.c.some(c=>!c.m));}
@@ -102,8 +102,8 @@ RULES.pressAt=0;
 for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;for(let n=0;n<8;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<400){const R=g.play(S,g.bot(S));let gauge=S.heat;
   for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(gauge>g.above()){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}}else if(f.post)gauge=f.post.heat;}S=R.S;}}A(hot>0);}
 A.deepEqual(fit('pent',[99,5]),[7,5]);A.deepEqual(fit('tri',['x',null]),[6,1]);A.deepEqual(fit('tri',[5,2]),[5,1]);
-// five bots at once: six players take turns and the game ends
-{const g=Engine(makeBoard('hex',[4,4]));let S=g.fresh(6),k=0;while(S.win<0&&k++<4000)S=g.play(S,g.bot(S),true).S;A(S.win>=0,'six-player game ends ('+k+' moves)');}
+// seven bots at once: eight players take turns and the game ends
+{const g=Engine(makeBoard('hex',[4,4]));let S=g.fresh(8),k=0;while(S.win<0&&k++<4000)S=g.play(S,g.bot(S),true).S;A(S.win>=0,'eight-player game ends ('+k+' moves)');}
 // the optional wait (off by default): 5 of the player's own moves; the other player's laser is untouched
 {RULES.laserWait=5;const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0,d:1}).S;A.equal(T.lw[0],5);A.equal(T.lw[1],0);const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur),d:1});
   for(let k=1;k<=5;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
@@ -122,8 +122,6 @@ for(const N of[1,4]){RULES.decayTurns=N;const F=G.fresh(2);F.moved=[3,3];put(F,1
 for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,0]];put(F,12,0,2);put(F,29,1,1);const e=B.eid['12_13'];F.w[e]=hard?3:1;F.r[e]=hard;const T=go(F,'laser',12);A.equal(T.w[e],0);A.equal(T.r[e],0);A.equal(T.c[13].n,hard?0:1);}
 // a rod on any side of a cell holds its atom: no countdown until the rod is gone
 {const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);F.c[12].t=1;put(F,29,1,1);F.cur=1;const e=B.eid['12_13'];F.w[e]=1;let T=go(F,'place',29);A(!G.play(F,{t:'place',i:29}).fr.some(f=>f.decay===0));A.equal(T.c[12].t,1);F.w[e]=0;A(G.play(F,{t:'place',i:29}).fr.some(f=>f.decay===0));}
-// option: under high pressure an activated atom gets fewer turns
-{RULES.rushAbove=1;RULES.rushBy=2;const H=Engine(makeBoard('sq',null,{rush:true})),F=H.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,13,1,2);put(F,29,1,1);A.equal(H.play(F,{t:'place',i:12}).S.c[12].t,3);A.equal(go(F,'place',12).c[12].t,5,'fast decay off');RULES.rushAbove=70;RULES.rushBy=1;}
 // the board can carry its own number of turns; expert starts plasma sooner, less so when big
 A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
 for(const[size,n]of[[[5,6],2],[[6,8],2],[[8,10],3],[[9,12],4]])A.equal(Engine(makeBoard('sq',size)).hold,n,'hold '+size);
@@ -147,3 +145,11 @@ console.log('engine ok');
 console.log('first-turn rods ok');
 // the countdown badge stays inside its own cell on every shape and size
 {const badgeSpot=new Function(src+';return badgeSpot')();for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]);b.poly.forEach((P,i)=>{const q=badgeSpot(b,i);P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,ty+' '+c+'x'+r+' cell '+i);});});}}console.log('badges ok');}
+
+// graphite gaps: an inner octagon needs 8, sends 4 to its neighbours and the gaps take 4; the edge of the board is not a gap
+{const b=makeBoard('oct',[4,5]),g=Engine(b),need=i=>g.need(g.fresh(2),i);A.deepEqual([need(0),need(1),need(5)],[3,5,8]);const F=g.fresh(2);F.moved=[3,3];put(F,5,0,7);put(F,19,1,1);const T=g.play(F,{t:'place',i:5}).S;A.equal(T.c[5].n,0);A.equal(T.c.reduce((a,c)=>a+c.n,0),5,'four arrive, four are gone');}
+{const b=makeBoard('hept',[3,5]);A(b.walls.some(w=>w.length>0),'heptagon boards have gaps');A(b.walls.every((w,i)=>w.length+b.nb[i].length<=7));}
+// a rod can be placed and reinforced in one turn: two rods, one power, and the move is still yours
+{const g=Engine(makeBoard('sq',null,{rod:true}));let F=g.fresh(2);F.moved=[3,3];F.ch=[[0,3,0,0],[0,3,0,0]];put(F,12,0,1);put(F,29,1,1);const e=makeBoard('sq').eid['12_13'],m={t:'wall',e,d:1};
+  let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed takes a second');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,1,0]);A(!g.legal(T,m));A(g.legal(T,{t:'place',i:0}));
+  T=g.play(g.play(F,m).S,{t:'place',i:0}).S;T=g.play(T,{t:'place',i:29}).S;A.equal(T.np,undefined);const U=g.play(T,m).S;A.deepEqual([U.r[e],U.ch[0][1],U.cur],[1,2,1],'later, it costs the turn and no rod');}

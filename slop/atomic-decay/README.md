@@ -1,6 +1,6 @@
 # Atomic Decay
 
-A turn-based board game for 2–6 players. Put marbles ("particles") into cells; a full cell bursts, sends one to each neighbour and captures it. The reactor heats up, tiles melt into plasma, and the last player with atoms wins.
+A turn-based board game for 2–8 players. Put marbles ("particles") into cells; a full cell bursts, sends one to each neighbour and captures it. The reactor heats up, tiles melt into plasma, and the last player with atoms wins.
 
 ## Rules
 1. On your turn, place one particle in an empty cell or in one of yours. First you may use **one** power; only placing ends the turn.
@@ -9,13 +9,15 @@ A turn-based board game for 2–6 players. Put marbles ("particles") into cells;
 4. **Plasma pressure** ("pressure" for short) = atoms next to an activated atom / all cells that aren't plasma. The gauge updates when a chain ends. If it reads in the red, every tile that splits in the next chain turns into **plasma**. Red starts above 30% on Critical and 50% on Meltdown (boards up to 36 cells); bigger boards start later (Critical 50/70/80%, Meltdown 75/90/95%; Critical hexagons start 20 points later).
 5. Plasma can't be played on and absorbs particles. It is playable again on the 8th turn after it melted. If every tile is plasma, nobody wins.
 6. **Lasers** (Meltdown): one battery of 2 charges per player per game (3 on hexagons), never recharged. One button: **Energizer** (bursts any atom at once and leaves plasma), then **De-energizer** (strips any atom to one particle), then off. Colour never changes.
-7. **Control rods** (Meltdown, 2 a game, 3 on hexagons; one button: press for +, again for −, again for off): place on any wall that doesn't cut the board in two. A rod absorbs one particle. Reinforcing (3 particles) or taking back a normal rod, anyone's, uses your whole move (not before you have placed your first particle); taking one adds it to your stock, the only way to get more. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
+7. **Control rods** (Meltdown, 2 a game, 3 on hexagons; one button: press for +, again for −, again for off): place on any wall that doesn't cut the board in two. A rod absorbs one particle. You can reinforce a rod right after placing it (tap it again): that uses a second rod and you still get your move. Reinforcing (3 particles) an older rod, or taking back a normal rod, anyone's, uses your whole move (not before you have placed your first particle); taking one adds it to your stock, the only way to get more. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
 8. **Extinguisher** (Critical and Meltdown): you start with none and earn one when your own tap sets off 3 or more splits; hold at most 2 (3 on large boards, 4 on the biggest). It clears one plasma tile, or sprays an atom so it holds one more particle for 2 of your moves; then, with its normal full number, it bursts at once.
 9. One power a turn. **Untested beta** (Developer options): triangle boards, Fuse, Coupled cores.
 
 **Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods and, above 70% pressure, shortens countdowns. Every part can be changed in Configuration. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 
 Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle without its tips, the pentagon board a Cairo weave. Every cell has at least two neighbours.
+
+A board is best for as many players as its cells have corners (triangle 3 … octagon 8); more is allowed, with one note that can be switched off. Heptagon and octagon boards are alpha, switched on in Developer options: the graphite gaps between their cells absorb every particle that hits them, and they are not balanced.
 
 Board shape, size (every board that fits the screen, by cell count) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
@@ -26,7 +28,7 @@ Board shape, size (every board that fits the screen, by cell count) and plasma l
 - **Hint line**: one line above the board on what to do next, in a player's first turns and when a power is picked; after 10 idle seconds, whose turn it is.
 - **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Stable, 1 to 7 before Critical and all 12 before Meltdown.
 - If every person is knocked out while bots play on, you can watch or start again.
-- **Bot:** you against 1–5 bots. **Human:** 2–5 people pass one phone.
+- **Bot:** you against 1–7 bots. **Human:** 2–8 people pass one phone.
 - **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped or reloaded player has 30 s to reconnect; after that, or if they leave, their atoms are removed.
 - **Keyboard:** arrows move on the board, Page Up/Down or `[` `]` step through every cell or wall, Enter plays, Escape cancels a power. The focused cell or wall is described for screen readers.
 - **Developer options** (main menu, beside the version): the balance numbers, saved on the phone.

@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.click('#histkey'); ok(pg.locator('#eras li').count()==4 and 'Unpublished' in pg.text_content('#histpop'),'history page'); pg.click('#hok'); pg.click('#credits'); pg.click('#seehist'); ok(pg.is_visible('#histpop') and pg.is_hidden('#credpop'),'credits lead to the history'); pg.keyboard.press('Escape'); ok(pg.is_hidden('#histpop'),'escape closes it')
     pg.wait_for_function('window.CR_TOY&&CR_TOY.rodIn',timeout=60000); ok(True,'menu reactor: the rod drops in by itself at high pressure'); pg.wait_for_function('!CR_TOY.rodIn&&CR_TOY.psi<40',timeout=30000); ok(True,'and rises once the pressure is down')
     pg.focus('.toyrod'); pg.keyboard.press('Enter'); ok(pg.get_attribute('.toyrod','aria-pressed')=='true','the rod can be pushed in by hand'); go(pg); pg.screenshot(path='/tmp/ad-console.png')
-    dev(pg); ok(pg.locator('#dials .dial').count()==24 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
+    dev(pg); ok(pg.locator('#dials .dial').count()==22 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
     pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); (pg.click('#tok'), go(pg))
     # Stable is where it starts: nothing but the countdown, five turns of it
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+50,cy+20,steps=5); pg.mouse.up(); ok(pg.text_content('#tiername')=='Meltdown','knob drags to Meltdown')
     pg.click('.mark[data-lvl=novice]'); ok(pg.text_content('#tiername')=='Stable','tapping a mark sets the level')
     pg.click('#knob'); ok(pg.text_content('#tiername')=='Critical','knob turns to Critical'); pg.screenshot(path='/tmp/ad-mid.png')
-    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.rush,AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,True,50,4],'expert: fast decay and plasma sooner'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
+    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,50,4],'expert: plasma sooner'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
     pg.click('#knob'); ok(pg.text_content('#tiername')=='Stable','and round again'); pg.click('#knob')
     for board in ['sq','hex','pent']:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     t0=pg.text_content('#pass .pick [data-turns] >> nth=0 >> xpath=..'); ok('Decay after' in t0,'decay sits there too: '+t0)
     for k in ('plasma','laser','rod','ext'): 
         if pg.get_attribute('#pass [data-on=%s]'%k,'aria-checked')=='true': pg.click('#pass [data-on=%s]'%k)
-    ok(pg.locator('#pass [data-on=rush]').is_disabled(),'no fast decay without plasma'); pg.screenshot(path='/tmp/ad-lobby.png')
+    ok(pg.locator('[data-on=rush]').count()==0,'fast decay is gone'); pg.screenshot(path='/tmp/ad-lobby.png')
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod]')==[False,False,False],'switches reach the game')
     ok(pg.is_hidden('#ext') and pg.is_hidden('#gauge') and pg.is_hidden('#beam') and pg.is_hidden('#graph'),'gauge and powers hidden'); pg.screenshot(path='/tmp/ad-plain.png'); pg.click('#exit'); go(pg)
@@ -135,6 +135,25 @@ with sync_playwright() as p:
     # A board too big for the screen can't be picked, and a saved one shrinks to what fits; every size is a cell count
     v.set_viewport_size({'width':320,'height':540}); go(v); v.wait_for_timeout(200); shown=int(v.text_content('#next').split('·')[-1].split()[0]); ok(shown<108,'a saved very large board shrinks on a small screen (%d cells)'%shown)
     start(v); v.wait_for_function('window.AD&&AD.B'); ok(v.evaluate('AD.B.N')==shown,'and Start launches the board it names'); v.close()
+    # Corners are the recommended number of players: more is allowed, with one note that can be switched off
+    a=br.new_page(viewport={'width':360,'height':740}); a.on('pageerror',lambda e:errs.append(str(e))); a.route('**/peerjs*',lambda r:r.abort())
+    a.add_init_script("window.CR_ZOOM=0;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,board:'sq',mode:'bot',bots:3}))}"); a.goto(B); go(a); a.wait_for_timeout(1300); ok(a.is_hidden('#advise'),'four on squares needs no note')
+    a.click('#conf'); a.wait_for_timeout(900)
+    for i in range(4): a.click('#wBots [aria-label=More]')
+    a.wait_for_selector('#advise:not([hidden])',timeout=5000); ok('8 players, play on hexagon' in a.text_content('#advsay'),'eight on squares points at the biggest shape that is on: '+a.text_content('#advsay'))
+    ok(a.locator('#seatsL .seat').count()==8,'eight seats'); a.screenshot(path='/tmp/ad-advise.png'); a.click('#advok'); a.screenshot(path='/tmp/ad-eight.png')
+    ok(a.evaluate("(()=>{const r=[...document.querySelectorAll('#seatsL .seat')].at(-1).getBoundingClientRect(),p=document.querySelector('#left .pick').getBoundingClientRect();return r.bottom<=p.top+1})()"),'all eight seats sit above the rules on a small phone')
+    a.click('#wBots [aria-label=Fewer]'); a.wait_for_selector('#advise:not([hidden])',timeout=5000); a.check('#advno'); a.click('#advok'); a.click('#wBots [aria-label=Fewer]'); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'and never again once ticked')
+    a.reload(); go(a); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'also after a reload'); a.close()
+    # Heptagon and octagon are alpha: off until switched on, and picking one says so
+    a=br.new_page(viewport={'width':412,'height':775}); a.on('pageerror',lambda e:errs.append(str(e))); a.route('**/peerjs*',lambda r:r.abort())
+    a.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,mode:'human',people:8}))}"); a.goto(B); ok(a.is_hidden('[data-b=hept]') and a.is_hidden('[data-b=oct]'),'alpha boards start off')
+    a.evaluate("document.getElementById('betahept').click();document.getElementById('betaoct').click()"); go(a)
+    for k,n in(('hept',23),('oct',20)):
+        a.click('[data-b=%s]'%k); ok('balanced' in a.text_content('#pl'),k+' says it is not balanced'); a.click('#pok'); a.screenshot(path='/tmp/ad-shapes.png')
+        start(a); a.wait_for_function('window.AD&&AD.B'); ok(a.evaluate('[AD.B.type,AD.B.N,AD.S.P]')==[k,n,8],'%s starts with eight players'%k); a.wait_for_timeout(300); a.screenshot(path='/tmp/ad-%s.png'%k); a.click('#exit'); go(a); a.wait_for_timeout(1200)
+        if a.is_visible('#advise'): a.click('#advok')
+    a.close()
     # The manual: closing and opening again while a page is still moving
     # the manual is a real pop-up: Tab stays in it, the menu behind is out of reach, reading moves on with the page
     pg.click('#exit'); pg.goto(B); pg.focus('#how'); pg.keyboard.press('Enter'); ok(pg.evaluate("document.getElementById('land').inert&&document.activeElement.className.includes('front')"),'manual: the menu behind is inert, focus on the cover')

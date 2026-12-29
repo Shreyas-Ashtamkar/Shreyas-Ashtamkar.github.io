@@ -13,7 +13,7 @@ const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];retur
 // every size of every shape: equal sides, none cut at the rim, at least two neighbours, all connected
 for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){if(''+fit(ty,[c,r])!==''+[c,r])continue;const b=makeBoard(ty,[c,r]),g=Engine(b),F=g.fresh(2),id=ty+' '+c+'x'+r,corners={sq:[4],hex:[6],tri:[3],pent:[5]}[ty];
   const sides=b.poly.flatMap(p=>p.map(([x,y],k)=>{const[u,v]=p[(k+1)%p.length];return Math.hypot(u-x,v-y);}));A(Math.max(...sides)-Math.min(...sides)<.01,id+' equal sides');
-  b.poly.forEach((p,i)=>{A(corners.includes(p.length),id+' corners '+i);A(b.nb[i].length>=(ty==='tri'?1:2)&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(g.need(F,i),Math.max(2,b.nb[i].length));b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
+  b.poly.forEach((p,i)=>{A(corners.includes(p.length),id+' corners '+i);A(b.nb[i].length>=(ty==='tri'?1:2)&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length);b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
   const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}}
 // alloys: every mix that can cover a floor, in every size: the right shapes, near-equal sides, two neighbours or more, one piece, half-turn symmetric
 A.equal(Object.keys(ALLOYS).length,53);A(![67,68,78,678].some(m=>ALLOYS[m]));
@@ -158,8 +158,11 @@ console.log('first-turn rods ok');
 {const g=Engine(makeBoard('sq',null,{rod:true}));let F=g.fresh(2);F.moved=[3,3];F.ch=[[0,3,0,0],[0,3,0,0]];put(F,12,0,1);put(F,29,1,1);const e=makeBoard('sq').eid['12_13'],m={t:'wall',e,d:1};
   let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed takes a second');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,1,0]);A(!g.legal(T,m));A(g.legal(T,{t:'place',i:0}));
   T=g.play(g.play(F,m).S,{t:'place',i:0}).S;T=g.play(T,{t:'place',i:29}).S;A.equal(T.np,undefined);const U=g.play(T,m).S;A.deepEqual([U.r[e],U.ch[0][1],U.cur],[1,2,1],'later, it costs the turn and no rod');}
-// a triangle tip splits at 2 and both particles go to its one neighbour
-{const b=makeBoard('tri',[4,0]),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,16);A.equal(tips.length,3);const F=g.fresh(2),t=tips[0],n=b.nb[t][0];F.moved=[3,3];put(F,t,0,1);put(F,tips[1],1,1);A.equal(g.need(F,t),2);const T=g.play(F,{t:'place',i:t}).S;A.deepEqual([T.c[t].n,T.c[n].n,T.c[n].o],[0,2,0]);}
+// instant decay: a triangle tip splits on its first particle and passes it on; no rod can wall it off, plasma swallows it
+{const b=makeBoard('tri',[4,0]),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,16);A.equal(tips.length,3);const t=tips[0],n=b.nb[t][0],F=g.fresh(2);F.moved=[3,3];put(F,tips[1],1,1);A.equal(g.need(F,t),1);
+  let T=g.play(F,{t:'place',i:t}).S;A.deepEqual([T.c[t].n,T.c[n].n,T.c[n].o],[0,1,0]);
+  F.c[n].m=3;T=g.play(F,{t:'place',i:t}).S;A.equal(T.c.reduce((a,c)=>a+(c.o===0?c.n:0),0),0,'plasma takes it');
+  A(!Engine(makeBoard('tri',[4,0],{rod:true})).legal({...g.fresh(2),ch:[[0,2,0,0],[0,2,0,0]],moved:[3,3]},{t:'wall',e:b.eid[t+'_'+n],d:1}),'a tip cannot be walled off');}
 console.log('tips ok');
 // a small board starts plasma at 50 (Meltdown 60); triangle plasma is gone by the third turn
 A.equal(Engine(makeBoard('sq')).above(),50);A.equal(Engine(makeBoard('tri')).life(),RULES.triPlasma);A.equal(Engine(makeBoard('sq')).life(),RULES.plasmaTurns);

@@ -95,7 +95,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.70</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.71</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -283,9 +283,9 @@ const Engine=B=>{
   const held=(S,i)=>B.nb[i].some(j=>S.w[B.eid[i+'_'+j]]>0);
   const open=(S,i)=>B.nb[i].filter(j=>!RULES.plasmaCloses||!S.c[j].m);
   // Two cells cut off together would bounce one particle for ever, so that pair needs 2 each. A cell with no open side can't be used.
-  // A tip of the triangle has one neighbour: it splits at 2 and both go there
+  // A tip of the triangle has one neighbour: it splits on its first particle and passes it on (instant decay)
   const tip=i=>B.nb[i].length===1;
-  const need=(S,i)=>{const T=open(S,i),a=ATOMS[S.c[i].k]||UNIMPLEMENTED('atom kind '+S.c[i].k);return!T.length?99:a.critical(T.length===1&&(tip(i)||open(S,T[0]).length===1)?2:T.length)+(S.c[i].x?1:0);}; // a sprayed atom holds one more for a while
+  const need=(S,i)=>{const T=open(S,i),a=ATOMS[S.c[i].k]||UNIMPLEMENTED('atom kind '+S.c[i].k);return!T.length?99:a.critical(T.length===1&&!tip(i)&&open(S,T[0]).length===1?2:T.length)+(S.c[i].x?1:0);}; // a sprayed atom holds one more for a while
   const count=S=>S.c.reduce((a,c)=>(c.n&&a[c.o]++,a),Array(S.P).fill(0));
   // Every tile plasma: nobody is left to win. win = P means "nobody".
   const check=S=>{if(S.c.every(c=>c.m)){S.out=S.out.map(()=>true);S.win=S.P;return true;}if(O.drill)return false;if(S.moved.some((m,p)=>!m&&!S.out[p]))return false;const n=count(S);n.forEach((x,p)=>{if(!x)S.out[p]=true;});const on=n.map((x,p)=>p).filter(p=>n[p]);if(on.length<2)S.win=on.length?on[0]:S.cur;return S.win>=0;};
@@ -314,7 +314,7 @@ const Engine=B=>{
     const jobs=hot.map(i=>({i,T:open(S,i),q:need(S,i),n:S.c[i].n,o:S.c[i].o}));
     // A wired atom that splits, for any reason, sends its partner one particle. It is not a flight, so rods don't stop it. Once, then the wire is gone.
     S.links=S.links.filter(l=>{const h=jobs.find(b=>b.i===l.a||b.i===l.b);if(!h)return true;const j=h.i===l.a?l.b:l.a;if(h.o===l.o&&S.c[j].o===l.o&&!jobs.some(b=>b.i===j))fl.push({a:h.i,b:j,o:h.o,link:true});return false;});
-    for(const{i,T,q,n,o}of jobs){for(const j of T)if(tip(i))fl.push({a:i,b:j,o,side:-1},{a:i,b:j,o,side:1});else fl.push({a:i,b:j,o});
+    for(const{i,T,q,n,o}of jobs){for(const j of T)fl.push({a:i,b:j,o});
       const d=S.c[i];d.t=-1;d.x=0;d.n=melt||T.length<q?0:Math.max(0,n-q);
       if(melt){Object.assign(d,{m:life()-1,mt:S.turn,n:0});melted.push(i);}if(!d.n)d.o=-1;}
     // A rod takes one particle. A laser burst breaks a plain rod and flies on; a reinforced rod stops it, but breaks.
@@ -638,7 +638,7 @@ const draw=now=>{if(!act||act.fx!=='laser')$('ray').hidden=true;meter();const t=
   const pulse=.55+.35*Math.sin(t/200);if(arm===2){const ok=rodWalls();B.edges.forEach((e,k)=>{if(ok[k]){x.save();x.translate(e.x,e.y);x.rotate(e.ang);x.fillStyle=`rgba(255,242,161,${pulse})`;x.beginPath();x.roundRect(-e.len/2+3,-3.5,e.len-6,7,3.5);x.fill();x.restore();}});}
   if(arm===1||arm>2)V.c.forEach((c,i)=>{if(G.legal(S,arm===5?{t:'fuse',i,k:1}:arm===6?(linkA<0||i===linkA?{t:'link',i}:{t:'link',i:linkA,j:i}):arm===4?{t:'ext',i}:{t:'laser',i,d:arm===1?1:-1})){cellPath(B.pos[i],1);x.strokeStyle=`rgba(${LIT[S.cur]},${pulse+.1})`;x.lineWidth=3.5;x.stroke();}});
   if(cur>=0&&document.activeElement===cv){const q=arm===2?B.edges[cur]:B.pos[cur];if(q){x.strokeStyle='#ff9d2e';x.lineWidth=4;x.beginPath();x.arc(q.x,q.y,arm===2?14:26,0,7);x.stroke();}}
-  if(act&&act.fl){for(const i of act.melted)shards(B.pos[i],i,p);for(const i of act.hot)glow(B.pos[i].x,B.pos[i].y,26+44*p,1-p,'218,195,255');for(const f of act.fl){if(f.c>=0){slip(f,p,t);continue;}const a=B.pos[f.a],b=B.pos[f.b],v=Math.pow(p,1.6),u=f.back?.44*Math.sin(Math.PI*v):f.w||f.burn?.44*Math.min(1,v*1.6):v;x.globalAlpha=(f.w||f.burn)&&!f.back?1-v*v:1;const o=(f.side||0)*7*Math.sin(Math.PI*Math.min(1,p))/(Math.hypot(b.x-a.x,b.y-a.y)||1);ball(x,f.o,a.x+(b.x-a.x)*u-(b.y-a.y)*o,a.y+(b.y-a.y)*u+(b.x-a.x)*o,RULES.ball);x.globalAlpha=1;}}
+  if(act&&act.fl){for(const i of act.melted)shards(B.pos[i],i,p);for(const i of act.hot)glow(B.pos[i].x,B.pos[i].y,26+44*p,1-p,'218,195,255');for(const f of act.fl){if(f.c>=0){slip(f,p,t);continue;}const a=B.pos[f.a],b=B.pos[f.b],v=Math.pow(p,1.6),u=f.back?.44*Math.sin(Math.PI*v):f.w||f.burn?.44*Math.min(1,v*1.6):v;x.globalAlpha=(f.w||f.burn)&&!f.back?1-v*v:1;ball(x,f.o,a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,RULES.ball);x.globalAlpha=1;}}
   if(act&&act.fx==='laser'){const q=B.pos[act.at],on=Math.min(1,p*4);ray(q,on,p);if(on===1){glow(q.x,q.y,20+40*p,.9,LIT[act.by]);for(let j=0;j<7;j++){const a=j*.9+p*3,l=(p*70+j*9)%34;x.fillStyle='#fff3c4';x.beginPath();x.arc(q.x+Math.cos(a)*l,q.y+Math.sin(a)*l,1.8,0,7);x.fill();}}}
   if(act&&act.fx==='wall')act.d<0?0:rod(B.edges[act.e],p,V.r[act.e]?V.w[act.e]:0);
   for(const l of V.links){const a=B.pos[l.a],b=B.pos[l.b];x.strokeStyle=`rgba(${LIT[l.o]},.85)`;x.lineWidth=2.2;x.setLineDash([7,5]);x.lineDashOffset=-t/60;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.setLineDash([]);x.lineDashOffset=0;}

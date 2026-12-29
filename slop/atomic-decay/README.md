@@ -15,7 +15,7 @@ A turn-based board game for 2–8 players. Put marbles ("particles") into cells;
 
 **Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods. Every part can be changed in Configuration. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 
-Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle (each tip has one neighbour, splits at 2 and sends both there), the pentagon board a Cairo weave. Every other cell has at least two neighbours.
+Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle (instant decay: each tip splits on its first particle and passes it to its one neighbour), the pentagon board a Cairo weave. Every other cell has at least two neighbours.
 
 **Alloy** (beta) is a board of several cell shapes, triangle to octagon, with the mix picked in Configuration (`ALLOYS`, `mixBoard`). 53 of the 57 mixes work; hexagons, heptagons and octagons need a smaller shape among them. 3+4, 3+6, 4+8 and 3+4+6 sides are exactly regular, the rest slightly uneven. Each mix has a repeating pattern and about 20 sizes from 15 to 72 cells. Rules as on squares (countdown, stocks); above 36 cells plasma starts later, as on hexagons. A cell too small for a finger also takes taps just outside it (`cellAt`).
 

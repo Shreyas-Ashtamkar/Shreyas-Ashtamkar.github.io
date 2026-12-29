@@ -140,7 +140,11 @@ with sync_playwright() as p:
     a.add_init_script("window.CR_ZOOM=0;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,board:'sq',mode:'bot',bots:3}))}"); a.goto(B); go(a); a.wait_for_timeout(1300); ok(a.is_hidden('#advise'),'four on squares needs no note')
     a.click('#conf'); a.wait_for_timeout(900)
     for i in range(4): a.click('#wBots [aria-label=More]')
-    a.wait_for_selector('#advise:not([hidden])',timeout=5000); ok('8 players, play on hexagon' in a.text_content('#advsay'),'eight on squares points at the biggest shape that is on: '+a.text_content('#advsay'))
+    a.wait_for_selector('#advise:not([hidden])',timeout=5000)
+    # a dialog makes the rest inert, so one that is off the screen freezes the game
+    ok(a.evaluate("(()=>{const r=document.getElementById('advok').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2).id==='advok'})()"),'the player tip is on screen and on top')
+    ok(a.evaluate("['brief','over','pop','advise','tune','join','learnpop','setup','credpop','histpop','setpop','book','small'].filter(i=>getComputedStyle(document.getElementById(i)).position!=='fixed').join()")=='','every dialog floats over the page')
+    ok('8 players, play on hexagon' in a.text_content('#advsay'),'eight on squares points at the biggest shape that is on: '+a.text_content('#advsay'))
     ok(a.locator('#seatsL .seat').count()==8,'eight seats'); a.screenshot(path='/tmp/ad-advise.png'); a.click('#advok'); a.screenshot(path='/tmp/ad-eight.png')
     ok(a.evaluate("(()=>{const r=[...document.querySelectorAll('#seatsL .seat')].at(-1).getBoundingClientRect(),p=document.querySelector('#left .pick').getBoundingClientRect();return r.bottom<=p.top+1})()"),'all eight seats sit above the rules on a small phone')
     a.click('#wBots [aria-label=Fewer]'); a.wait_for_selector('#advise:not([hidden])',timeout=5000); a.check('#advno'); a.click('#advok'); a.click('#wBots [aria-label=Fewer]'); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'and never again once ticked')

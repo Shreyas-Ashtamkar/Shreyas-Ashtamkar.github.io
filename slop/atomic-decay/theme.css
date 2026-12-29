@@ -230,3 +230,10 @@ body:has(:is(#learnpop,#tune,#credpop,#histpop):not([hidden])) #hull{z-index:21}
 .pick{align-content:center;gap:8px}.pairs .size{grid-template-columns:36px minmax(0,1fr) 36px}.panel>.in>.next[data-save]{min-height:50px;height:50px;font-size:18px}
 #right #online{max-width:none;grid-template:auto 1fr auto 40px/minmax(0,1fr) minmax(0,1.1fr);gap:5px 10px}#online .lcd{min-height:36px;padding-block:0}#online .seats{grid-area:2/1/4/2;min-height:0}#online #joinKey{grid-area:4/1;min-height:40px}#online .pick{grid-area:1/2/3/3;padding-block:3px;gap:2px}#online .foot{grid-area:3/2/5/3;min-height:0!important;grid-template-columns:minmax(0,1fr) 88px}#online .keys .key{min-height:34px}#online:has(#joinKey[hidden]) .seats{grid-row:2/5}#online .station{width:88px}#online .foot .plate{gap:2px;padding-block:4px}#online #lock{display:none}#online .flips .bat{margin-bottom:-14px}
 #console{max-width:640px}.bar,#mid .in{max-width:520px;width:100%;margin-inline:auto}#window{align-self:center;width:calc(100% - 24px);max-width:496px}.pairs{gap:8px}.pairs .size output{font-size:12.5px}.flips .tog{margin-bottom:-6px}}
+
+/* Alloy: the shape picker in Configuration, and its console button */
+.alloy{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.alloy[hidden]{display:none}.alloy .key{min-height:40px;padding:0;color:#7d7466}.alloy svg{width:24px;height:24px}.alloy polygon{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.alloy .key[aria-checked=true]{color:#efe6d4}.alloy .key[aria-checked=true] polygon{fill:currentColor}
+.shape[data-b=mix]{background-image:url(img/b-sq.webp)}
+.pair:has(>:nth-child(5)){--s:58px}@media(max-width:374px),(max-height:740px){.pair:has(>:nth-child(5)){--s:52px}.pair:has(>:nth-child(5)) .shape{font-size:9px}}
+.only{margin:0;font-size:12px;line-height:1.25;text-align:center;color:#d9d1c0}.only[hidden]{display:none}

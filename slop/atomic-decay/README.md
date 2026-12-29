@@ -11,11 +11,13 @@ A turn-based board game for 2–8 players. Put marbles ("particles") into cells;
 6. **Lasers** (Meltdown): one battery of 2 charges per player per game (3 on hexagons), never recharged. One button: **Energizer** (bursts any atom at once and leaves plasma), then **De-energizer** (strips any atom to one particle), then off. Colour never changes.
 7. **Control rods** (Meltdown, 2 a game, 3 on hexagons; one button: press for +, again for −, again for off): place on any wall that doesn't cut the board in two. A rod absorbs one particle. You can reinforce a rod right after placing it (tap it again): that uses a second rod and you still get your move. Reinforcing (3 particles) an older rod, or taking back a normal rod, anyone's, uses your whole move (not before you have placed your first particle); taking one adds it to your stock, the only way to get more. A reinforced rod can't be taken. An atom with a rod on its cell never bursts by itself.
 8. **Extinguisher** (Critical and Meltdown): you start with none and earn one when your own tap sets off 3 or more splits; hold at most 2 (3 on large boards, 4 on the biggest). It clears one plasma tile, or sprays an atom so it holds one more particle for 2 of your moves; then, with its normal full number, it bursts at once.
-9. One power a turn. **Untested beta** (Developer options): triangle boards, Fuse, Coupled cores.
+9. One power a turn. **Untested beta** (Developer options): triangle boards, Alloy, Fuse, Coupled cores.
 
 **Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods. Every part can be changed in Configuration. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 
 Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle (each tip has one neighbour, splits at 2 and sends both there), the pentagon board a Cairo weave. Every other cell has at least two neighbours.
+
+**Alloy** (beta) is a board of several cell shapes, triangle to octagon, with the mix picked in Configuration (`ALLOYS`, `mixBoard`). 53 of the 57 mixes work; hexagons, heptagons and octagons need a smaller shape among them. 3+4, 3+6, 4+8 and 3+4+6 sides are exactly regular, the rest slightly uneven. Each mix has a repeating pattern and about 20 sizes from 15 to 72 cells. Rules as on squares (countdown, stocks); above 36 cells plasma starts later, as on hexagons. A cell too small for a finger also takes taps just outside it (`cellAt`).
 
 The window on the game screen is cut to the board's outline (`shapeOf`, `frame`). The gaps between cells carry a slow blue-green light (`pools`); it turns violet past the plasma line.
 

@@ -100,4 +100,9 @@ with sync_playwright() as p:
     ok('Both reload' in old.text_content('#pop') and A.evaluate('AD.net.seats.length')==1,'mixed versions are refused with a clear message')
     # an open tab behind the deployed build reloads before going online
     n=ctx.new_page(); n.on('pageerror',lambda e:errs.append(str(e))); n.add_init_script("const f=window.fetch;window.fetch=async(...a)=>a[1]&&a[1].cache==='no-store'?new Response('<a id=\"ver\" x>v9.9.9<'):f(...a)"); n.goto(B); n.wait_for_selector('#pop:not([hidden])',timeout=8000); ok('New version' in n.text_content('#pop'),'a stale copy is told to reload')
+    # an alloy room: the mix and the size travel, and both phones build the same board
+    for pg in ctx.pages: pg.close()
+    A=mk(ctx,'Ann'); A.evaluate("localStorage.setItem('ad-console',JSON.stringify({...JSON.parse(localStorage.getItem('ad-console')),board:'mix'}))"); A.reload(); go(A); online(A); code=A.text_content('#code'); Bp=mk(ctx,'Bob'); join(Bp,code); A.wait_for_function('AD.net.seats.length===2&&AD.net.seats[1].sync',timeout=8000)
+    A.click('#online [data-mix="3"]'); A.click('#online [data-sz][data-d="1"]'); Bp.wait_for_function('AD.net.board==="mix"&&AD.net.size[1]===345678&&AD.net.size.join()==="%s"'%A.evaluate('AD.net.size.join()'),timeout=8000); A.wait_for_timeout(500); A.screenshot(path='/tmp/ad-alloy-room.png')
+    startGame(A,[Bp]); ok(A.evaluate('JSON.stringify(AD.B.poly)')==Bp.evaluate('JSON.stringify(AD.B.poly)'),'an alloy board is the same on both phones'); play([A,Bp],8); Bp.screenshot(path='/tmp/ad-alloy-game.png')
     ok(errs==[],'no page errors %s'%errs); br.close()

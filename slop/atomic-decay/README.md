@@ -17,6 +17,8 @@ A turn-based board game for 2–8 players. Put marbles ("particles") into cells;
 
 Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle (each tip has one neighbour, splits at 2 and sends both there), the pentagon board a Cairo weave. Every other cell has at least two neighbours.
 
+The window on the game screen is cut to the board's outline (`shapeOf`, `frame`). The gaps between cells carry a slow blue-green light (`pools`); it turns violet past the plasma line.
+
 A board is best for as many players as its cells have corners (triangle 3 … hexagon 6); more is allowed, with one note that can be switched off.
 
 Board shape, size (every board that fits the screen, by cell count) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
@@ -25,8 +27,8 @@ Board shape, size (every board that fits the screen, by cell count) and plasma l
 - **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
 - **Console**: game setup (players, board, level, Start). Exit and the end card return here. Settings (gear, also in game): glow, numbers (one of the two stays on), fast, sound, loading screen. Start always plays with the last settings; the round Configure button changes them.
 - **Setting up reactor**: nothing is locked. Starting a game on this device shows the reactor being set up for about 5 s ("How to play" opens the manual and the game waits until it closes); the real board is behind the glass, the mist clears, and the zoom lands on it. Settings can turn it off. Online it only covers real waits.
-- **Hint line**: one line above the board on what to do next, in a player's first turns and when a power is picked; after 10 idle seconds, whose turn it is.
-- **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Stable, 1 to 7 before Critical and all 12 before Meltdown.
+- **Hint line**: one line above the board (still when it fits, running when it does not) on what to do next, in a player's first turns and when a power is picked; after 10 idle seconds, whose turn it is.
+- **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: every level can be played at once.
 - If every person is knocked out while bots play on, you can watch or start again.
 - **Bot:** you against 1–7 bots. **Human:** 2–8 people pass one phone.
 - **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped or reloaded player has 30 s to reconnect; after that, or if they leave, their atoms are removed.

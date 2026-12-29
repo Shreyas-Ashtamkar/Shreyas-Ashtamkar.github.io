@@ -95,7 +95,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.67</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.68</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -448,10 +448,6 @@ const soft=new Map(),disc=(c,pattern)=>{const key=c+(pattern?'#':'');let v=soft.
 const glow=(X,Y,r,a,c='90,215,255',pattern,g=x)=>{const was=g.globalAlpha;g.globalAlpha=was*Math.max(0,Math.min(1,a));g.drawImage(disc(c,pattern),X-r,Y-r,2*r,2*r);g.globalAlpha=was;};
 const rod=(e,p,hits)=>{x.save();x.translate(e.x,e.y);x.rotate(e.ang);x.globalAlpha=Math.min(1,p*2);const l=(e.len+4)*p,h=hits?8:5.5;if(!hits&&GRAPHITE.complete&&GRAPHITE.width){const w=l+10;x.shadowColor='#000';x.shadowBlur=6;x.drawImage(GRAPHITE,-w/2,-w*.42,w,w*.84);x.restore();return;}x.fillStyle=hits?'#e2a52c':'#b3a99d';x.beginPath();x.roundRect(-l/2-1.5,-h,l+3,2*h,2);x.fill();x.fillStyle='#0b0a09';x.beginPath();x.roundRect(-l/2,1.5-h,l,2*h-3,1);x.fill();
   if(hits)for(let k=0;k<hits;k++){x.fillStyle='#ffe0a0';x.beginPath();x.arc((k-(hits-1)/2)*8,0,2.4,0,7);x.fill();}x.restore();};
-// A dark metal tile: one flat tone and a hairline edge
-const tile=q=>{cellPath(q);x.fillStyle='#0c0a09';x.fill();};
-// One hairline between neighbours. It takes the plasma's colour once the pressure is past the line.
-const seams=hot=>{x.lineWidth=1;x.strokeStyle=`rgb(${44+hot*170},${37+hot*20},${33+hot*95})`;for(const q of B.pos){cellPath(q);x.stroke();}};
 // Engine-turned metal: overlapping circular polish marks, made once. An atom's glow lights it up.
 const grain=(()=>{const n=512,v=document.createElement('canvas');v.width=v.height=n;const g=v.getContext('2d');g.fillStyle='#8c8c8c';g.fillRect(0,0,n,n);
   const spot=(X,Y,turn)=>{const R=44,q=g.createConicGradient(turn,X,Y);[[0,'#d8d8d8'],[.25,'#6a6a6a'],[.5,'#c4c4c4'],[.75,'#5e5e5e'],[1,'#d8d8d8']].forEach(([a,c])=>q.addColorStop(a,c));g.fillStyle=q;g.globalAlpha=.75;g.beginPath();g.arc(X,Y,R,0,7);g.fill();g.globalAlpha=1;g.lineWidth=.6;for(let r=4;r<R;r+=3){g.strokeStyle=r%2?'#ffffff30':'#00000040';g.beginPath();g.arc(X,Y,r,0,7);g.stroke();}};
@@ -511,18 +507,38 @@ const slip=(f,p,t)=>{const a=B.pos[f.a],e=B.edges[B.eid[f.a+'_'+f.b]],g=B.edges[
   const[X,Y]=at(p);x.globalAlpha=f.stop&&p>.72?1-(p-.72)/.28:1;ball(x,f.o,X,Y,RULES.ball);x.globalAlpha=1;};
 const photo=n=>{const i=new Image();i.onload=()=>size();i.src='img/'+n+'.webp';return i;},RIM=photo('rim'),STEEL=photo('cell'),GRAPHITE=photo('graphite');
 const floor=document.createElement('canvas');let floorKey='';
-// Corners, then evenly along each side
-const bolts=(W,H)=>{const L=[],c=6,nx=Math.max(1,Math.round((W-2*c)/90)),ny=Math.max(1,Math.round((H-2*c)/90));for(let i=0;i<=nx;i++)for(const y of[c,H-c])L.push([c+(W-2*c)*i/nx,y]);for(let j=1;j<ny;j++)for(const X of[c,W-c])L.push([X,c+(H-2*c)*j/ny]);return L;};
-const ground=(W,H,over)=>{const rim=`rgb(${Math.round(70+needle*1.8)},${Math.round(36+needle*.7)},18)`,key=B.type+B.size+'/'+cv.width+'x'+cv.height+'/'+rim+'/'+Math.round(over*20);if(key===floorKey)return;floorKey=key;floor.width=cv.width;floor.height=cv.height;
-  const g=floor.getContext('2d'),keep=x;g.setTransform(sc,0,0,sc,0,0);
-  for(const[p,c,r]of[[0,'#2a231e',9],[3,'#0b0a09',7],[4,rim,6],[6,'#0b0a09',5],[7,'#24211f',4],[10,'#050404',2]]){g.fillStyle=c;g.beginPath();g.roundRect(p,p,W-2*p,H-2*p,r);g.fill();}
-  if(RIM.complete&&RIM.width){const c=40,e=RIM.width-2*c,k=11;for(const[a,w,X,U]of[[0,c,0,k],[c,e,k,W-2*k],[c+e,c,W-k,k]])for(const[b,h,Y,T]of[[0,c,0,k],[c,e,k,H-2*k],[c+e,c,H-k,k]])if(a!==c||b!==c)g.drawImage(RIM,a,b,w,h,X,Y,U+.3,T+.3);
-    g.strokeStyle=rim;g.lineWidth=1.5;g.globalAlpha=Math.min(1,needle/60);g.beginPath();g.roundRect(10,10,W-20,H-20,3);g.stroke();g.globalAlpha=1;}
-  else for(const[X,Y]of bolts(W,H)){g.fillStyle='#8f857b';g.beginPath();g.arc(X,Y,2.9,0,7);g.fill();}
-  // Past the line the seams between the slabs glow
-  if(over){const hg=g.createRadialGradient(W/2,H/2,20,W/2,H/2,H*.6);hg.addColorStop(0,'#7b34c9');hg.addColorStop(.5,'#521f8e');hg.addColorStop(1,'#260d47');g.fillStyle=hg;g.globalAlpha=over*.75;g.beginPath();g.roundRect(10,10,W-20,H-20,2);g.fill();g.globalAlpha=1;}
-  g.translate(M,M);
-  for(const q of B.pos){cellPath(q,0,g);g.fillStyle='#0c0a09';g.fill();if(STEEL.complete&&STEEL.width){const p=B.poly[B.pos.indexOf(q)],X=p.map(a=>a[0]),Y=p.map(a=>a[1]),l=Math.min(...X),t=Math.min(...Y),o=B.pos.indexOf(q)*97%200;g.save();g.clip();g.globalAlpha=.42;g.drawImage(STEEL,o,o*1.5%290,300,300,l,t,Math.max(...X)-l,Math.max(...Y)-t);g.restore();}g.lineWidth=1;g.strokeStyle=`rgb(${Math.round(44+over*85)},${Math.round(37+over*18)},${Math.round(33+over*165)})`;g.stroke();}};
+// The board's own outline: the cell sides that face no other cell, joined into closed loops, and every wall between cells once
+const shapeOf=()=>{if(B.shape)return B.shape;const id=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10),next=new Map(),loops=[],seam=new Path2D(),edge=new Path2D();
+  sidesOf().forEach((l,i)=>l.forEach(({a,b,j})=>{if(j<0){const k=id(a);next.set(k,[...(next.get(k)||[]),{a,b}]);}else if(j>i){seam.moveTo(a[0],a[1]);seam.lineTo(b[0],b[1]);}}));
+  for(const list of next.values())while(list.length){const L=[];let e=list.pop();while(e){L.push(e.a);e=(next.get(id(e.b))||[]).pop();}loops.push(L);}
+  for(const L of loops){L.forEach((p,k)=>edge[k?'lineTo':'moveTo'](p[0],p[1]));edge.closePath();}return B.shape={loops,seam,edge};};
+// The window is cut to that outline: a metal frame follows it, and outside it there is only the wall of the room
+const frame=g=>{const{loops,edge}=shapeOf(),ring=(w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.stroke(edge);};g.lineJoin='round';
+  if(RIM.complete&&RIM.width){for(const L of loops){const n=L.length,out=L.map((a,k)=>{const b=L[(k+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[1]-a[1])/l,(a[0]-b[0])/l,l];}),far=L.map((p,k)=>{const m=out[(k+n-1)%n],o=out[k],f=11.5/Math.max(.3,1+m[0]*o[0]+m[1]*o[1]);return[p[0]+(m[0]+o[0])*f,p[1]+(m[1]+o[1])*f];});
+      L.forEach((a,k)=>{const b=L[(k+1)%n],[u,v,l]=out[k],A=far[k],Z=far[(k+1)%n];g.save();g.beginPath();[a,b,Z,A].forEach((p,m)=>g[m?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.clip();g.transform((b[0]-a[0])/l,(b[1]-a[1])/l,-u,-v,a[0]+u*11.5,a[1]+v*11.5);
+        g.drawImage(RIM,40+k*37%60,0,Math.min(100,l+24),21,-12,0,l+24,10.5);const lit=-(u*.5+v*.87);/* lamp light comes from above */g.fillStyle=lit>0?`rgba(255,226,180,${.16*lit})`:`rgba(0,0,0,${-.4*lit})`;g.fillRect(-12,0,l+24,10.5);g.restore();});}
+    // round the points off, so no corner sticks out
+    const cut=frame.cut||(frame.cut=document.createElement('canvas')),q=cut.getContext('2d');cut.width=slab.width;cut.height=slab.height;q.setTransform(g.getTransform());q.lineJoin='round';q.lineWidth=23;q.stroke(edge);q.fill(edge);g.globalCompositeOperation='destination-in';g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(cut,0,0);g.restore();g.globalCompositeOperation='source-over';
+  }else{ring(23,'#0b0a09');ring(21,'#2a231e');}
+  ring(4,'#070605');};
+const slab=document.createElement('canvas');slab.key='';// frame and cells: they change only with the board and its size
+const slabs=()=>{const key=B.type+B.size+'/'+cv.width+'x'+cv.height+'/'+RIM.complete+STEEL.complete;if(slab.key===key)return;slab.key=key;slab.width=cv.width;slab.height=cv.height;const g=slab.getContext('2d');g.setTransform(sc,0,0,sc,M*sc,M*sc);frame(g);
+  B.pos.forEach((q,i)=>{cellPath(q,0,g);g.fillStyle='#14110f';g.fill();if(STEEL.complete&&STEEL.width){const p=B.poly[i],X=p.map(a=>a[0]),Y=p.map(a=>a[1]),l=Math.min(...X),t=Math.min(...Y),o=i*97%200;g.save();g.clip();g.globalAlpha=.42;g.drawImage(STEEL,o,o*1.5%290,300,300,l,t,Math.max(...X)-l,Math.max(...Y)-t);g.restore();}});};
+const ground=(W,H,over)=>{const n=Math.round(needle/3)*3,rim=`rgb(${Math.round(70+n*1.8)},${Math.round(36+n*.7)},18)`,key=B.type+B.size+'/'+cv.width+'x'+cv.height+'/'+rim+'/'+Math.round(over*10);if(key===floorKey)return;slabs();floorKey=key;if(floor.width!==cv.width||floor.height!==cv.height){floor.width=cv.width;floor.height=cv.height;}
+  const g=floor.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.drawImage(slab,0,0);g.globalCompositeOperation='source-over';g.setTransform(sc,0,0,sc,M*sc,M*sc);
+  if(n){g.lineJoin='round';g.lineWidth=2;g.strokeStyle=rim;g.globalAlpha=Math.min(1,n/60);g.stroke(shapeOf().edge);g.globalAlpha=1;}
+  // Hairlines bright enough for a dim screen. Past the line the seams between the slabs glow violet
+  const{seam}=shapeOf(),mix=(a,b)=>Math.round(a+(b-a)*over);g.lineCap='round';g.lineWidth=3;g.strokeStyle='#000000a0';g.stroke(seam);g.lineWidth=1;g.strokeStyle=`rgb(${mix(122,150)},${mix(110,84)},${mix(97,226)})`;g.stroke(seam);g.lineCap='butt';};
+// Reactor light under the floor: slow pools of blue-green drift past below and show only in the gaps between the cells.
+// It is never violet and never fills a cell, so it can't be taken for plasma.
+// Painted at half size and kept with the floor, one band of the board at a time, so no single frame pays for all of it.
+const lit=document.createElement('canvas'),wire=document.createElement('canvas'),pool=document.createElement('canvas');let litKey='',litAt=0,band=0;const BANDS=6;
+const pools=(t,over)=>{const now=performance.now(),key=floorKey+(t?'':'still');const whole=key!==litKey;if(!whole&&(!t||over>=1||now-litAt<70))return;const w=Math.ceil(cv.width/2),h=Math.ceil(cv.height/2),k=sc/2,fresh=wire.key!==B.type+B.size+w+'x'+h;litKey=key;litAt=now;
+  if(fresh){wire.key=B.type+B.size+w+'x'+h;for(const c of[wire,pool]){c.width=w;c.height=h;}lit.width=cv.width;lit.height=cv.height;const g=wire.getContext('2d');g.setTransform(k,0,0,k,M*k,M*k);g.lineCap='round';g.strokeStyle='#fff';for(const[W,a]of[[8,.1],[5,.12],[1.3,.6]]){g.lineWidth=W;g.globalAlpha=a;g.stroke(shapeOf().seam);}}
+  band=(band+1)%BANDS;const y=whole?0:Math.floor(h*band/BANDS),n=whole?h:Math.ceil(h/BANDS)+1,Y=2*y,N=Math.min(2*n,cv.height-Y),l=lit.getContext('2d');if(N<=0)return;l.globalCompositeOperation='source-over';l.clearRect(0,Y,cv.width,N);l.drawImage(floor,0,Y,cv.width,N,0,Y,cv.width,N);if(over>=1)return;
+  const g=pool.getContext('2d'),R=Math.max(150,Math.hypot(B.W,B.H)*.42);g.save();g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(0,y,w,n);g.clip();g.clearRect(0,y,w,n);g.setTransform(k,0,0,k,M*k,M*k);
+  for(const[c,u,v,p]of[['40,200,190',.00021,.00017,0],['60,140,235',.00016,.00023,2.4]])glow(B.W*(.5+.46*Math.sin(t*u+p)),B.H*(.5+.46*Math.cos(t*v+p*1.7)),R,1-over,c,false,g);
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';g.drawImage(wire,0,y,w,n,0,y,w,n);g.restore();l.globalCompositeOperation='lighter';l.drawImage(pool,0,y,w,N/2,0,Y,w*2,N);};
 // u: 0 just activated, 1 on the last turn. beat: 0..1. One beat takes 1 s with all turns left, 0.4 s on the last.
 // An atom held by a control rod, or not counting yet, glows steadily.
 const pulseOf=(c,held,t)=>{const N=G.turns();if(held||c.t<=0||!t)return{u:0,beat:.6,period:0};const u=N>1?1-(Math.min(c.t,N)-1)/(N-1):1,period=1000-600*u;return{u,period,beat:.5-.5*Math.cos(2*Math.PI*((t%period)/period))};};
@@ -539,13 +555,14 @@ const hints=t=>{const m=marks||{},L=drill.T.L,ink=`rgba(255,250,235,${.7+.3*Math
   for(const k of m.walls||[]){const e=B.edges[B.eid[k]];x.save();x.translate(e.x,e.y);x.rotate(e.ang);x.beginPath();x.roundRect(-e.len/2-5,-11,e.len+10,22,5);x.stroke();x.restore();}
   if(!marks&&!drill.T.end)for(const i of L.threat||[])if(!S.c[i].n){cellPath(B.pos[i],4);x.strokeStyle=`rgba(${LIT[1]},.9)`;x.lineWidth=2;x.setLineDash([6,5]);x.stroke();x.setLineDash([]);}};
 const draw=now=>{if(!act||act.fx!=='laser')$('ray').hidden=true;meter();const t=calm?0:now,p=act?Math.max(0,Math.min(1,(now-act.t0)/act.d)):1;const W=B.W+2*M,H=B.H+2*M,over=B.opt.plasma&&G.above()<100?Math.max(0,Math.min(1,(needle-G.above()+8)/20)):0;
-  ground(W,H,over);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(floor,0,0);x.setTransform(sc,0,0,sc,0,0);
+  ground(W,H,over);pools(t,over);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(lit,0,0);x.setTransform(sc,0,0,sc,0,0);
   x.save();x.translate(M,M);
-  // Light first, then plasma, then orbs
+  // Light first, then plasma, then orbs. It falls on the board and its frame, never on the wall behind
+  x.globalCompositeOperation='source-atop';
   V.c.forEach((c,i)=>{const q=B.pos[i];if(shade[i]>0)glow(q.x,q.y,54,(.08+.22*life(i))*Math.min(1,shade[i]*7),'140,62,232');if(!c.n)return;const hot=c.n>=G.need(V,i)-1;if(!cfg.glow)return;if(!hot){glow(q.x,q.y,38,.6,LIT[c.o],true);glow(q.x,q.y,20,.14,LIT[c.o]);return;}
     // An activated atom is never silent: it pulses, slow to fast, with a wider and brighter glow as its burst nears
     const{u,beat}=pulseOf(c,G.held(V,i),t),r=1+.35*u;glow(q.x,q.y,52*r,(.55+.25*u)+beat*(.4+.2*u)-.2,LIT[c.o],true);glow(q.x,q.y,28*r,.14+.3*beat+.2*u,LIT[c.o]);});
-  field(t);
+  x.globalCompositeOperation='source-over';field(t);
   V.c.forEach((c,i)=>{if(!c.n)return;const q=B.pos[i],nd=G.need(V,i),k=huddle(c.n),hot=c.n>=nd-1,last=c.t===1&&hot&&!G.held(V,i);
     const w=hot&&t?(last?1.7:.8):0;for(let j=0;j<k.at.length;j++){const a=k.at[j],pop=act&&act.put===i&&j===k.at.length-1?.4+.6*p:1;ball(x,c.o,q.x+a[0]+w*Math.sin(t/24+j*2+i),q.y+a[1]+w*Math.cos(t/21+j*3+i),(k.r+.3)*pop);}});
   V.w.forEach((w,e)=>{if(w&&!(act&&act.fx==='wall'&&act.e===e))rod(B.edges[e],1,V.r[e]?w:0);});
@@ -581,7 +598,7 @@ const fitMsg=end=>{const m=$('msg'),b=m.parentElement,over=()=>m.scrollHeight>m.
 // The strip above the board: one line on what to do next. It runs across once and is gone. It shows in a player's first
 // turns and whenever the action changes (a power is picked), and after ten idle seconds it says whose turn it is.
 const SOON=3;let tipKey='',idleKey='',idleAt=0,tipT=0;const untip=()=>{clearTimeout(tipT);$('tip').hidden=true;};
-const tip=(t,loud)=>{const e=$('tip'),s=e.firstChild;untip();s.textContent=t;e.lastChild.textContent=loud?t:'';e.style.setProperty('--c',COL[S.cur]);e.hidden=false;tipT=setTimeout(untip,calm?4500:6000);};
+const tip=(t,loud)=>{const e=$('tip'),s=e.firstChild;untip();s.textContent=t;e.lastChild.textContent=loud?t:'';e.style.setProperty('--c',COL[S.cur]);e.hidden=false;e.classList.toggle('still',s.offsetWidth<=e.clientWidth-12);/* only a line too long for the strip has to run */tipT=setTimeout(untip,calm?4500:6000);};
 const waiting=()=>playing&&!zooming&&$('setup').hidden&&!drill&&!busy&&!act&&S.win<0&&mine(S.cur)&&!net.sent&&!net.pumping;
 const action=()=>arm===1?'Tap any atom to burst it':arm===3?'Tap any atom to calm it':arm===4?'Tap plasma or an atom to spray it':arm===5?'Tap one of your activated atoms':arm===6?(linkA<0?'Tap the first of your two atoms':'Tap the second atom'):arm===2?(rodMode>0?'Tap a glowing wall to insert a rod':'Tap a glowing rod to take it out'):S.moved[S.cur]?'Tap an empty cell or one of yours':'Tap any empty cell';
 const guide=()=>{if(!waiting())return tipKey='',untip();const t=action(),k=[gen,S.turn,S.cur,t].join();if(k===tipKey)return;const same=tipKey.startsWith([gen,S.turn,S.cur,''].join());tipKey=k;if(arm||same||S.used||S.turn<S.P*SOON)tip(t);else untip();};

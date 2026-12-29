@@ -97,6 +97,8 @@ with sync_playwright() as p:
     for k in ('plasma','laser','rod','ext'): 
         if pg.get_attribute('#pass [data-on=%s]'%k,'aria-checked')=='true': pg.click('#pass [data-on=%s]'%k)
     ok(pg.locator('[data-on=rush]').count()==0,'fast decay is gone'); pg.screenshot(path='/tmp/ad-lobby.png')
+    was=pg.viewport_size; pg.set_viewport_size({'width':640,'height':360}); pg.wait_for_timeout(700)
+    ok(pg.evaluate("[...document.querySelectorAll('#pass .key,#pass .tog,#pass .flap')].filter(e=>e.offsetParent).every(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&h&&(e===h||e.contains(h))})"),'every control in reach on a sideways phone'); pg.set_viewport_size(was); pg.wait_for_timeout(700)
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod]')==[False,False,False],'switches reach the game')
     ok(pg.is_hidden('#ext') and pg.is_hidden('#gauge') and pg.is_hidden('#beam') and pg.is_hidden('#graph'),'gauge and powers hidden'); pg.screenshot(path='/tmp/ad-plain.png'); pg.click('#exit'); go(pg)

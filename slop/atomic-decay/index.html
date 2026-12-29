@@ -95,7 +95,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.66</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.67</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -131,9 +131,10 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <script id="engine">
 // Engine: pure rules, no drawing. Every number still open to change sits in RULES (the developer options).
 const RULES={
-  plasmaAbove:30,     // Critical: pressure (%) above which every burst leaves plasma, on small boards; bigger ones start later or they never finish
-  hardAbove:65,       // Meltdown: the same, before board size moves it (50 on small boards): its lasers make plasma too; the laser always leaves plasma
-  hexLater:20,        // Critical, hexagon boards: plasma starts this much higher, or games there hardly ever end
+  plasmaAbove:50,     // Critical: pressure (%) above which every burst leaves plasma, on boards up to 56 cells; bigger ones start later or they never finish
+  hardAbove:65,       // Meltdown: the same, before board size moves it (60 on small boards): its lasers make plasma too; the laser always leaves plasma
+  hexLater:20,        // Critical, hexagon boards over 36 cells: plasma starts this much higher, or games there hardly ever end
+  triPlasma:3,        // triangle boards: the same, much sooner, so nobody is left stranded among plasma
   plasmaTurns:8,      // a melted tile is playable again on this turn after the one that melted it, counting every player's
   pressAt:0,          // which pressure decides melting: 0 = the gauge as the last chain left it, 1 = live at each split, 2 = worked out again when this chain ends
   plasmaDepth:2,      // most layers of plasma around a plasma tile; the next layer must hold a tile, or the deepest one returns
@@ -161,18 +162,18 @@ const ATOMS=[{id:'basic',critical:sides=>sides}];
 // A board is just a list of polygons. Neighbours are found from the sides they share.
 // Sizes on offer, two numbers per shape, each [least, most, step], and the standard one:
 // square and pentagon: columns, rows (pentagon: two cells to a block). Hexagon: cells along the top side, along a slanted side.
-// Triangle: cells along a side, and how deep the three tips are cut off.
-const SIZES={sq:{c:[4,10,1],r:[5,12,1],d:[5,6]},hex:{c:[3,8,1],r:[3,6,1],d:[3,4]},tri:{c:[4,10,1],r:[1,2,1],d:[6,1]},pent:{c:[3,7,1],r:[3,8,1],d:[3,5]}};
-const fit=(type,size)=>{const z=['c','r'].map((k,i)=>{const[lo,hi,st]=SIZES[type][k],v=size&&size[i];return Number.isFinite(v)?Math.max(lo,Math.min(hi,lo+Math.round((v-lo)/st)*st)):SIZES[type].d[i];});if(type==='tri'&&z[0]<7)z[1]=1;return z;};
-// Every cell is a regular or equal-sided shape, none is cut or stretched, and each has at least two neighbours.
+// Triangle: cells along a side.
+const SIZES={sq:{c:[4,10,1],r:[5,12,1],d:[5,6]},hex:{c:[3,8,1],r:[3,6,1],d:[3,4]},tri:{c:[4,10,1],r:[0,0,1],d:[6,0]},pent:{c:[3,7,1],r:[3,8,1],d:[3,5]}};
+const fit=(type,size)=>{const z=['c','r'].map((k,i)=>{const[lo,hi,st]=SIZES[type][k],v=size&&size[i];return Number.isFinite(v)?Math.max(lo,Math.min(hi,lo+Math.round((v-lo)/st)*st)):SIZES[type].d[i];});return z;};
+// Every cell is a regular or equal-sided shape, none is cut or stretched, and each has at least two neighbours but the three tips of the triangle.
 // The outline is left as the cells make it.
 const BOARDS={
   sq(C,R){const o=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)o.push([[c,r],[c+1,r],[c+1,r+1],[c,r+1]].map(([x,y])=>[x*60,y*60]));return o;},
   // A big hexagon of hexagons (a = b), or one stretched a little wider or taller
   hex(a,b){const o=[],A=60/Math.sqrt(3),rows=2*b-1,most=a+b-1;for(let r=0;r<rows;r++){const w=a+Math.min(r,rows-1-r),Y=A+r*A*1.5;for(let c=0;c<w;c++){const X=60*(c+.5+(most-w)/2);
     o.push([[X,Y-A],[X+30,Y-A/2],[X+30,Y+A/2],[X,Y+A],[X-30,Y+A/2],[X-30,Y-A/2]]);}}return o;},
-  // A big triangle of triangles without its tips, which would have only one neighbour
-  tri(n,k){const o=[],s=88,h=s*Math.sqrt(3)/2;for(let r=0;r<n;r++){const x0=(n-1-r)*s/2,low=r-(n-k);for(let j=0;j<=2*r;j++){if(r<k||low>=0&&(j<2*low+1||j>2*r-2*low-1))continue;const x=x0+j*s/2,y=r*h;
+  // A big triangle of triangles, tips and all
+  tri(n){const o=[],s=88,h=s*Math.sqrt(3)/2;for(let r=0;r<n;r++){const x0=(n-1-r)*s/2;for(let j=0;j<=2*r;j++){const x=x0+j*s/2,y=r*h;
     o.push(j%2?[[x,y],[x+s,y],[x+s/2,y+h]]:[[x+s/2,y],[x+s,y+h],[x,y+h]]);}}return o;},
   // Equal-sided pentagons (the Cairo tiling: two right angles, two of 114.3 degrees, one of 131.4). A square block holds two, split
   // by turns down the middle and across; each pokes its point into the next block.
@@ -199,13 +200,14 @@ const Engine=B=>{
   const clone=S=>({...S,c:S.c.map(c=>({...c})),w:[...S.w],r:[...S.r],mb:[...S.mb],lw:[...S.lw],moved:[...S.moved],ch:S.ch.map(x=>[...x]),out:[...S.out],fz:[...S.fz],lk:[...S.lk],links:[...S.links]});
   // One particle per open side. Board edges close a side; plasma only does under the old rule, otherwise it absorbs what flies in.
   // The pressure that starts plasma: the developer option, moved by the board's plasma level
-  const bump=B.N<=36?0:B.N<=56?15:B.N<=90?30:40,late=B.N<=36?0:B.N<=56?20:B.N<=90?40:50; // Meltdown, Critical
+  const bump=B.N<=36?0:B.N<=56?15:B.N<=90?30:40,late=B.N<=56?0:B.N<=90?20:30; // Meltdown, Critical
   const O=B.opt,sides={tri:3,sq:4,pent:5,hex:6}[B.type],stock=n=>n&&n+Math.max(0,(sides-4)>>1), // the cell's shape, not edges or corners, sets the clock and the stocks
     hold=RULES.extMax&&RULES.extMax+(B.N<=56?0:B.N<=90?1:2), // bigger boards let you save up more extinguishers
     locked=S=>O.plasma&&S.heat>RULES.lockAbove;
+  const life=()=>sides===3?Math.min(RULES.triPlasma,RULES.plasmaTurns):RULES.plasmaTurns;
   const turns=()=>Math.max(1,(O.turns||RULES.decayTurns)+4-sides); // O.turns is the square's number: each side more, one turn fewer
   const above=()=>{const base=O.hard?RULES.hardAbove:RULES.plasmaAbove;if(!O.plasma||base>=100)return 100;
-    return Math.max(Math.min(0,base),Math.min(95,base+(B.aggro||0)+(O.hard?bump-(B.N<=36?15:5):late+(sides===6?RULES.hexLater:0))));};
+    return Math.max(Math.min(0,base),Math.min(95,base+(B.aggro||0)+(O.hard?bump-5:late+(sides===6&&B.N>36?RULES.hexLater:0))));};
   // A rod may go on any wall unless it would cut the board in two: every tile must still reach every other without crossing a rod (plasma counts as open).
   const whole=(S,e)=>{const seen=[0],got=new Uint8Array(B.N);got[0]=1;for(const i of seen)for(const j of B.nb[i]){const k=B.eid[i+'_'+j];if(!got[j]&&k!==e&&!S.w[k]){got[j]=1;seen.push(j);}}return seen.length===B.N;};
   // A wall that already has a plain rod can be reinforced
@@ -214,7 +216,9 @@ const Engine=B=>{
   const held=(S,i)=>B.nb[i].some(j=>S.w[B.eid[i+'_'+j]]>0);
   const open=(S,i)=>B.nb[i].filter(j=>!RULES.plasmaCloses||!S.c[j].m);
   // Two cells cut off together would bounce one particle for ever, so that pair needs 2 each. A cell with no open side can't be used.
-  const need=(S,i)=>{const T=open(S,i),a=ATOMS[S.c[i].k]||UNIMPLEMENTED('atom kind '+S.c[i].k);return!T.length?99:a.critical(T.length===1&&open(S,T[0]).length===1?2:T.length)+(S.c[i].x?1:0);}; // a sprayed atom holds one more for a while
+  // A tip of the triangle has one neighbour: it splits at 2 and both go there
+  const tip=i=>B.nb[i].length===1;
+  const need=(S,i)=>{const T=open(S,i),a=ATOMS[S.c[i].k]||UNIMPLEMENTED('atom kind '+S.c[i].k);return!T.length?99:a.critical(T.length===1&&(tip(i)||open(S,T[0]).length===1)?2:T.length)+(S.c[i].x?1:0);}; // a sprayed atom holds one more for a while
   const count=S=>S.c.reduce((a,c)=>(c.n&&a[c.o]++,a),Array(S.P).fill(0));
   // Every tile plasma: nobody is left to win. win = P means "nobody".
   const check=S=>{if(S.c.every(c=>c.m)){S.out=S.out.map(()=>true);S.win=S.P;return true;}if(O.drill)return false;if(S.moved.some((m,p)=>!m&&!S.out[p]))return false;const n=count(S);n.forEach((x,p)=>{if(!x)S.out[p]=true;});const on=n.map((x,p)=>p).filter(p=>n[p]);if(on.length<2)S.win=on.length?on[0]:S.cur;return S.win>=0;};
@@ -243,9 +247,9 @@ const Engine=B=>{
     const jobs=hot.map(i=>({i,T:open(S,i),q:need(S,i),n:S.c[i].n,o:S.c[i].o}));
     // A wired atom that splits, for any reason, sends its partner one particle. It is not a flight, so rods don't stop it. Once, then the wire is gone.
     S.links=S.links.filter(l=>{const h=jobs.find(b=>b.i===l.a||b.i===l.b);if(!h)return true;const j=h.i===l.a?l.b:l.a;if(h.o===l.o&&S.c[j].o===l.o&&!jobs.some(b=>b.i===j))fl.push({a:h.i,b:j,o:h.o,link:true});return false;});
-    for(const{i,T,q,n,o}of jobs){for(const j of T)fl.push({a:i,b:j,o});
+    for(const{i,T,q,n,o}of jobs){for(const j of T)if(tip(i))fl.push({a:i,b:j,o,side:-1},{a:i,b:j,o,side:1});else fl.push({a:i,b:j,o});
       const d=S.c[i];d.t=-1;d.x=0;d.n=melt||T.length<q?0:Math.max(0,n-q);
-      if(melt){Object.assign(d,{m:RULES.plasmaTurns-1,mt:S.turn,n:0});melted.push(i);}if(!d.n)d.o=-1;}
+      if(melt){Object.assign(d,{m:life()-1,mt:S.turn,n:0});melted.push(i);}if(!d.n)d.o=-1;}
     // A rod takes one particle. A laser burst breaks a plain rod and flies on; a reinforced rod stops it, but breaks.
     for(const f of fl){if(f.link)continue;const e=B.eid[f.a+'_'+f.b];if(!S.w[e])continue;if(laser){f.w=!!S.r[e];f.broke=true;S.w[e]=0;}else{S.w[e]--;f.w=true;}if(!S.w[e])S.r[e]=0;}
     const mid=snap(S,fr);
@@ -263,7 +267,7 @@ const Engine=B=>{
   // apply the depth rule; only then move the gauge. That reading decides the next chain.
   const settle=(S,fr)=>{waves(S,fr);if(RULES.pressAt===2)press(S);
     if(S.win<0){const go=RULES.pressAt===2&&!(S.heat>above())?[]:[...new Set(S.late)].filter(i=>!S.c[i].m);
-      for(const i of go)S.c[i]={...S.c[i],n:0,o:-1,t:-1,m:RULES.plasmaTurns-1,mt:S.turn};if(go.length){const post=snap(S,fr);fr.push({hot:[],melted:go,mid:post,fl:[],post});}
+      for(const i of go)S.c[i]={...S.c[i],n:0,o:-1,t:-1,m:life()-1,mt:S.turn};if(go.length){const post=snap(S,fr);fr.push({hot:[],melted:go,mid:post,fl:[],post});}
       if(!check(S))limit(S);}
     S.late=[];S.sp={};press(S);fr.push({post:snap(S,fr)});};
   // Plasma counts every player's turns down.
@@ -325,7 +329,7 @@ const Engine=B=>{
     if(skill==='hard'&&puts.length){bv=-1e9;const top=[...puts].sort((a,b)=>b[0].v-a[0].v).slice(0,8);
       for(const[m,T]of top){let v=score(T,p);if(T.win<0&&T.cur!==p){const q=T.cur;let worst=v;for(let i=0;i<B.N;i++){const r={t:'place',i};if(!legal(T,r))continue;const w=score(play(T,r,true).S,p);if(w<worst)worst=w;yield;}v=worst+m.v*.25;}if(v>bv){bv=v;best=m;}}}
     for(const[m]of puts)delete m.v;return best;};
-  return{stock,hold,wake,fresh,clone,above,turns,fits,held,limit,open,need,active,press,count,legal,play,bot,think};
+  return{stock,hold,wake,fresh,clone,above,life,turns,fits,held,limit,open,need,active,press,count,legal,play,bot,think};
 };
 </script>
 <script id="lessons">
@@ -395,7 +399,7 @@ const LESSONS=[
 const DEFAULTS={...RULES}; // lessons always play on these, whatever the developer options say
 const Lesson=k=>{const L=LESSONS[k],rows=L.b.split('|').map(r=>r.trim().split(/\s+/)),tier=['novice','mid','expert'][L.lv];
   const B=makeBoard('sq',[rows[0].length,rows.length],{...TIERS[tier],laser:L.lv>0,rod:L.lv>0,tier,hard:L.lv===2,drill:true}),G=Engine(B),S=G.fresh(2),ev={burst:[],melted:[],took:[]},ch={en:0,rod:0,ext:0,de:0,...L.ch};
-  rows.flat().forEach((v,i)=>{if(v==='*')Object.assign(S.c[i],{m:RULES.plasmaTurns-1,mt:-1});else if(v!=='.')Object.assign(S.c[i],{o:v[0]==='a'?0:1,n:+v[1]});});
+  rows.flat().forEach((v,i)=>{if(v==='*')Object.assign(S.c[i],{m:G.life()-1,mt:-1});else if(v!=='.')Object.assign(S.c[i],{o:v[0]==='a'?0:1,n:+v[1]});});
   for(const k in L.w)S.w[B.eid[k]]=RULES.rodHits;
   S.ch=[[ch.bat??ch.en+ch.de,ch.rod,ch.ext,0],[RULES.lasers,ch.rod,ch.ext,0]]; // Coral's scripted powers always have stock
   S.moved=[1,1];S.turn=4;G.press(S);G.wake(S);for(const i in L.t)S.c[i].t=L.t[i]+1;
@@ -465,7 +469,7 @@ const sheen=(t,k,a)=>`rgba(${['150,95,255','214,105,255','196,165,255','170,75,2
 const shade=[],clk=[];let shadeAt=0,shadeGen=null;
 const life=i=>Math.max(0,Math.min(1,((shade[i]||0)-.14)/.86));
 const fade=t=>{const now=performance.now(),dt=t&&shadeGen===gen?Math.min(100,now-shadeAt):1e9;shadeAt=now;if(shadeGen!==gen){shadeGen=gen;shade.length=0;}
-  V.c.forEach((c,i)=>{const want=c.m?.14+.86*Math.max(0,c.m-1)/Math.max(1,RULES.plasmaTurns-2):0,at=shade[i]||0;
+  V.c.forEach((c,i)=>{const want=c.m?.14+.86*Math.max(0,c.m-1)/Math.max(1,G.life()-2):0,at=shade[i]||0;
     shade[i]=want>at?Math.min(want,at+dt/250):Math.max(want,at-dt*(.04+(at-want))/900);
     // each tile runs on its own clock, so slowing it down never makes it jump
     clk[i]=(clk[i]??i*997)+(t&&dt<1e9?dt*life(i)**1.5:0);});};
@@ -549,7 +553,7 @@ const draw=now=>{if(!act||act.fx!=='laser')$('ray').hidden=true;meter();const t=
   const pulse=.55+.35*Math.sin(t/200);if(arm===2){const ok=rodWalls();B.edges.forEach((e,k)=>{if(ok[k]){x.save();x.translate(e.x,e.y);x.rotate(e.ang);x.fillStyle=`rgba(255,242,161,${pulse})`;x.beginPath();x.roundRect(-e.len/2+3,-3.5,e.len-6,7,3.5);x.fill();x.restore();}});}
   if(arm===1||arm>2)V.c.forEach((c,i)=>{if(G.legal(S,arm===5?{t:'fuse',i,k:1}:arm===6?(linkA<0||i===linkA?{t:'link',i}:{t:'link',i:linkA,j:i}):arm===4?{t:'ext',i}:{t:'laser',i,d:arm===1?1:-1})){cellPath(B.pos[i],1);x.strokeStyle=`rgba(${LIT[S.cur]},${pulse+.1})`;x.lineWidth=3.5;x.stroke();}});
   if(cur>=0&&document.activeElement===cv){const q=arm===2?B.edges[cur]:B.pos[cur];if(q){x.strokeStyle='#ff9d2e';x.lineWidth=4;x.beginPath();x.arc(q.x,q.y,arm===2?14:26,0,7);x.stroke();}}
-  if(act&&act.fl){for(const i of act.melted)shards(B.pos[i],i,p);for(const i of act.hot)glow(B.pos[i].x,B.pos[i].y,26+44*p,1-p,'218,195,255');for(const f of act.fl){if(f.c>=0){slip(f,p,t);continue;}const a=B.pos[f.a],b=B.pos[f.b],v=Math.pow(p,1.6),u=f.back?.44*Math.sin(Math.PI*v):f.w||f.burn?.44*Math.min(1,v*1.6):v;x.globalAlpha=(f.w||f.burn)&&!f.back?1-v*v:1;ball(x,f.o,a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,RULES.ball);x.globalAlpha=1;}}
+  if(act&&act.fl){for(const i of act.melted)shards(B.pos[i],i,p);for(const i of act.hot)glow(B.pos[i].x,B.pos[i].y,26+44*p,1-p,'218,195,255');for(const f of act.fl){if(f.c>=0){slip(f,p,t);continue;}const a=B.pos[f.a],b=B.pos[f.b],v=Math.pow(p,1.6),u=f.back?.44*Math.sin(Math.PI*v):f.w||f.burn?.44*Math.min(1,v*1.6):v;x.globalAlpha=(f.w||f.burn)&&!f.back?1-v*v:1;const o=(f.side||0)*7*Math.sin(Math.PI*Math.min(1,p))/(Math.hypot(b.x-a.x,b.y-a.y)||1);ball(x,f.o,a.x+(b.x-a.x)*u-(b.y-a.y)*o,a.y+(b.y-a.y)*u+(b.x-a.x)*o,RULES.ball);x.globalAlpha=1;}}
   if(act&&act.fx==='laser'){const q=B.pos[act.at],on=Math.min(1,p*4);ray(q,on,p);if(on===1){glow(q.x,q.y,20+40*p,.9,LIT[act.by]);for(let j=0;j<7;j++){const a=j*.9+p*3,l=(p*70+j*9)%34;x.fillStyle='#fff3c4';x.beginPath();x.arc(q.x+Math.cos(a)*l,q.y+Math.sin(a)*l,1.8,0,7);x.fill();}}}
   if(act&&act.fx==='wall')act.d<0?0:rod(B.edges[act.e],p,V.r[act.e]?V.w[act.e]:0);
   for(const l of V.links){const a=B.pos[l.a],b=B.pos[l.b];x.strokeStyle=`rgba(${LIT[l.o]},.85)`;x.lineWidth=2.2;x.setLineDash([7,5]);x.lineDashOffset=-t/60;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.setLineDash([]);x.lineDashOffset=0;}
@@ -791,9 +795,9 @@ let advised='',adviceT=0;const advise=()=>{clearTimeout(adviceT);adviceT=setTime
 $('advok').onclick=()=>{if($('advno').checked){cfg.noAdvice=true;keepCfg();}$('advise').hidden=true;click();};
 let after=null;const pop=(h,l,f)=>{$('ph').textContent=h;$('pl').innerHTML=l.map(s=>`<li>${s}</li>`).join('');after=f;$('pop').hidden=false;$('pok').focus({preventScroll:true});$('pop').firstElementChild.scrollTop=0;};$('pok').onclick=()=>{$('pop').hidden=true;click();const f=after;after=null;f&&f();};
 // ---- tuning: every balance number, changeable in the middle of a game ----
-const DIAL=[['decayAfter','It bursts before or after you play',0,1,1,['Before','After']],['hexLater','Hexagon boards, Critical: plasma starts this many points higher',0,60,5],['plasmaAbove','Critical: plasma starts above this pressure on small boards, in %',0,100,5],['hardAbove','Meltdown: plasma line before board size and Meltdown move it, in %',0,100,5],['plasmaCloses','Cells beside plasma need fewer particles',0,1,1,['Off','On']],['plasmaBounce','A particle that meets plasma is absorbed, bounced back, or slides to the next side',0,2,1,['Absorb','Bounce','Slide']],['meltLate','Tiles melt at once, or after the chain ends (Chain end always waits)',0,1,1,['Now','After']],['plasmaTurns','A melted tile is playable again on turn',2,16,1],['pressAt','Melting is decided by the gauge as the last chain left it, live at each split, or worked out again when this chain ends',0,2,1,['Last chain','Live','Chain end']],['plasmaDepth','Plasma layers allowed around a plasma tile',0,5,1],['lasers','Laser charges per player per game, shared',0,12,1],['laserWait','Your turns before a laser can fire again (0 = no wait)',0,30,1],['rodEach','Control rods per player per game',0,12,1],['rodHard','Particles a reinforced control rod takes',2,6,1],['onePower','One power a turn',0,1,1,['No','Yes']],['extMax','Extinguishers you can hold, small and medium boards (large +1, biggest +2)',0,5,1],['extEarn','Splits one tap needs to earn an extinguisher (0 = start with them all)',0,20,1],['extTurns','Your moves an extinguisher spray lasts on an atom',1,4,1],['perTurn','Particles placed each turn',1,3,1],['lockAbove','No control rods above this pressure, in % (100 = never)',0,100,5],['lockLaser','That pressure blocks the lasers too',0,1,1,['No','Yes']],['ball','Atom size',6,14,1],['paceStart','First split of a chain, in ms',100,1000,20],['paceEnd','Fastest split, in ms',80,600,10],['rodMelts','Later idea: control rods melt above this pressure, in %',0,75,25,['Off']],['fullBurst','Later idea: at 100%, activated atoms burst next turn',0,1,1,['Off','On']]],STD={...RULES},KEY='ad-tuning';
+const DIAL=[['decayAfter','It bursts before or after you play',0,1,1,['Before','After']],['hexLater','Hexagon boards, Critical: plasma starts this many points higher',0,60,5],['plasmaAbove','Critical: plasma starts above this pressure on small boards, in %',0,100,5],['hardAbove','Meltdown: plasma line before board size and Meltdown move it, in %',0,100,5],['plasmaCloses','Cells beside plasma need fewer particles',0,1,1,['Off','On']],['plasmaBounce','A particle that meets plasma is absorbed, bounced back, or slides to the next side',0,2,1,['Absorb','Bounce','Slide']],['meltLate','Tiles melt at once, or after the chain ends (Chain end always waits)',0,1,1,['Now','After']],['plasmaTurns','A melted tile is playable again on turn',2,16,1],['triPlasma','Triangle boards: the same',2,16,1],['pressAt','Melting is decided by the gauge as the last chain left it, live at each split, or worked out again when this chain ends',0,2,1,['Last chain','Live','Chain end']],['plasmaDepth','Plasma layers allowed around a plasma tile',0,5,1],['lasers','Laser charges per player per game, shared',0,12,1],['laserWait','Your turns before a laser can fire again (0 = no wait)',0,30,1],['rodEach','Control rods per player per game',0,12,1],['rodHard','Particles a reinforced control rod takes',2,6,1],['onePower','One power a turn',0,1,1,['No','Yes']],['extMax','Extinguishers you can hold, small and medium boards (large +1, biggest +2)',0,5,1],['extEarn','Splits one tap needs to earn an extinguisher (0 = start with them all)',0,20,1],['extTurns','Your moves an extinguisher spray lasts on an atom',1,4,1],['perTurn','Particles placed each turn',1,3,1],['lockAbove','No control rods above this pressure, in % (100 = never)',0,100,5],['lockLaser','That pressure blocks the lasers too',0,1,1,['No','Yes']],['ball','Atom size',6,14,1],['paceStart','First split of a chain, in ms',100,1000,20],['paceEnd','Fastest split, in ms',80,600,10],['rodMelts','Later idea: control rods melt above this pressure, in %',0,75,25,['Off']],['fullBurst','Later idea: at 100%, activated atoms burst next turn',0,1,1,['Off','On']]],STD={...RULES},KEY='ad-tuning';
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const[k,,lo,hi]of DIAL)if(Number.isFinite(o[k]))RULES[k]=Math.max(lo,Math.min(hi,o[k]));}catch(e){}
-const GROUPS=[['Activated atoms',[['Timing',['decayAfter']]]],['Plasma',[['When tiles melt',['plasmaAbove','hardAbove','hexLater','pressAt']],['How plasma behaves',['plasmaTurns','plasmaDepth','plasmaBounce']]]],['Powers',[['Energizer',['lasers','laserWait']],['Control rod',['rodEach','rodHard']],['Extinguisher',['extMax','extEarn','extTurns']],['All powers',['lockAbove']]]],['Look and speed',[['Turn',['perTurn']],['Atoms',['ball']],['Chain speed',['paceStart','paceEnd']]]],['Later ideas',[['Not decided yet',['rodMelts','fullBurst']]]]];
+const GROUPS=[['Activated atoms',[['Timing',['decayAfter']]]],['Plasma',[['When tiles melt',['plasmaAbove','hardAbove','hexLater','pressAt']],['How plasma behaves',['plasmaTurns','triPlasma','plasmaDepth','plasmaBounce']]]],['Powers',[['Energizer',['lasers','laserWait']],['Control rod',['rodEach','rodHard']],['Extinguisher',['extMax','extEarn','extTurns']],['All powers',['lockAbove']]]],['Look and speed',[['Turn',['perTurn']],['Atoms',['ball']],['Chain speed',['paceStart','paceEnd']]]],['Later ideas',[['Not decided yet',['rodMelts','fullBurst']]]]];
 const dialRow=k=>{const n=DIAL.find(d=>d[0]===k)[1];return`<div class="dial" data-k="${k}"><span>${n}</span><button type="button" class="key" data-d="-1" aria-label="Less: ${n}">−</button><output></output><button type="button" class="key" data-d="1" aria-label="More: ${n}">+</button></div>`;};
 $('dials').innerHTML=GROUPS.map(([g,subs])=>`<details class="group"><summary>${g}</summary>${subs.map(([n,keys])=>`<details class="sub"><summary>${n}</summary>${keys.map(dialRow).join('')}</details>`).join('')}</details>`).join('');
 const dialOf=el=>DIAL.find(d=>d[0]===el.dataset.k);
@@ -807,7 +811,7 @@ const manual=Manual({root:$('book'),rules:RULES,dials:DIAL,groups:GROUPS,notes:N
 const TG=[['glow','Glow'],['num','Numbers'],['fast','Fast'],['sound','Sound'],['load','Loading screen']];
 const TYPES=[['sq','Square','M5 5H35V35H5z'],['hex','Hexagon','M20 3 35 11.500V28.500L20 37 5 28.500V11.500z'],['tri','Triangle','M20 5 37 35H3z',1],['pent','Pentagon','M20 4 36 17V36H4V17z',1]],TN=Object.fromEntries(TYPES.map(t=>[t[0],t[1]]));
 // Every grid a shape supports can be picked; DIMS only gives the starting one (and reads settings saved with a named size)
-const DIMS={sq:{xs:[4,5],s:[5,6],m:[6,8],l:[8,10],xl:[9,12]},hex:{xs:[3,3],s:[3,4],m:[4,5],l:[5,6],xl:[6,6]},tri:{xs:[5,1],s:[6,1],m:[8,2],l:[9,1],xl:[10,1]},pent:{xs:[3,3],s:[3,5],m:[4,6],l:[5,7],xl:[6,8]}};
+const DIMS={sq:{xs:[4,5],s:[5,6],m:[6,8],l:[8,10],xl:[9,12]},hex:{xs:[3,3],s:[3,4],m:[4,5],l:[5,6],xl:[6,6]},tri:{xs:[5,0],s:[6,0],m:[8,0],l:[9,0],xl:[10,0]},pent:{xs:[3,3],s:[3,5],m:[4,6],l:[5,7],xl:[6,8]}};
 const LEVEL={stable:1,active:1,volatile:1,critical:1}/* plasma levels an online room may carry */,SWITCH=[['plasma','Plasma'],['laser','Lasers'],['rod','Rods'],['ext','Extinguisher']];
 // Until a size is picked: small on a phone, the biggest with generous cells on a large screen
 const auto=t=>Math.min(innerWidth,innerHeight)<600?'s':['xl','l','m'].find(k=>tapSize(t,DIMS[t][k])>=44)||'s';

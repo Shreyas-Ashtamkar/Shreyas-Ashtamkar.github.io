@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.click('#llist .key >> nth=0')
     for k in range(12):
         ok(pg.is_visible('#brief') and pg.evaluate('AD.drill.k')==k,'lesson %d opens with its brief'%(k+1))
-        ok(pg.evaluate('AD.RULES.plasmaAbove')==30,'lessons ignore developer options')
+        ok(pg.evaluate('AD.RULES.plasmaAbove')==50,'lessons ignore developer options')
         if k in (5,11): pg.screenshot(path='/tmp/ad-l-brief%d.png'%(k+1))
         # the card may never hide the board it talks about, and every step points at something real
         n=pg.evaluate('AD.drill.T.L.say.length'); ok(n>=2,'lesson %d has its steps'%(k+1))

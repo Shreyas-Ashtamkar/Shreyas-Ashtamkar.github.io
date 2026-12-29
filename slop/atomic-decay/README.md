@@ -1,6 +1,6 @@
 # Atomic Decay
 
-A turn-based board game for 2–4 players. Put marbles ("particles") into cells; a full cell bursts, sends one to each neighbour and captures it. The reactor heats up, tiles melt into plasma, and the last player with atoms wins.
+A turn-based board game for 2–6 players. Put marbles ("particles") into cells; a full cell bursts, sends one to each neighbour and captures it. The reactor heats up, tiles melt into plasma, and the last player with atoms wins.
 
 ## Rules
 1. On your turn, place one particle in an empty cell or in one of yours. First you may use **one** power; only placing ends the turn.
@@ -15,7 +15,9 @@ A turn-based board game for 2–4 players. Put marbles ("particles") into cells;
 
 **Levels** (console knob; online the host chooses): *Stable* has only the countdown (5 turns). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods and, above 70% pressure, shortens countdowns. Every part can be changed on the setup card. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 
-Board shape, size (every grid that fits the screen, by cell count; or columns and rows one at a time) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
+Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle without its tips, the pentagon board a Cairo weave. Every cell has at least two neighbours.
+
+Board shape, size (every board that fits the screen, by cell count) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 
 ## Play
 - **Main menu**: the landing page. Play (opens the console), Learn to play, How to play (a page-turning manual, `manual.js`), History, Credits and the repo link. Its reactor is a toy: tap to add particles, pull the control rod down. At the bottom: the version and Developer options.
@@ -24,7 +26,7 @@ Board shape, size (every grid that fits the screen, by cell count; or columns an
 - **Hint line**: one line above the board on what to do next, in a player's first turns and when a power is picked; after 10 idle seconds, whose turn it is.
 - **Learn to play** (main menu): 12 set positions that open one by one. They run on the real engine with default rules, and progress is saved on the device. Each opens with short steps that point at the board (`say` in `LESSONS`), then the goal. After two misses, Show me plays the answer. No level is locked: a pop-up on the Start cover suggests lessons 1 to 4 before Stable, 1 to 7 before Critical and all 12 before Meltdown.
 - If every person is knocked out while bots play on, you can watch or start again.
-- **Bot:** you against 1–3 bots. **Human:** 2–4 people pass one phone.
+- **Bot:** you against 1–5 bots. **Human:** 2–5 people pass one phone.
 - **Online:** flip the Internet switch, press Start to open a room, share the code. Friends open the same way and press *Join a friend's room*. The host's developer options apply to everyone and are locked for that room. A dropped or reloaded player has 30 s to reconnect; after that, or if they leave, their atoms are removed.
 - **Keyboard:** arrows move on the board, Page Up/Down or `[` `]` step through every cell or wall, Enter plays, Escape cancels a power. The focused cell or wall is described for screen readers.
 - **Developer options** (main menu, beside the version): the balance numbers, saved on the phone.

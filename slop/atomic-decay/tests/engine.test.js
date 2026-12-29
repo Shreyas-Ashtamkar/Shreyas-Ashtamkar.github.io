@@ -7,13 +7,14 @@ const STD={...RULES};
 RULES.plasmaAbove=30;
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1,0,1],[1,1,0,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i,d:1}:t==='laser'?{t,i,d:1}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
-for(const[t,n,q]of[['sq',30,4],['hex',35,6],['tri',54,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
+for(const[t,n,q]of[['sq',30,4],['hex',30,6],['tri',33,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
 // every board is a full rectangle, and a cell needs exactly as many particles as it has sides shared with other cells
 const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
-for(const t of['sq','hex','tri','pent']){const b=makeBoard(t),g=Engine(b),F=g.fresh(2);A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,t+' fills its rectangle');
-  b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,c]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,c,0],[y,c,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-c)-(c-y)*(e-a)>=-1e-6,t+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,t+' cell '+i);A.equal(g.need(F,i),p.length-rim);});}
-{const b=makeBoard('tri'),g=Engine(b),F=g.fresh(2);// every cell is a triangle at every size, and none has fewer than two neighbours
-for(const c of[5,7,9,11])for(let r=4;r<=10;r++){const t=makeBoard('tri',[c,r]);A(t.poly.every(p=>p.length===3),'triangles '+c+'x'+r);A(t.nb.every(l=>l.length>=2&&l.length<=3),'neighbours '+c+'x'+r);A(Math.abs(t.poly.reduce((s,p)=>s+area(p),0)-t.W*t.H)<1e-6,'rectangle '+c+'x'+r);}}
+// every size of every shape: equal sides, none cut at the rim, at least two neighbours, all connected
+for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){if(''+fit(ty,[c,r])!==''+[c,r])continue;const b=makeBoard(ty,[c,r]),g=Engine(b),F=g.fresh(2),id=ty+' '+c+'x'+r,corners={sq:4,hex:6,tri:3,pent:5}[ty];
+  const sides=b.poly.flatMap(p=>p.map(([x,y],k)=>{const[u,v]=p[(k+1)%p.length];return Math.hypot(u-x,v-y);}));A(Math.max(...sides)-Math.min(...sides)<1e-6,id+' equal sides');
+  b.poly.forEach((p,i)=>{A.equal(p.length,corners,id+' corners '+i);A(b.nb[i].length>=2&&b.nb[i].length<=corners,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length);b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
+  const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}}
 // plasma depth: the corner may have two layers round it; with a third it returns. A whole board of plasma can't happen.
 {const near=n=>{const F=G.fresh(2);for(let i=0;i<30;i++)if((i/5|0)+i%5<=n)F.c[i].m=5;return F;};let F=near(2);G.limit(F);A.equal(F.c[0].m,5);F=near(3);G.limit(F);A.equal(F.c[0].m,0);A.equal(F.c[1].m,5);F=near(99);G.limit(F);A(F.c.some(c=>!c.m));}
 let S=mk();A.deepEqual([12,2,0].map(i=>G.need(S,i)),[4,3,2]);
@@ -100,12 +101,9 @@ RULES.pressAt=0;
 // the gauge holds still through a chain, and every tile that splits while it reads high melts
 for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;for(let n=0;n<8;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<400){const R=g.play(S,g.bot(S));let gauge=S.heat;
   for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(gauge>g.above()){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}}else if(f.post)gauge=f.post.heat;}S=R.S;}}A(hot>0);}
-// every grid size on offer: a full rectangle of convex cells, connected, neighbours = sides shared with other cells
-{const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
- for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]),id=ty+' '+c+'x'+r;A.deepEqual(b.size,[c,r],id);A.equal(b.N,ty==='tri'?c*r+2*r:c*r,id); // each rim cell of a triangle board is two triangles
-  A(Math.abs(b.poly.reduce((s,p)=>s+area(p),0)-b.W*b.H)<1e-6,id+' fills its rectangle');const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');
-  b.poly.forEach((p,i)=>{let rim=0;p.forEach(([x,y],k)=>{const[a,d]=p[(k+1)%p.length];if([[x,a,0],[x,a,b.W],[y,d,0],[y,d,b.H]].some(([m,n,v])=>Math.abs(m-v)<1e-6&&Math.abs(n-v)<1e-6))rim++;const[e,f]=p[(k+2)%p.length];A((a-x)*(f-d)-(d-y)*(e-a)>=-1e-6,id+' convex '+i);});A.equal(b.nb[i].length,p.length-rim,id+' cell '+i);});}}
- A.deepEqual(fit('pent',[99,5]),[8,6]);A.deepEqual(fit('tri',['x',null]),[7,6]);}
+A.deepEqual(fit('pent',[99,5]),[7,5]);A.deepEqual(fit('tri',['x',null]),[6,1]);A.deepEqual(fit('tri',[5,2]),[5,1]);
+// five bots at once: six players take turns and the game ends
+{const g=Engine(makeBoard('hex',[4,4]));let S=g.fresh(6),k=0;while(S.win<0&&k++<4000)S=g.play(S,g.bot(S),true).S;A(S.win>=0,'six-player game ends ('+k+' moves)');}
 // the optional wait (off by default): 5 of the player's own moves; the other player's laser is untouched
 {RULES.laserWait=5;const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0,d:1}).S;A.equal(T.lw[0],5);A.equal(T.lw[1],0);const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur),d:1});
   for(let k=1;k<=5;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
@@ -130,8 +128,8 @@ for(const hard of[0,1]){const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,
 A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
 for(const[size,n]of[[[5,6],2],[[6,8],2],[[8,10],3],[[9,12],4]])A.equal(Engine(makeBoard('sq',size)).hold,n,'hold '+size);
 // hexagons on Critical melt later
-for(const[size,n]of[[[5,7],50],[[6,9],70],[[8,10],90],[[9,11],95]])A.equal(Engine(makeBoard('hex',size,{plasma:true})).above(),n,'hex line '+size);
-A.equal(Engine(makeBoard('hex',[5,7],{plasma:true,hard:true})).above(),50);
+for(const[size,n]of[[[3,4],50],[[4,5],70],[[5,6],90],[[6,6],95]])A.equal(Engine(makeBoard('hex',size,{plasma:true})).above(),n,'hex line '+size);
+A.equal(Engine(makeBoard('hex',[3,4],{plasma:true,hard:true})).above(),50);
 // the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more charge and rod per two extra sides
 for(const[t,n,k]of[['tri',5,2],['sq',4,2],['pent',3,2],['hex',2,3]]){const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[k,k],t);}
 RULES.plasmaAbove=50;A.deepEqual([[5,6],[6,8],[8,10]].map(z=>Engine(makeBoard('sq',z,{hard:true})).above()),[50,75,90]);

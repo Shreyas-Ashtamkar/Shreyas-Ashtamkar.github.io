@@ -115,7 +115,19 @@ with sync_playwright() as p:
         ok(pg.evaluate('SK')==[[i+1,k] for i,k in enumerate(want)],'bots play at their own level%s %s'%(' after Restart' if again else '',pg.evaluate('SK')))
     ok(errs==[],'no page errors %s'%errs)
     # The manual: closing and opening again while a page is still moving
-    pg.click('#exit'); pg.goto(B); pg.click('#how'); pg.click('.front'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(900)
+    # the manual is a real pop-up: Tab stays in it, the menu behind is out of reach, reading moves on with the page
+    pg.click('#exit'); pg.goto(B); pg.focus('#how'); pg.keyboard.press('Enter'); ok(pg.evaluate("document.getElementById('land').inert&&document.activeElement.className.includes('front')"),'manual: the menu behind is inert, focus on the cover')
+    IN="document.getElementById('book').contains(document.activeElement)"
+    pg.keyboard.press('Enter'); pg.wait_for_function("document.activeElement.tagName==='ARTICLE'"); ok(pg.evaluate("document.activeElement.getAttribute('aria-label')").startswith('Contents, page 1 of'),'manual: focus lands on the page')
+    ok(all((pg.keyboard.press(k),pg.evaluate(IN))[1] for k in ['Shift+Tab']*3+['Tab']*45),'manual: Tab never leaves the book')
+    pg.focus('.paper [data-go] >> nth=1'); pg.keyboard.press('Enter'); pg.wait_for_function("document.activeElement.tagName==='ARTICLE'&&document.activeElement.getAttribute('aria-label').startsWith('Bursting')",timeout=9000); ok(True,'manual: focus follows a jump')
+    pg.focus('.bkeys button >> nth=2'); pg.keyboard.press('Enter'); pg.wait_for_function("document.querySelector('.bk .sr').textContent.startsWith('Decay, page')",timeout=5000); ok(pg.evaluate("document.activeElement.getAttribute('aria-label')")=='Next page','manual: the page is announced, focus stays on the key')
+    pg.keyboard.press('Escape'); pg.wait_for_function("document.activeElement.id==='how'"); ok(not pg.evaluate("document.getElementById('land').inert"),'manual: closing gives focus back')
+    # the console's LCD says what Start will launch
+    lcd=lambda:pg.text_content('#next'); go(pg); pg.click('#mBot'); a=lcd(); ok(a.startswith('1 bot · ') and 'Square' in a,'LCD: '+a)
+    pg.click('#mHuman'); a=lcd(); ok(a.startswith('2 players · Square'),'LCD: '+a); pg.click('#boards [data-b=hex]') if pg.locator('#boards [data-b=hex]').count() else pg.click('#boards button >> nth=1'); a=lcd(); ok('Hex' in a,'LCD: '+a); pg.click('#boards button >> nth=0'); pg.click('#mBot')
+    pg.click('#conf'); pg.wait_for_timeout(700); t=lcd(); pg.click('#seatsL .skill'); ok(lcd()!=t,'LCD follows the bot skill: '+lcd()); pg.click('#left [data-save]'); pg.wait_for_timeout(700); pg.click('#menu')
+    pg.click('#how'); pg.click('.front'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(900)
     ok(pg.locator('.front').count()==1,'the cover of the new opening stays'); pg.click('.front'); pg.wait_for_selector('.front',state='detached')
     pg.click('.paper [data-go] >> nth=6'); pg.keyboard.press('Escape'); pg.click('#how'); pg.wait_for_timeout(2500); ok(pg.locator('.front').count()==1 and pg.locator('.leaf').count()==2,'a jump cut short leaves a clean book')
     pg.click('.front'); pg.wait_for_selector('.front',state='detached'); done="document.querySelectorAll('.leaf').length===1&&!document.querySelector('.curl')&&document.querySelector('.paper h2').textContent==='%s'"

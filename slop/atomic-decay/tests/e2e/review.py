@@ -154,9 +154,21 @@ def N7(br):
         G.evaluate('AD.net.conn.send({t:"move",rev:AD.net.rev-%d,q:AD.net.q,m:%s})'%(old,m))
     H.wait_for_timeout(800); ok(H.evaluate('JSON.stringify(AD.net.L)')==was,'N7 malformed moves and moves from an earlier game are not committed'); H.context.close()
 
+def H1(br):  # Health bar chosen, Glow off: a reload must not switch Numbers on beside it
+    pg=page(br,{'bar':True,'num':False,'glow':False}); pg.reload(); go(pg)
+    pg.click('#gear'); on=lambda t:pg.get_attribute('[data-t=%s]'%t,'aria-checked')=='true'
+    ok(on('bar') and not on('num') and not on('glow'),'H1 the health bar stays the countdown after a reload'); pg.context.close()
+def H2(br):  # a bar is only drawn where it fits inside its cell, on a small screen too
+    for board,size in[('mix',[21,45678]),('mix',[15,45678]),('tri',[10,0]),('pent',[7,8])]:
+        pg=page(br,{'bar':True,'board':board,'boards':{board:size}},w=320,h=540); start(pg)
+        out=pg.evaluate("""(()=>{const B=AD.B,px=1,bad=[];for(let i=0;i<B.N;i++)for(let n=1;n<8;n++){const v=AD.barSpot(i,n,9);if(!v)continue;const P=B.poly[i];
+          const inside=(x,y)=>{let c=false;for(let a=0,b=P.length-1;a<P.length;b=a++)if((P[a][1]>y)!==(P[b][1]>y)&&x<(P[b][0]-P[a][0])*(y-P[a][1])/(P[b][1]-P[a][1])+P[a][0])c=!c;return c;};
+          for(const a of[-1,1])for(const b of[-1,1])if(!inside(v.x+a*v.w/2,v.y+b*v.h/2))bad.push([i,n]);}return bad.length;})()""")
+        ok(out==0 and not pg.errs,'H2 no bar crosses a cell edge, %s %d (%d do)'%(board,size[0],out)); pg.context.close()
+
 with sync_playwright() as p:
     br=p.chromium.launch()
-    for f in[G1,A1,A2,A3,A4,A5,B2,N1,N2,N3,N4,N7,R3,R4,R6,R8]:
+    for f in[G1,A1,A2,A3,A4,A5,B2,N1,N2,N3,N4,N7,R3,R4,R6,R8,H1,H2]:
         try: f(br)
         except Exception as e: ok(False,f.__name__+' stopped: '+str(e).split('\n')[0])
     for c in br.contexts: c.close()

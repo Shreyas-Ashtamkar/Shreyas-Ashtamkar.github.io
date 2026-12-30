@@ -159,10 +159,12 @@ console.log('first-turn rods ok');
   let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed takes a second');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,1,0]);A(!g.legal(T,m));A(g.legal(T,{t:'place',i:0}));
   T=g.play(g.play(F,m).S,{t:'place',i:0}).S;T=g.play(T,{t:'place',i:29}).S;A.equal(T.np,undefined);const U=g.play(T,m).S;A.deepEqual([U.r[e],U.ch[0][1],U.cur],[1,2,1],'later, it costs the turn and no rod');}
 // instant decay: a triangle tip splits on its first particle and passes it on; no rod can wall it off, plasma swallows it
-{const b=makeBoard('tri',[4,0]),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,16);A.equal(tips.length,3);const t=tips[0],n=b.nb[t][0],F=g.fresh(2);F.moved=[3,3];put(F,tips[1],1,1);A.equal(g.need(F,t),1);
+{const b=makeBoard('tri',[5,0]),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,25);A.equal(tips.length,3);const t=tips[0],n=b.nb[t][0],F=g.fresh(2);F.moved=[3,3];put(F,tips[1],1,1);A.equal(g.need(F,t),1);
   let T=g.play(F,{t:'place',i:t}).S;A.deepEqual([T.c[t].n,T.c[n].n,T.c[n].o],[0,1,0]);
   F.c[n].m=3;T=g.play(F,{t:'place',i:t}).S;A.equal(T.c.reduce((a,c)=>a+(c.o===0?c.n:0),0),0,'plasma takes it');
-  A(!Engine(makeBoard('tri',[4,0],{rod:true})).legal({...g.fresh(2),ch:[[0,2,0,0],[0,2,0,0]],moved:[3,3]},{t:'wall',e:b.eid[t+'_'+n],d:1}),'a tip cannot be walled off');}
+  A(!Engine(makeBoard('tri',[5,0],{rod:true})).legal({...g.fresh(2),ch:[[0,2,0,0],[0,2,0,0]],moved:[3,3]},{t:'wall',e:b.eid[t+'_'+n],d:1}),'a tip cannot be walled off');}
+// the 16-cell triangle is gone: a saved one opens on 25
+A.deepEqual(fit('tri',[4,0]),[5,0]);
 console.log('tips ok');
 // a small board starts plasma at 50 (Meltdown 60); triangle plasma is gone by the third turn
 A.equal(Engine(makeBoard('sq')).above(),50);A.equal(Engine(makeBoard('tri')).life(),RULES.triPlasma);A.equal(Engine(makeBoard('sq')).life(),RULES.plasmaTurns);

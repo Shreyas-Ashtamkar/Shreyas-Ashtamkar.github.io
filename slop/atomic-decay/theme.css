@@ -237,3 +237,7 @@ body:has(:is(#learnpop,#tune,#credpop,#histpop):not([hidden])) #hull{z-index:21}
 .shape[data-b=mix]{background-image:url(img/b-sq.webp)}
 .pair:has(>:nth-child(5)){--s:58px}@media(max-width:374px),(max-height:740px){.pair:has(>:nth-child(5)){--s:52px}.pair:has(>:nth-child(5)) .shape{font-size:9px}}
 .only{margin:0;font-size:12px;line-height:1.25;text-align:center;color:#d9d1c0}.only[hidden]{display:none}
+/* Player rows keep one size and place however many there are, so adding a player moves nothing */
+@media(orientation:portrait) and (min-height:601px){#left .crew .seats,#pass .crew .seats{gap:2px;grid-auto-rows:clamp(33px,calc((100% - 32px)/8.5),49px)}
+#left .crew .seat,#pass .crew .seat{height:auto!important;min-height:0;border-width:5px;border-image-width:10px}
+#left .crew .seat .flap,#pass .crew .seat .flap{height:26px;line-height:24px;min-height:0}#left .crew .seat .skill{height:auto;min-height:0;align-self:stretch}}

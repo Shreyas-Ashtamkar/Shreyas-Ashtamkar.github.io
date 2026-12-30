@@ -152,7 +152,10 @@ console.log('engine ok');
   A.equal(S.cur,2);A(!g.legal(S,{t:'wall',e,d:1}));A(!g.legal(S,{t:'wall',e,d:-1}));A(g.legal(S,{t:'place',i:14}));}
 console.log('first-turn rods ok');
 // the countdown badge stays inside its own cell on every shape and size
-{const badgeSpot=new Function(src+';return badgeSpot')();for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]);b.poly.forEach((P,i)=>{const q=badgeSpot(b,i);P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,ty+' '+c+'x'+r+' cell '+i);});});}}console.log('badges ok');}
+{const badgeSpot=new Function(src+';return badgeSpot')();for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])for(let r=Z.r[0];r<=Z.r[1];r+=Z.r[2]){const b=makeBoard(ty,[c,r]);b.poly.forEach((P,i)=>{const q=badgeSpot(b,i);P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,ty+' '+c+'x'+r+' cell '+i);});});}}
+  // on an alloy shrunk until its smallest cell is 16 px, the badge grows to 8 px writing and still stays inside
+  for(const m in ALLOYS)for(const z of [ALLOYS[m].z[0],ALLOYS[m].z.at(-1)]){const b=makeBoard('mix',[z[6],+m]),least=8.3/1.55*60*Math.min(...b.room)/16;b.poly.forEach((P,i)=>{const q=badgeSpot(b,i,least);A(q.r>=least-.01,'alloy '+m+' badge big enough');P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,'alloy '+m+' '+z[6]+' cell '+i);});});}
+  console.log('badges ok');}
 
 // a rod can be placed and reinforced in one turn: two rods, one power, and the move is still yours
 {const g=Engine(makeBoard('sq',null,{rod:true}));let F=g.fresh(2);F.moved=[3,3];F.ch=[[0,3,0,0],[0,3,0,0]];put(F,12,0,1);put(F,29,1,1);const e=makeBoard('sq').eid['12_13'],m={t:'wall',e,d:1};
@@ -169,3 +172,11 @@ console.log('tips ok');
 // a small board starts plasma at 50 (Meltdown 60); triangle plasma is gone by the third turn
 A.equal(Engine(makeBoard('sq')).above(),50);A.equal(Engine(makeBoard('tri')).life(),RULES.triPlasma);A.equal(Engine(makeBoard('sq')).life(),RULES.plasmaTurns);
 console.log('plasma ok');
+
+// CROWD: random safe starts, tried 2000 times with the same dice. One alloy size in four here; ALL=1 checks every one (20 s)
+{const{CROWD,seatsOn}=new Function(src+';return{CROWD,seatsOn}')(),most=(t,z)=>{const b=makeBoard(t,z),near=b.poly.map(p=>b.poly.map((q,j)=>j).filter(j=>p.some(a=>b.poly[j].some(c=>Math.hypot(a[0]-c[0],a[1]-c[1])<1))));
+  let seed=1;const got=[];for(let n=0;n<2000;n++){let free=near.map((l,i)=>i),k=0;while(free.length){seed=seed*48271%2147483647;const v=free[seed%free.length];free=free.filter(j=>!near[v].includes(j));k++;}got.push(k);}
+  let k=10;while(k>1&&got.filter(n=>n>=k).length<1800)k--;return k;};
+  for(const t in SIZES){const{c:[a,b,s],r:[d,e,f]}=SIZES[t];for(let c=a;c<=b;c+=s)for(let r=d;r<=e;r+=f)if(''+fit(t,[c,r])===''+[c,r])A.equal(seatsOn(t,[c,r]),most(t,[c,r]),'CROWD '+t+' '+[c,r]);}
+  let n=0;for(const m in ALLOYS){A.equal(CROWD[m].length,ALLOYS[m].z.length,'CROWD '+m);for(const q of ALLOYS[m].z)if(process.env.ALL||n++%4===0)A.equal(seatsOn('mix',[q[6],+m]),most('mix',[q[6],+m]),'CROWD alloy '+m+' '+q[6]);}
+  console.log('crowd table ok');}

@@ -99,6 +99,9 @@ with sync_playwright() as p:
     ok(pg.locator('[data-on=rush]').count()==0,'fast decay is gone'); pg.screenshot(path='/tmp/ad-lobby.png')
     was=pg.viewport_size; pg.set_viewport_size({'width':640,'height':360}); pg.wait_for_timeout(700)
     ok(pg.evaluate("[...document.querySelectorAll('#pass .key,#pass .tog,#pass .flap')].filter(e=>e.offsetParent).every(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&h&&(e===h||e.contains(h))})"),'every control in reach on a sideways phone'); pg.set_viewport_size(was); pg.wait_for_timeout(700)
+    # Configure opened from a scrolled-down console starts at its top
+    pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); pg.set_viewport_size({'width':640,'height':360}); pg.wait_for_timeout(700); was_at=pg.evaluate("(c=>{c.scrollTop=9999;return c.scrollTop})(document.getElementById('console'))"); pg.evaluate("document.getElementById('conf').click()"); pg.wait_for_timeout(1000)
+    ok(was_at>0 and pg.evaluate("document.getElementById('console').scrollTop")==0 and pg.evaluate("(b=>b.top>=0&&b.bottom<=innerHeight)(document.querySelector('#right [data-save]').getBoundingClientRect())"),'Configure opens at its top on a sideways phone'); pg.set_viewport_size(was); pg.wait_for_timeout(700)
     pg.locator('#right [data-save]').first.click(); pg.wait_for_timeout(1000); start(pg); pg.wait_for_timeout(300)
     ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod]')==[False,False,False],'switches reach the game')
     ok(pg.is_hidden('#ext') and pg.is_hidden('#gauge') and pg.is_hidden('#beam') and pg.is_hidden('#graph'),'gauge and powers hidden'); pg.screenshot(path='/tmp/ad-plain.png'); pg.click('#exit'); go(pg)
@@ -146,7 +149,7 @@ with sync_playwright() as p:
     a.click('#conf'); a.wait_for_timeout(1300); a.click('#wBots [aria-label=More]'); a.wait_for_selector('#shapetip:not([hidden])',timeout=5000)
     ok('5 players? Try' in a.text_content('#shapetip') and 'pentagon' in a.text_content('#shapetip') and a.locator('#shapetip svg').count()==1 ,'five on squares gets the shape toast: '+a.text_content('#shapetip'))
     top=lambda:a.evaluate("[...document.querySelectorAll('#seatsL .seat')].slice(0,3).map(e=>{const r=e.getBoundingClientRect();return r.top+':'+r.height}).join()"); was=top()
-    ok(a.locator('#seatsL .warn').count()==1 and a.locator('#seatsL .seat >> nth=4').locator('.warn').is_visible(),'the fifth player on 20 cells is marked as soon as they are added'); a.wait_for_selector('#advise:not([hidden])'); a.click('#advok'); a.click('#shapetip button'); ok(a.is_hidden('#shapetip'),'the tip closes by hand')
+    ok(a.locator('#seatsL .warn').count()==1 and a.locator('#seatsL .seat >> nth=4').locator('.warn').is_visible(),'the fifth player on 20 cells is marked as soon as they are added'); a.wait_for_selector('#advise:not([hidden])'); say=a.text_content('#advsay'); ok('20 cells is too crowded for 5 players. Switch to ' in say and say.endswith(' cells?'),say); a.click('#advok'); a.click('#shapetip button'); ok(a.is_hidden('#shapetip'),'the tip closes by hand')
     for i in range(3): a.click('#wBots [aria-label=More]')
     a.wait_for_timeout(1400); ok(a.is_hidden('#advise') and a.locator('#seatsL .warn').count()==4,'once a session by itself; every player past the fourth is marked')
     a.click('#seatsL .warn >> nth=0'); ok(a.is_visible('#advise'),'the sign opens it')

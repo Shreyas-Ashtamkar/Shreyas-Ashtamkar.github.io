@@ -104,5 +104,11 @@ with sync_playwright() as p:
     for pg in ctx.pages: pg.close()
     A=mk(ctx,'Ann'); A.evaluate("localStorage.setItem('ad-console',JSON.stringify({...JSON.parse(localStorage.getItem('ad-console')),board:'mix'}))"); A.reload(); go(A); online(A); code=A.text_content('#code'); Bp=mk(ctx,'Bob'); join(Bp,code); A.wait_for_function('AD.net.seats.length===2&&AD.net.seats[1].sync',timeout=8000)
     A.click('#online [data-mix="3"]'); A.click('#online [data-sz][data-d="1"]'); Bp.wait_for_function('AD.net.board==="mix"&&AD.net.size[1]===345678&&AD.net.size.join()==="%s"'%A.evaluate('AD.net.size.join()'),timeout=8000); A.wait_for_timeout(500); A.screenshot(path='/tmp/ad-alloy-room.png')
+    # a mix whose sizes here stop below the picked one still changes, for both (72 cells of triangles and squares, then octagons)
+    for m in '5678': A.click('#online [data-mix="%s"]'%m)
+    for _ in range(25):
+        if A.locator('#online [data-sz][data-d="1"]').is_disabled(): break
+        A.click('#online [data-sz][data-d="1"]')
+    big=A.evaluate('AD.net.size.join()'); A.click('#online [data-mix="8"]'); Bp.wait_for_function('AD.net.size[1]===348&&AD.net.size.join()==="%s"'%A.evaluate('AD.net.size.join()'),timeout=8000); ok(big.endswith(',34'),'the mix changes from the biggest board too (%s to %s)'%(big,A.evaluate('AD.net.size.join()')))
     startGame(A,[Bp]); ok(A.evaluate('JSON.stringify(AD.B.poly)')==Bp.evaluate('JSON.stringify(AD.B.poly)'),'an alloy board is the same on both phones'); play([A,Bp],8); Bp.screenshot(path='/tmp/ad-alloy-game.png')
     ok(errs==[],'no page errors %s'%errs); br.close()

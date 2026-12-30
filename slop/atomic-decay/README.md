@@ -21,7 +21,7 @@ Every cell has equal sides and none is cut at the rim: the hexagon board is a he
 
 The window on the game screen is cut to the board's outline (`shapeOf`, `frame`). The gaps between cells carry a slow blue-green light (`pools`); it turns violet past the plasma line.
 
-A board is best for as many players as its cells have corners (triangle 3 … hexagon 6); more is allowed, with one note that can be switched off.
+A board is best for as many players as its cells have corners (triangle 3 … hexagon 6); with more, a small tip suggests another shape. A yellow sign in Configuration marks players who have no safe start (a cell touching no other starter, even at a corner) and offers a bigger size.
 
 Board shape, size (every board that fits the screen, by cell count) and plasma level are chosen on the setup screens, and plasma, lasers, control rods and the extinguisher can each be switched off. Online, the host chooses.
 

@@ -137,20 +137,21 @@ with sync_playwright() as p:
     # A board too big for the screen can't be picked, and a saved one shrinks to what fits; every size is a cell count
     v.set_viewport_size({'width':320,'height':540}); go(v); v.wait_for_timeout(200); shown=int(v.text_content('#next').split('·')[-1].split()[0]); ok(shown<108,'a saved very large board shrinks on a small screen (%d cells)'%shown)
     start(v); v.wait_for_function('window.AD&&AD.B'); ok(v.evaluate('AD.B.N')==shown,'and Start launches the board it names'); v.close()
-    # Corners are the recommended number of players: more is allowed, with one note that can be switched off
+    # More players than a shape's corners is a small toast; a board with no safe start marks those players
     a=br.new_page(viewport={'width':360,'height':740}); a.on('pageerror',lambda e:errs.append(str(e))); a.route('**/peerjs*',lambda r:r.abort())
-    a.add_init_script("window.CR_ZOOM=0;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,board:'sq',mode:'bot',bots:3}))}"); a.goto(B); go(a); a.wait_for_timeout(1300); ok(a.is_hidden('#advise'),'four on squares needs no note')
-    a.click('#conf'); a.wait_for_timeout(900)
-    for i in range(4): a.click('#wBots [aria-label=More]')
+    a.add_init_script("window.CR_ZOOM=0;if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,board:'sq',boards:{sq:[4,5]},mode:'bot',bots:3}))}"); a.goto(B); go(a); a.wait_for_timeout(1300); ok(a.is_hidden('#shapetip') and a.is_hidden('#advise'),'four on squares needs no hint')
+    a.click('#conf'); a.wait_for_timeout(1300); a.click('#wBots [aria-label=More]'); a.wait_for_selector('#shapetip:not([hidden])',timeout=5000)
+    ok('5 players play best on pentagon' in a.text_content('#shapetip') and a.is_hidden('#advise') and not a.evaluate("document.getElementById('console').inert"),'five on squares is a toast that freezes nothing: '+a.text_content('#shapetip'))
+    a.click('#shapetip button'); ok(a.is_hidden('#shapetip') and a.locator('#seatsL .warn').count()==0,'it closes by hand, and five fit 20 cells')
+    for i in range(3): a.click('#wBots [aria-label=More]')
     a.wait_for_selector('#advise:not([hidden])',timeout=5000)
-    # a dialog makes the rest inert, so one that is off the screen freezes the game
-    ok(a.evaluate("(()=>{const r=document.getElementById('advok').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2).id==='advok'})()"),'the player tip is on screen and on top')
+    ok(a.locator('#seatsL .warn').count()==2,'the seventh and eighth player are marked')
+    ok(a.evaluate("(()=>{const r=document.getElementById('advset').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2).id==='advset'})()"),'the pop-up is on screen and on top')
     ok(a.evaluate("['brief','over','pop','advise','tune','join','learnpop','setup','credpop','histpop','setpop','book','small'].filter(i=>getComputedStyle(document.getElementById(i)).position!=='fixed').join()")=='','every dialog floats over the page')
-    ok('8 players, play on hexagon' in a.text_content('#advsay'),'eight on squares points at the biggest shape that is on: '+a.text_content('#advsay'))
-    ok(a.locator('#seatsL .seat').count()==8,'eight seats'); a.screenshot(path='/tmp/ad-advise.png'); a.click('#advok'); a.screenshot(path='/tmp/ad-eight.png')
-    ok(a.evaluate("(()=>{const r=[...document.querySelectorAll('#seatsL .seat')].at(-1).getBoundingClientRect(),p=document.querySelector('#left .pick').getBoundingClientRect();return r.bottom<=p.top+1})()"),'all eight seats sit above the rules on a small phone')
-    a.click('#wBots [aria-label=Fewer]'); a.wait_for_selector('#advise:not([hidden])',timeout=5000); a.check('#advno'); a.click('#advok'); a.click('#wBots [aria-label=Fewer]'); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'and never again once ticked')
-    a.reload(); go(a); a.wait_for_timeout(1400); ok(a.is_hidden('#advise'),'also after a reload'); a.close()
+    a.screenshot(path='/tmp/ad-advise.png'); a.click('#advok'); a.click('#wBots [aria-label=Fewer]'); a.wait_for_timeout(1400); ok(a.is_hidden('#advise') and a.locator('#seatsL .warn').count()==1,'once a session by itself; the sign stays')
+    a.screenshot(path='/tmp/ad-eight.png'); a.click('#seatsL .warn'); ok(a.is_visible('#advise'),'the sign opens it again')
+    a.click('#advset'); a.wait_for_timeout(600); ok(a.is_hidden('#advise') and a.locator('#seatsL .warn').count()==0 and int(a.text_content('#next').split('·')[-1].split()[0])>20,'Set picks a bigger board: '+a.text_content('#next'))
+    a.close()
     # A saved setup that names a removed shape opens on squares
     a=br.new_page(viewport={'width':412,'height':775}); a.on('pageerror',lambda e:errs.append(str(e))); a.route('**/peerjs*',lambda r:r.abort())
     a.add_init_script("window.CR_ZOOM=0;localStorage.setItem('ad-console',JSON.stringify({seen:true,nogate:true,load:false,board:'oct',oct:true}))"); a.goto(B); go(a); ok(a.get_attribute('[data-b=sq]','aria-pressed')=='true' and a.locator('[data-b=oct],[data-b=hept]').count()==0,'a removed shape falls back to squares'); a.close()

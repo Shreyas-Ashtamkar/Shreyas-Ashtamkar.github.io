@@ -82,7 +82,7 @@ def A4(br):
     at(pg,'c',0); idle(pg); ok(pg.evaluate('AD.drill.T.left')==was[0]-1,'A4 and one tap is one move once it is closed')
 def A5(br):
     pg=page(br,{'tier':'expert','load':False,'mode':'human'}); start(pg)
-    pg.evaluate("AD.RULES.hardAbove=55") # a line of 50 on this board
+    pg.evaluate("AD.RULES.plasmaAbove=50") # a line of 50 on this board
     pg.evaluate("(()=>{const S=AD.G.fresh(2);for(let i=0;i<16;i++)Object.assign(S.c[i],{o:i&1,n:AD.G.need(S,i)-1});AD.G.press(S);AD.S=S;})()"); pg.wait_for_timeout(2000); hi=pg.evaluate("[AD.S.heat,document.getElementById('gauge').classList.contains('hot')]")
     pg.evaluate("(()=>{const S=AD.S;Object.assign(S.c[15],{o:-1,n:0});AD.G.press(S);AD.S=S;})()"); pg.wait_for_timeout(2000); lo=pg.evaluate("[AD.S.heat,AD.G.above(),document.getElementById('gauge').classList.contains('hot')]")
     ok(hi[1] and lo[0]<=lo[1] and not lo[2],'A5 falling to the line (%.1f then %.1f) stops reading hot'%(hi[0],lo[0]))

@@ -30,7 +30,7 @@ with sync_playwright() as p:
     pg.route('**/peerjs*',lambda r:r.abort())
     pg.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50")
     pg.goto(B); go(pg); pg.screenshot(path='/tmp/ad-l-menu.png')
-    pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:40}))"); pg.reload(); go(pg)
+    pg.evaluate("localStorage.setItem('ad-tuning',JSON.stringify({plasmaAbove:45}))"); pg.reload(); go(pg)
     ok(pg.locator('.mark.locked').count()==0,'no level is locked')
     pg.click('.mark[data-lvl=mid]'); ok(pg.text_content('#tiername')=='Critical','the knob turns to any level')
     pg.click('#well .cover'); pg.wait_for_timeout(450); ok(pg.evaluate("document.querySelector('#well .start').classList.contains('open')"),'the cover opens without questions'); pg.click('#well .go'); ok(pg.is_visible('#setup') and 'Setting up reactor' in pg.text_content('#kh'),'Start sets up the reactor'); pg.screenshot(path='/tmp/ad-l-ask.png')
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.click('#llist .key >> nth=0')
     for k in range(12):
         ok(pg.is_visible('#brief') and pg.evaluate('AD.drill.k')==k,'lesson %d opens with its brief'%(k+1))
-        ok(pg.evaluate('AD.RULES.plasmaAbove')==50,'lessons ignore developer options')
+        ok(pg.evaluate('AD.RULES.plasmaAbove')==40,'lessons ignore developer options')
         if k in (5,11): pg.screenshot(path='/tmp/ad-l-brief%d.png'%(k+1))
         # the card may never hide the board it talks about, and every step points at something real
         n=pg.evaluate('AD.drill.T.L.say.length'); ok(n>=2,'lesson %d has its steps'%(k+1))
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         if k==11: ok('covers Meltdown' in pg.text_content('#op'),'lesson 12 covers Meltdown')
         if k==6: ok('covers Critical' in pg.text_content('#op'),'lesson 7 covers Critical')
         if k<11: pg.click('#oagain')
-    pg.click('#oback'); ok(pg.is_visible('#console'),'console after a lesson'); go(pg); ok( pg.evaluate('AD.RULES.plasmaAbove')==40,'developer options back')
+    pg.click('#oback'); ok(pg.is_visible('#console'),'console after a lesson'); go(pg); ok( pg.evaluate('AD.RULES.plasmaAbove')==45,'developer options back')
     pg.click('.mark[data-lvl=expert]'); pg.reload(); go(pg); pg.click('.mark[data-lvl=novice]')
     pg.reload(); pg.click('#learn'); ok(pg.locator('#llist .key.done').count()==12 and pg.locator('#llist .key:disabled').count()==0,'progress is remembered')
     pg.click('#llist .key >> nth=1'); brief(pg); at(pg,'c',0); idle(pg); at(pg,'c',15); idle(pg)

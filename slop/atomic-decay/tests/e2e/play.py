@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.click('#histkey'); ok(pg.locator('#eras li').count()==4 and 'Unpublished' in pg.text_content('#histpop'),'history page'); pg.click('#hok'); pg.click('#credits'); pg.click('#seehist'); ok(pg.is_visible('#histpop') and pg.is_hidden('#credpop'),'credits lead to the history'); pg.keyboard.press('Escape'); ok(pg.is_hidden('#histpop'),'escape closes it')
     pg.wait_for_function('window.CR_TOY&&CR_TOY.rodIn',timeout=60000); ok(True,'menu reactor: the rod drops in by itself at high pressure'); pg.wait_for_function('!CR_TOY.rodIn&&CR_TOY.psi<40',timeout=30000); ok(True,'and rises once the pressure is down')
     pg.focus('.toyrod'); pg.keyboard.press('Enter'); ok(pg.get_attribute('.toyrod','aria-pressed')=='true','the rod can be pushed in by hand'); go(pg); pg.screenshot(path='/tmp/ad-console.png')
-    dev(pg); ok(pg.locator('#dials .dial').count()==23 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
+    dev(pg); ok(pg.locator('#dials .dial').count()==21 and pg.locator('#dials details[open]').count()==0 and not pg.locator('#dials .dial').first.is_visible(),'developer options open from the main menu, all groups closed')
     pg.click('#dials .group >> nth=0 >> summary >> nth=0'); pg.click('#dials .sub >> nth=0 >> summary')
     pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); (pg.click('#tok'), go(pg))
     # Stable is where it starts: nothing but the countdown, five turns of it
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+50,cy+20,steps=5); pg.mouse.up(); ok(pg.text_content('#tiername')=='Meltdown','knob drags to Meltdown')
     pg.click('.mark[data-lvl=novice]'); ok(pg.text_content('#tiername')=='Stable','tapping a mark sets the level')
     pg.click('#knob'); ok(pg.text_content('#tiername')=='Critical','knob turns to Critical'); pg.screenshot(path='/tmp/ad-mid.png')
-    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,60,4],'expert: its own plasma line'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
+    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,40,4],'expert: its own plasma line'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
     pg.click('#knob'); ok(pg.text_content('#tiername')=='Stable','and round again'); pg.click('#knob')
     for board in ['sq','hex','pent']:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)

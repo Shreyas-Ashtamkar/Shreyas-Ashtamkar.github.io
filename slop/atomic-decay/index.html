@@ -97,7 +97,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.76</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.77</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -134,9 +134,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <script id="engine">
 // Engine: pure rules, no drawing. Every number still open to change sits in RULES (the developer options).
 const RULES={
-  plasmaAbove:50,     // Critical: pressure (%) above which every burst leaves plasma, on boards up to 56 cells; bigger ones start later or they never finish
-  hardAbove:65,       // Meltdown: the same, before board size moves it (60 on small boards): its lasers make plasma too; the laser always leaves plasma
-  hexLater:20,        // Critical, hexagon boards over 36 cells: plasma starts this much higher, or games there hardly ever end
+  plasmaAbove:40,     // pressure (%) above which splits leave plasma: one line for every board and level
   triPlasma:3,        // triangle boards: the same, much sooner, so nobody is left stranded among plasma
   plasmaTurns:8,      // a melted tile is playable again on this turn after the one that melted it, counting every player's
   pressAt:0,          // which pressure decides melting: 0 = the gauge as the last chain left it, 1 = live at each split, 2 = worked out again when this chain ends
@@ -276,14 +274,12 @@ const Engine=B=>{
   const clone=S=>({...S,c:S.c.map(c=>({...c})),w:[...S.w],r:[...S.r],mb:[...S.mb],lw:[...S.lw],moved:[...S.moved],ch:S.ch.map(x=>[...x]),out:[...S.out],fz:[...S.fz],lk:[...S.lk],links:[...S.links]});
   // One particle per open side. Board edges close a side; plasma only does under the old rule, otherwise it absorbs what flies in.
   // The pressure that starts plasma: the developer option, moved by the board's plasma level
-  const bump=B.N<=36?0:B.N<=56?15:B.N<=90?30:40,late=B.N<=56?0:B.N<=90?20:30; // Meltdown, Critical
   const O=B.opt,sides={tri:3,sq:4,pent:5,hex:6,mix:4}[B.type],stock=n=>n&&n+Math.max(0,(sides-4)>>1), // the cell's shape, not edges or corners, sets the clock and the stocks
     hold=RULES.extMax&&RULES.extMax+(B.N<=56?0:B.N<=90?1:2), // bigger boards let you save up more extinguishers
     locked=S=>O.plasma&&S.heat>RULES.lockAbove;
   const life=()=>sides===3?Math.min(RULES.triPlasma,RULES.plasmaTurns):RULES.plasmaTurns;
   const turns=()=>Math.max(1,(O.turns||RULES.decayTurns)+4-sides); // O.turns is the square's number: each side more, one turn fewer
-  const above=()=>{const base=O.hard?RULES.hardAbove:RULES.plasmaAbove;if(!O.plasma||base>=100)return 100;
-    return Math.max(Math.min(0,base),Math.min(95,base+(B.aggro||0)+(O.hard?bump-5:late+((sides===6||B.type==='mix')&&B.N>36?RULES.hexLater:0))));};
+  const above=()=>{const base=RULES.plasmaAbove;return!O.plasma||base>=100?100:Math.max(Math.min(0,base),Math.min(95,base+(B.aggro||0)));};
   // A rod may go on any wall unless it would cut the board in two: every tile must still reach every other without crossing a rod (plasma counts as open).
   const whole=(S,e)=>{const seen=[0],got=new Uint8Array(B.N);got[0]=1;for(const i of seen)for(const j of B.nb[i]){const k=B.eid[i+'_'+j];if(!got[j]&&k!==e&&!S.w[k]){got[j]=1;seen.push(j);}}return seen.length===B.N;};
   // A wall that already has a plain rod can be reinforced
@@ -302,8 +298,9 @@ const Engine=B=>{
   const active=(S,i)=>S.c[i].n>0&&!S.c[i].x&&S.c[i].n>=need(S,i)-1; // a sprayed atom's clock is off
   // The other neighbours of cell a, clockwise on screen, starting after b
   const round=(a,b)=>{const an=j=>Math.atan2(B.pos[j].y-B.pos[a].y,B.pos[j].x-B.pos[a].x),z=an(b),q=j=>(an(j)-z+4*Math.PI)%(2*Math.PI);return B.nb[a].filter(j=>j!==b).sort((i,j)=>q(i)-q(j));};
-  // Pressure = atoms with at least one activated atom beside them, out of every cell that isn't plasma, empty ones included. Read from the board, never stored up.
-  const press=S=>{let n=0,k=0;S.c.forEach((c,i)=>{if(c.m)return;n++;if(c.n&&B.nb[i].some(j=>active(S,j)&&!S.w[B.eid[i+'_'+j]]))k++;});S.heat=n?k/n*100:0;if(RULES.rodMelts&&S.heat>RULES.rodMelts){S.w.fill(0);S.r.fill(0);}};
+  // Pressure = heat / every cell. An activated cell (one particle short of splitting) is 1. A plasma cell still holds the share of
+  // its cooling that is left (3 turns: 2/3, 1/3, 0). Each cell's own split count covers its shape, the share covers the board's size.
+  const press=S=>{let k=0;S.c.forEach((c,i)=>{if(c.m)k+=c.m/life();else if(active(S,i))k++;});S.heat=k/B.N*100;if(RULES.rodMelts&&S.heat>RULES.rodMelts){S.w.fill(0);S.r.fill(0);}};
   // Powers: lasers add or take one particle from any atom; rods are placed (or reinforced) and removed; the extinguisher clears one plasma tile
   const legal=(S,m)=>{if(S.win>=0||!['place','laser','wall','ext','fuse','link'].includes(m.t))return false;const[la,ro,ex]=S.ch[S.cur],again=m.t==='wall'&&m.d>0&&S.np===m.e&&S.w[m.e]>0&&!S.r[m.e]; // the rod just placed: one more makes it reinforced, same power
     if(m.t!=='place'&&(RULES.onePower&&S.used&&!again||S.left))return false;if(again&&!ro)return false;
@@ -318,7 +315,8 @@ const Engine=B=>{
   // Plasma may be only so deep. Count steps from each plasma tile to the nearest real tile; the deepest one returns at once while any is too far.
   const limit=S=>{for(;;){const d=S.c.map(c=>c.m?-1:0),q=[];d.forEach((v,i)=>{if(!v)q.push(i);});for(const i of q)for(const j of B.nb[i])if(d[j]<0){d[j]=d[i]+1;q.push(j);}
     let far=-1,fv=RULES.plasmaDepth+1;d.forEach((v,i)=>{const w=v<0?99:v;if(w>fv||w===fv&&far>=0&&S.c[i].m<S.c[far].m){fv=w;far=i;}});if(far<0)return;raise(S.c[far]);}};
-  const burst=(S,hot,fr,laser)=>{const fl=[],melted=[],atEnd=RULES.pressAt===2,high=!atEnd&&S.heat>above(),melt=O.plasma&&(laser||high&&!RULES.meltLate);if(O.plasma&&(high||atEnd)&&!melt)S.late=[...S.late,...hot];
+  // The split that starts a chain is aimed, so it leaves no plasma (spare); every split after it can. A laser always does.
+  const burst=(S,hot,fr,laser,spare)=>{const fl=[],melted=[],atEnd=RULES.pressAt===2,high=!spare&&!atEnd&&S.heat>above(),melt=O.plasma&&(laser||high&&!RULES.meltLate);if(O.plasma&&!spare&&(high||atEnd)&&!melt)S.late=[...S.late,...hot];
     S.sp={...S.sp};for(const i of hot)S.sp[i]=(S.sp[i]||0)+1;
     const jobs=hot.map(i=>({i,T:open(S,i),q:need(S,i),n:S.c[i].n,o:S.c[i].o}));
     // A wired atom that splits, for any reason, sends its partner one particle. It is not a flight, so rods don't stop it. Once, then the wire is gone.
@@ -337,11 +335,11 @@ const Engine=B=>{
       else if(RULES.plasmaBounce===2&&S.sp[f.a]<=RULES.slideMax){const j=round(f.a,f.b).find(j=>!S.c[j].m);if(j>=0){const e=B.eid[f.a+'_'+j];f.c=j;if(S.w[e]){if(!--S.w[e])S.r[e]=0;f.stop=true;}else{const d=S.c[j];if(d.o!==f.o)d.t=-1;d.o=f.o;d.n++;}}}
       continue;}if(c.o!==f.o)c.t=-1;c.o=f.o;c.n++;}
     if(RULES.pressAt===1)press(S);S.links=S.links.filter(l=>S.c[l.a].o===l.o&&S.c[l.b].o===l.o);fr.push({hot,melted,mid,fl,post:snap(S,fr)});};
-  const waves=(S,fr)=>{for(let g=0;g<Math.max(30,B.N);g++){const hot=[];S.c.forEach((c,i)=>{if(c.n&&c.n>=need(S,i))hot.push(i);});if(!hot.length)return;burst(S,hot,fr);if(check(S))return;}
+  const waves=(S,fr,begun)=>{for(let g=0;g<Math.max(30,B.N);g++){const hot=[];S.c.forEach((c,i)=>{if(c.n&&c.n>=need(S,i))hot.push(i);});if(!hot.length)return;burst(S,hot,fr,false,!begun&&!g);if(check(S))return;}
     S.c.forEach((c,i)=>{if(c.n)c.n=Math.min(c.n,Math.max(1,need(S,i)-1));});fr.capped=true;press(S);fr.push({post:snap(S,fr)});}; // a chain that feeds itself is stopped in the end; spare particles are lost
   // One chain: run the splits; melt any tiles still waiting (every tile that split, atoms inside are lost); ask "is everything plasma?";
   // apply the depth rule; only then move the gauge. That reading decides the next chain.
-  const settle=(S,fr)=>{waves(S,fr);if(RULES.pressAt===2)press(S);
+  const settle=(S,fr,begun)=>{waves(S,fr,begun);if(RULES.pressAt===2)press(S);
     if(S.win<0){const go=RULES.pressAt===2&&!(S.heat>above())?[]:[...new Set(S.late)].filter(i=>!S.c[i].m);
       for(const i of go)S.c[i]={...S.c[i],n:0,o:-1,t:-1,m:life()-1,mt:S.turn};if(go.length){const post=snap(S,fr);fr.push({hot:[],melted:go,mid:post,fl:[],post});}
       if(!check(S))limit(S);}
@@ -351,7 +349,7 @@ const Engine=B=>{
   // An atom that isn't activated never changes by itself. Activation starts the clock, and only the owner's turns move it.
   const wake=S=>S.c.forEach((c,i)=>{if(c.t<0)c.f=0;if(!active(S,i)){c.t=-1;c.f=0;}else{const extra=RULES.decayAfter?0:1,N=turns();if(c.t<0)c.t=N+extra;}});
   const clock=(S,p,fr)=>{const due=[];S.c.forEach((c,i)=>{if(c.t>0&&c.o===p&&active(S,i)&&!held(S,i)&&(--c.t<=0||RULES.fullBurst&&S.heat>=100))due.push(i);});
-    if(due.length){fr.push({decay:p,post:snap(S,fr)});due.forEach(i=>S.c[i].n=Math.max(S.c[i].n,need(S,i)));burst(S,due,fr);if(!check(S))settle(S,fr);}};
+    if(due.length){fr.push({decay:p,post:snap(S,fr)});due.forEach(i=>S.c[i].n=Math.max(S.c[i].n,need(S,i)));burst(S,due,fr,false,true);if(!check(S))settle(S,fr,true);}};
   // Spray wears off as the turn of the player who used it comes round. An atom then holding its normal full number splits at once.
   const wear=(S,fr)=>{let off=false;S.c.forEach(c=>{if(c.x&&(c.xp===S.cur||S.out[c.xp])&&!--c.x)off=true;});if(!off)return;if(S.c.some((c,i)=>c.n&&c.n>=need(S,i)))settle(S,fr);wake(S);};
   const ripen=(S,fr)=>{for(let g=0;g<S.P;g++){const q=S.cur;wear(S,fr);if(S.win>=0)break;if(!RULES.decayAfter){clock(S,q,fr);if(S.win>=0)break;wake(S);}if(!S.out[q])break;pass(S);}};
@@ -368,7 +366,7 @@ const Engine=B=>{
     if(m.t==='link'){S.lk[p]--;S.used=true;S.links.push({a:m.i,b:m.j,o:p});fr.push({fx:'link',by:p,post:snap(S,fr)});return{S,fr};}
     // The Energizer bursts the atom outright, whatever it holds; the De-energizer strips it back to one and calms it. Neither changes its colour.
     if(m.t==='laser'){S.ch[p][0]--;S.used=true;S.lw[p]=RULES.laserWait;const t=S.c[m.i];if(m.d<0){t.n=1;t.t=-1;}fr.push({fx:'laser',at:m.i,by:p,d:m.d,post:snap(S,fr)});
-      if(m.d>0){t.n=Math.max(t.n,need(S,m.i));burst(S,[m.i],fr,true);if(!check(S))settle(S,fr);}else{if(!active(S,m.i))t.t=-1;press(S);}
+      if(m.d>0){t.n=Math.max(t.n,need(S,m.i));burst(S,[m.i],fr,true);if(!check(S))settle(S,fr,true);}else{if(!active(S,m.i))t.t=-1;press(S);}
       if(S.win<0&&S.out[p]){pass(S);ripen(S,fr);}fr.push({post:snap(S,fr)});return{S,fr};}
     const c=S.c[m.i];if(!c.n)c.t=-1;c.o=p;c.n++;if(c.n<need(S,m.i))fr.push({put:m.i,post:snap(S,fr)}); // a tap that fills the cell goes straight into the split
     if(!S.left)S.left=RULES.perTurn;S.left--;
@@ -437,11 +435,11 @@ const LESSONS=[
   say:[{p:'This is plasma. Nobody can play on it, and it swallows every particle that hits it.',at:[0,6]},
    {p:'The Extinguisher clears 1 plasma tile. Tap it, then the plasma. You still get your normal tap.',ui:'ext'}],
   aim:[5],goal:'Take the coral cell in 2 turns. You have 1 Extinguisher.',win:S=>S.c[5].o===0,sol:[{ext:0},{at:0},{at:0}],why:'Two plasma tiles touch coral. Which one is cheaper to burst?',got:'You start a game with none. A tap that sets off 3 or more bursts earns you one, and you can hold 2. Lasers don’t count.'},
- {id:'pressure',n:'Pressure',lv:1,b:'a1 b1 . a1|a1 . a3 .|. . b3 .|. a1 . a1',taps:2,
-  say:[{p:'This meter shows the plasma pressure. Every atom that sits next to a pulsing one pushes it up.',ui:'gauge'},
-   {p:'Past the plasma mark ({line}%), every cell that bursts melts into plasma, and you lose it.',ui:'gauge'},
+ {id:'pressure',n:'Pressure',lv:1,b:'a1 b1 . a1|a1 . a3 .|. . b3 .|a1 a1 . a1',taps:2,
+  say:[{p:'This meter shows the plasma pressure. Every pulsing atom pushes it up, and hot plasma adds a little.',ui:'gauge'},
+   {p:'Past the plasma mark ({line}%), a burst can melt cells into plasma. The cell you tap is safe, but every burst it sets off is not.',ui:'gauge'},
    {p:'A burst changes the pressure too. Check the meter after each tap.',ui:'gauge'}],
-  goal:'Take every coral cell in 2 taps, without melting anything.',win:(S,e)=>!S.c.some(c=>c.o===1)&&!e.melted.length,sol:[{at:0},{at:6}],why:'Two bursts take all the coral, but one of them drives the pressure over the line. Save that one for last.',got:'The pressure is read before a chain, and that reading decides the whole chain. So the order of your bursts matters.'},
+  goal:'Take every coral cell in 2 taps, without melting anything.',win:(S,e)=>!S.c.some(c=>c.o===1)&&!e.melted.length,sol:[{at:6},{at:0}],why:'Two bursts take all the coral, but one of them drives the pressure over the line. Save that one for last.',got:'The pressure is read before a chain, and that reading decides the whole chain. So the order of your bursts matters.'},
  {id:'delay',n:'Delay',lv:1,b:'. . . . .|. . . a3 .|. . . . b2|. . . . .|. . . . a1',taps:2,foe:[14,9],ch:{ext:1},
   say:[{p:'Coral will burst this atom right after your turn. It will land next to both of your atoms.',at:[14],hit:[14]},
    {p:'You then have 1 tap left, but two atoms to burst. One of them has to go off by itself.',at:[8,24]},
@@ -466,11 +464,11 @@ const LESSONS=[
    {p:'Lift the cover, press the laser button once for the Energizer, then tap an atom. You still get your normal tap after it. The battery has 2 charges for the whole game.',ui:'lid'},
    {p:'Right now your atom touches only 1 coral cell.',at:[12],hit:[12]}],
   goal:'Make a coral atom burst so that coral lands around yours. Then burst yours and take 3 coral cells.',win:(S,e)=>new Set(e.took.filter(d=>d.by===0).map(d=>d.i)).size>=3,sol:[{en:8},{at:12}],why:'Force the burst that pushes coral into your reach, not the atom you can already take.',got:'You gave coral ground just to take it back.'},
- {id:'deenergizer',n:'De-energizer',lv:2,b:'a1 a1 a2 a1|a2 . . a1|b1 a2 a3 a2|a1 . . .',taps:1,ch:{bat:2},
-  say:[{p:'Pressure is past the plasma mark ({line}%). If you burst now, your cells melt.',ui:'gauge'},
+ {id:'deenergizer',n:'De-energizer',lv:2,b:'a1 a1 a2 a1|. . . a1|b1 b3 b3 a2|a1 . . .',taps:1,ch:{bat:2},
+  say:[{p:'Pressure is past the plasma mark ({line}%). If you burst now, the cells your burst sets off will melt.',ui:'gauge'},
    {p:'The De-energizer cuts any atom back to 1 particle, even an enemy’s. If that stops it pulsing, the pressure drops.',ui:'lid'},
    {p:'Lift the cover, press the laser button twice, then tap an atom. Both lasers share the 2 charges.',ui:'lid'}],
-  aim:[8],goal:'Calm the reactor, then take the coral cell without melting anything.',win:(S,e)=>!S.c.some(c=>c.o===1)&&!e.melted.length,sol:[{de:10},{at:12}],why:'Which pulsing atom touches the most others, and isn’t the one you attack with?',got:'Charges never come back. Spend one on the atom that heats the most cells.'}
+  aim:[8,9,10],goal:'Calm the reactor, then take the coral cells without melting anything.',win:(S,e)=>!S.c.some(c=>c.o===1)&&!e.melted.length,sol:[{de:2},{at:11}],why:'The meter is only just over the line. Calm a pulsing atom you don’t need for the attack.',got:'Charges never come back. One pulsing atom less was enough to get under the line.'}
 ];
 const DEFAULTS={...RULES}; // lessons always play on these, whatever the developer options say
 const Lesson=k=>{const L=LESSONS[k],rows=L.b.split('|').map(r=>r.trim().split(/\s+/)),tier=['novice','mid','expert'][L.lv];
@@ -685,7 +683,7 @@ const hud=()=>{if(!playing)return;const n=G.count(S),me=mine(S.cur),end=S.win>=0
   const l=$('lid');l.disabled=zap;l.firstChild.textContent=w?'Wait '+w:zap?'Locked':'Lift';l.setAttribute('aria-label',w?'Lasers locked for '+w+' more of your turns':'Lift the laser cover');if(zap)lid=false;l.parentElement.classList.toggle('open',lid);$('beam').tabIndex=lid?0:-1;if(arm!==2)$('rodpick').hidden=true;
   $('graph').dataset.mode=arm!==2?'':rodMode>0?'plus':'minus';$('rodname').textContent=arm!==2?'Rod':rodMode>0?'Insert':'Remove';$('graph').setAttribute('aria-label',(arm!==2?'Control rods off':rodMode>0?'Insert a rod':'Remove a rod')+', '+ch[1]+' left');
   $('undo').disabled=busy||!hist.length;$('undo').hidden=!!inGame();$('again').hidden=net.role==='guest';$('again').textContent=inGame()?'Rematch':'Restart';
-  $('msg').textContent=note||(end?(S.win===S.P?'The whole floor melted.':'Everyone else was wiped out.'):arm===1?'Tap any atom. It bursts at once'+(B.opt.plasma?' and leaves plasma.':'.'):arm===3?'Tap any atom. It drops back to one particle.':arm===4?'Tap plasma to clear it, or an atom to hold one more for '+RULES.extTurns+' moves.':arm===5?'Tap one of your activated atoms, then choose when it goes off.':arm===6?(linkA<0?'Tap the first of your two atoms.':'Now tap the second atom.'):arm===2?(rodMode>0?'Tap a glowing wall to insert a rod, or a rod to reinforce it.':'Tap a glowing rod to take it back.'):S.left?'Place '+S.left+' more.':S.heat>G.above()&&G.above()<100?['High pressure! Every burst in the next chain leaves plasma.','High pressure! Every burst leaves plasma.','High pressure! Burst tiles melt if it stays high.'][RULES.pressAt]:!me?'':S.turn<S.P*2?'Fill a cell to burst it.':'Tap an empty cell, or one of yours.');if(drill)lessonHud();else fitMsg(end);guide();};
+  $('msg').textContent=note||(end?(S.win===S.P?'The whole floor melted.':'Everyone else was wiped out.'):arm===1?'Tap any atom. It bursts at once'+(B.opt.plasma?' and leaves plasma.':'.'):arm===3?'Tap any atom. It drops back to one particle.':arm===4?'Tap plasma to clear it, or an atom to hold one more for '+RULES.extTurns+' moves.':arm===5?'Tap one of your activated atoms, then choose when it goes off.':arm===6?(linkA<0?'Tap the first of your two atoms.':'Now tap the second atom.'):arm===2?(rodMode>0?'Tap a glowing wall to insert a rod, or a rod to reinforce it.':'Tap a glowing rod to take it back.'):S.left?'Place '+S.left+' more.':S.heat>G.above()&&G.above()<100?['High pressure! In the next chain, every split after the first leaves plasma.','High pressure! Every split after the first leaves plasma.','High pressure! Split tiles melt if it stays high.'][RULES.pressAt]:!me?'':S.turn<S.P*2?'Fill a cell to burst it.':'Tap an empty cell, or one of yours.');if(drill)lessonHud();else fitMsg(end);guide();};
 // A crowded turn display never cuts a sentence: news takes the place of the scores, the rest gets shorter (the line at the top says it too)
 const fitMsg=end=>{const m=$('msg'),b=m.parentElement,over=()=>m.scrollHeight>m.clientHeight+1;b.classList.remove('news');if(!over())return;if(note||end)return void b.classList.add('news');m.textContent=!arm&&m.textContent.startsWith('High')?'High pressure!':'';if(over())m.textContent='';};
 // The strip above the board: one line on what to do next. It runs across once and is gone. It shows in a player's first
@@ -935,9 +933,9 @@ new MutationObserver(()=>{if(!$('game').hidden)untoast();}).observe($('game'),{a
 $('shapetip').lastChild.onclick=()=>{untoast();click();};
 let after=null;const pop=(h,l,f)=>{$('ph').textContent=h;$('pl').innerHTML=l.map(s=>`<li>${s}</li>`).join('');after=f;$('pop').hidden=false;$('pok').focus({preventScroll:true});$('pop').firstElementChild.scrollTop=0;};$('pok').onclick=()=>{$('pop').hidden=true;click();const f=after;after=null;f&&f();};
 // ---- tuning: every balance number, changeable in the middle of a game ----
-const DIAL=[['decayAfter','It bursts before or after you play',0,1,1,['Before','After']],['hexLater','Hexagon boards, Critical: plasma starts this many points higher',0,60,5],['plasmaAbove','Critical: plasma starts above this pressure on small boards, in %',0,100,5],['hardAbove','Meltdown: plasma line before board size and Meltdown move it, in %',0,100,5],['plasmaCloses','Cells beside plasma need fewer particles',0,1,1,['Off','On']],['plasmaBounce','A particle that meets plasma is absorbed, bounced back, or slides to the next side',0,2,1,['Absorb','Bounce','Slide']],['meltLate','Tiles melt at once, or after the chain ends (Chain end always waits)',0,1,1,['Now','After']],['plasmaTurns','A melted tile is playable again on turn',2,16,1],['triPlasma','Triangle boards: the same',2,16,1],['pressAt','Melting is decided by the gauge as the last chain left it, live at each split, or worked out again when this chain ends',0,2,1,['Last chain','Live','Chain end']],['plasmaDepth','Plasma layers allowed around a plasma tile',0,5,1],['lasers','Laser charges per player per game, shared',0,12,1],['laserWait','Your turns before a laser can fire again (0 = no wait)',0,30,1],['rodEach','Control rods per player per game',0,12,1],['rodHard','Particles a reinforced control rod takes',2,6,1],['onePower','One power a turn',0,1,1,['No','Yes']],['extMax','Extinguishers you can hold, small and medium boards (large +1, biggest +2)',0,5,1],['extEarn','Splits one tap needs to earn an extinguisher (0 = start with them all)',0,20,1],['extTurns','Your moves an extinguisher spray lasts on an atom',1,4,1],['perTurn','Particles placed each turn',1,3,1],['lockAbove','No control rods above this pressure, in % (100 = never)',0,100,5],['lockLaser','That pressure blocks the lasers too',0,1,1,['No','Yes']],['ball','Atom size',6,14,1],['paceStart','First split of a chain, in ms',100,1000,20],['paceEnd','Fastest split, in ms',80,600,10],['rodMelts','Later idea: control rods melt above this pressure, in %',0,75,25,['Off']],['fullBurst','Later idea: at 100%, activated atoms burst next turn',0,1,1,['Off','On']]],STD={...RULES},KEY='ad-tuning';
+const DIAL=[['decayAfter','It bursts before or after you play',0,1,1,['Before','After']],['plasmaAbove','Plasma starts above this pressure, in %',0,100,5],['plasmaCloses','Cells beside plasma need fewer particles',0,1,1,['Off','On']],['plasmaBounce','A particle that meets plasma is absorbed, bounced back, or slides to the next side',0,2,1,['Absorb','Bounce','Slide']],['meltLate','Tiles melt at once, or after the chain ends (Chain end always waits)',0,1,1,['Now','After']],['plasmaTurns','A melted tile is playable again on turn',2,16,1],['triPlasma','Triangle boards: the same',2,16,1],['pressAt','Melting is decided by the gauge as the last chain left it, live at each split, or worked out again when this chain ends',0,2,1,['Last chain','Live','Chain end']],['plasmaDepth','Plasma layers allowed around a plasma tile',0,5,1],['lasers','Laser charges per player per game, shared',0,12,1],['laserWait','Your turns before a laser can fire again (0 = no wait)',0,30,1],['rodEach','Control rods per player per game',0,12,1],['rodHard','Particles a reinforced control rod takes',2,6,1],['onePower','One power a turn',0,1,1,['No','Yes']],['extMax','Extinguishers you can hold, small and medium boards (large +1, biggest +2)',0,5,1],['extEarn','Splits one tap needs to earn an extinguisher (0 = start with them all)',0,20,1],['extTurns','Your moves an extinguisher spray lasts on an atom',1,4,1],['perTurn','Particles placed each turn',1,3,1],['lockAbove','No control rods above this pressure, in % (100 = never)',0,100,5],['lockLaser','That pressure blocks the lasers too',0,1,1,['No','Yes']],['ball','Atom size',6,14,1],['paceStart','First split of a chain, in ms',100,1000,20],['paceEnd','Fastest split, in ms',80,600,10],['rodMelts','Later idea: control rods melt above this pressure, in %',0,75,25,['Off']],['fullBurst','Later idea: at 100%, activated atoms burst next turn',0,1,1,['Off','On']]],STD={...RULES},KEY='ad-tuning';
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const[k,,lo,hi]of DIAL)if(Number.isFinite(o[k]))RULES[k]=Math.max(lo,Math.min(hi,o[k]));}catch(e){}
-const GROUPS=[['Activated atoms',[['Timing',['decayAfter']]]],['Plasma',[['When tiles melt',['plasmaAbove','hardAbove','hexLater','pressAt']],['How plasma behaves',['plasmaTurns','triPlasma','plasmaDepth','plasmaBounce']]]],['Powers',[['Energizer',['lasers','laserWait']],['Control rod',['rodEach','rodHard']],['Extinguisher',['extMax','extEarn','extTurns']],['All powers',['lockAbove']]]],['Look and speed',[['Turn',['perTurn']],['Atoms',['ball']],['Chain speed',['paceStart','paceEnd']]]],['Later ideas',[['Not decided yet',['rodMelts','fullBurst']]]]];
+const GROUPS=[['Activated atoms',[['Timing',['decayAfter']]]],['Plasma',[['When tiles melt',['plasmaAbove','pressAt']],['How plasma behaves',['plasmaTurns','triPlasma','plasmaDepth','plasmaBounce']]]],['Powers',[['Energizer',['lasers','laserWait']],['Control rod',['rodEach','rodHard']],['Extinguisher',['extMax','extEarn','extTurns']],['All powers',['lockAbove']]]],['Look and speed',[['Turn',['perTurn']],['Atoms',['ball']],['Chain speed',['paceStart','paceEnd']]]],['Later ideas',[['Not decided yet',['rodMelts','fullBurst']]]]];
 const dialRow=k=>{const n=DIAL.find(d=>d[0]===k)[1];return`<div class="dial" data-k="${k}"><span>${n}</span><button type="button" class="key" data-d="-1" aria-label="Less: ${n}">−</button><output></output><button type="button" class="key" data-d="1" aria-label="More: ${n}">+</button></div>`;};
 $('dials').innerHTML=GROUPS.map(([g,subs])=>`<details class="group"><summary>${g}</summary>${subs.map(([n,keys])=>`<details class="sub"><summary>${n}</summary>${keys.map(dialRow).join('')}</details>`).join('')}</details>`).join('');
 const dialOf=el=>DIAL.find(d=>d[0]===el.dataset.k);

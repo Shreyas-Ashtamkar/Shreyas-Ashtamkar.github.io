@@ -124,7 +124,10 @@ with sync_playwright() as p:
     pg.evaluate('SK=[]'); tap(pg,0); pg.wait_for_function('SK.length>0'); pg.click('#exit'); go(pg); start(pg); pg.wait_for_timeout(1500); ok(pg.evaluate('AD.S.turn===0&&AD.S.cur===0'),'exit while a bot thinks: the next game is untouched')
     # Glow and Numbers: one of the two is always on
     pg.click('#gear2'); on=lambda k:pg.get_attribute('[data-t=%s]'%k,'aria-checked')=='true'
-    pg.click('[data-t=glow]'); ok(not on('glow') and on('num'),'glow off turns numbers on'); pg.click('[data-t=num]'); ok(on('glow') and not on('num'),'numbers off turns glow on'); pg.click('#sok')
+    pg.click('[data-t=glow]'); ok(not on('glow') and on('num'),'glow off turns numbers on'); pg.click('[data-t=num]'); ok(on('glow') and not on('num'),'numbers off turns glow on')
+    ok(not pg.is_visible('[data-t=need]') and not on('need') and not on('bar'),'accessibility is folded and off'); pg.click('#access summary'); pg.click('[data-t=need]'); pg.click('[data-t=num]'); pg.click('[data-t=bar]')
+    ok(on('need') and on('bar') and not on('num'),'a bar takes the place of the number'); pg.click('[data-t=num]'); ok(on('num') and not on('bar'),'and the other way round'); pg.click('[data-t=bar]'); pg.wait_for_timeout(300)
+    ok(pg.evaluate("(o=>o.need&&o.bar&&!o.num)(JSON.parse(localStorage.getItem('ad-console')))"),'kept on this device'); pg.click('[data-t=bar]'); pg.click('[data-t=need]'); pg.click('#sok'); pg.click('#gear2'); ok(not pg.is_visible('[data-t=need]'),'folded again next time'); pg.click('#sok')
     # No worker: the bot still plays, in slices on the page
     q=br.new_page(viewport={'width':412,'height':915}); q.on('pageerror',lambda e:errs.append(str(e))); q.route('**/peerjs*',lambda r:r.abort())
     q.add_init_script("window.CR_ZOOM=0;window.CR_BOT_MS=50;delete window.Worker;window.Worker=undefined;localStorage.setItem('ad-console',JSON.stringify({seen:true,load:false,skill:['hard','hard','hard']}))")

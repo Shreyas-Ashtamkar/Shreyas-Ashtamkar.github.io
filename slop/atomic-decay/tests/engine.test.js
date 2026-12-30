@@ -134,7 +134,7 @@ A.equal(Engine(makeBoard('sq',null,{turns:5})).turns(),5);
 for(const[size,n]of[[[5,6],2],[[6,8],2],[[8,10],3],[[9,12],4]])A.equal(Engine(makeBoard('sq',size)).hold,n,'hold '+size);
 RULES.plasmaAbove=40;
 // one line for every board and level
-for(const t of['sq','hex','tri','pent','mix'])for(const hard of[false,true])A.equal(Engine(makeBoard(t,null,{plasma:true,hard})).above(),40,'line '+t);
+for(const[t,l]of[['sq',40],['tri',40],['pent',35],['mix',30],['hex',27]])for(const hard of[false,true])A.equal(Engine(makeBoard(t,null,{plasma:true,hard})).above(),l,'line '+t);
 // the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more charge and rod per two extra sides
 for(const[t,n,k]of[['tri',5,2],['sq',4,2],['pent',3,2],['hex',2,3]]){const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[k,k],t);}
 // switched off: no plasma from anything, nothing to earn

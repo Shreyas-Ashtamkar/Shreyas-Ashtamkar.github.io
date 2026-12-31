@@ -97,7 +97,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.81</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.82</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -136,7 +136,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 const RULES={
   plasmaAbove:40,     // pressure (%) above which splits leave plasma, on square and triangle boards, at every level
   sooner:{pent:5,mix:10,hex:13}, // the mark sits this much lower on these cell shapes: their pressure never climbs as high
-  triPlasma:3,        // triangle boards: the same, much sooner, so nobody is left stranded among plasma
+  triPlasma:2,        // triangle boards: the same, much sooner, so nobody is left stranded among plasma
   plasmaTurns:8,      // a melted tile is playable again on this turn after the one that melted it, counting every player's
   pressAt:0,          // which pressure decides melting: 0 = the gauge as the last chain left it, 1 = live at each split, 2 = worked out again when this chain ends
   plasmaDepth:2,      // most layers of plasma around a plasma tile; the next layer must hold a tile, or the deepest one returns
@@ -145,6 +145,7 @@ const RULES={
   slideMax:3,         // splits of one cell in one chain before plasma absorbs its particles after all; stops endless loops
   meltLate:0,         // 0 = a tile melts as it splits, 1 = after the whole chain has ended
   decayTurns:4,       // the owner's turns to use an activated atom; left unused, it then bursts
+  quicker:{tri:4,mix:2}, // these shapes get this many fewer turns still: without the tips and the old spray, their games rarely ended
   decayAfter:0,       // 0 = it bursts before the owner plays that turn, 1 = after
   fullBurst:0,        // idea for later: at 100% pressure, activated atoms burst on the owner's next turn
   rodMelts:0,         // idea for later: graphite melts above this pressure; 0 = off
@@ -227,7 +228,7 @@ const ANY_MIX=45678;
 // How many players (up to a = 10) usually each get a start that touches no other, not even at a corner, in 9 of 10 tries.
 // One digit per board: SIZES columns then rows, alloys in their own order. Worked out ahead of time so that adding a
 // player never waits; tests/engine.test.js has the working and prints the right digits if a board changes.
-const CROWD={sq:'4567889a56789aaa678aaaaa78aaaaaa8aaaaaaa9aaaaaaaaaaaaaaa',hex:'57aa69aa7aaa8aaaaaaaaaaa',tri:'468aaa',pent:'5679aa68aaaa8aaaaa9aaaaaaaaaaa',
+const CROWD={sq:'4567889a56789aaa678aaaaa78aaaaaa8aaaaaaa9aaaaaaaaaaaaaaa',hex:'57aa69aa7aaa8aaaaaaaaaaa',tri:'3579aa',pent:'5679aa68aaaa8aaaaa9aaaaaaaaaaa',
   34:'3343455556678899aaaaa',35:'3445556677889aaaaaaaa',36:'3444557667789aaaaaaaa',37:'2334454656778889aaaaa',38:'344566767889aaaaaaaaa',45:'44445666777899aaaaaaaa',46:'4445666777899aaaaaaaa',47:'5556678989aaaaaaaaaaa',48:'34466678989a9aaaaaaaaa',56:'45556677889aaaaaaaaaa',57:'4555677889aaaaaaaaaaa',58:'5556678799aaaaaaaaaaa',345:'33445666677889aaaaaaaa',346:'334455566777899aaaaaa',347:'444455566779899aaaaaa',348:'3355667778899aaaaaaaa',356:'444566666788a9aaaaaaa',357:'3455656767898a9aaaaaa',358:'3345557677789aaaaaaaa',367:'3444565667788aaaaaaaa',368:'4455566776799aaaaaaaa',378:'4456657779a99aaaaaaaa',456:'3455656777789aaaaaaaa',457:'455667787889aaaaaaaaa',458:'444456677889aaaaaaaaaa',467:'5556668888aaaaaaaaaaa',468:'445556778899aaaaaaaaaa',478:'5666678889aaaaaaaaaaa',567:'45666778899aaaaaaaaaa',568:'445567788899aaaaaaaaaa',578:'4556667889aaaaaaaaaaa',3456:'4345566677889aaaaaaaa',3457:'3455566677889aaaaaaaa',3458:'4345567877898aaaaaaaa',3467:'44555566778889aaaaaaaa',3468:'34455666777899aaaaaaa',3478:'434566768899aaaaaaaaaa',3567:'3445556767889aaaaaaaa',3568:'454566667889aaaaaaaaa',3578:'445556777899aaaaaaaaa',3678:'455656678889aaaaaaaaa',4567:'345566677789aaaaaaaaaa',4568:'4556667889aaaaaaaaaaa',4578:'355566778899aaaaaaaaaa',4678:'44556777888aaaaaaaaaaa',5678:'44555777889aaaaaaaaaaa',34567:'44455566678889aaaaaaaa',34568:'445566777899aaaaaaaaa',34578:'4454667777989aaaaaaaa',34678:'345555667789aaaaaaaaa',35678:'4456667788aaaaaaaaaaa',45678:'4556667788aaaaaaaaaaa',345678:'44455667787899aaaaaaaa'};
 const seatsOn=(t,[a,b])=>{const{c,r}=SIZES[t]||{},q=t==='mix'?CROWD[b][ALLOYS[b].z.findIndex(z=>z[6]===a)]:CROWD[t][(a-c[0])/c[2]*((r[1]-r[0])/r[2]+1)+(b-r[0])/r[2]];return parseInt(q,36);};
 const mixBoard=(T,z)=>{const[cx,cy,ca,sa,st,reach]=z,[a,b]=T.l,P=[];T.v.forEach(([x,y])=>P.push([x,y],[-x,-y]));
@@ -263,7 +264,7 @@ const LEVELS={stable:20,active:0,volatile:-15,critical:-30}; // moves the pressu
 const vkey=p=>Math.round(p[0]*2)+':'+Math.round(p[1]*2);
 // The triangle without its three tips: a tip is a cell that shares only one side
 const clip=raw=>{const keys=raw.map(p=>p.map((a,k)=>{const b=p[(k+1)%p.length];return Math.round(a[0]+b[0])+','+Math.round(a[1]+b[1]);})),n={};keys.flat().forEach(k=>n[k]=(n[k]||0)+1);return raw.filter((p,i)=>keys[i].filter(k=>n[k]>1).length>1);};
-const makeBoard=(type,size,opt)=>{opt={...PLAIN,...opt};const[C,R]=opt.drill?size:fit(type,size),raw=(opt.tips??opt.ext)||type!=='tri'?BOARDS[type](C,R):clip(BOARDS[type](C,R)),x0=Math.min(...raw.flat().map(p=>p[0])),y0=Math.min(...raw.flat().map(p=>p[1])),poly=raw.map(p=>p.map(([x,y])=>[x-x0,y-y0])),edges=[],eid={},nb=poly.map(()=>[]),side={};
+const makeBoard=(type,size,opt)=>{opt={...PLAIN,...opt};const[C,R]=opt.drill?size:fit(type,size),raw=opt.tips||type!=='tri'?BOARDS[type](C,R):clip(BOARDS[type](C,R)),x0=Math.min(...raw.flat().map(p=>p[0])),y0=Math.min(...raw.flat().map(p=>p[1])),poly=raw.map(p=>p.map(([x,y])=>[x-x0,y-y0])),edges=[],eid={},nb=poly.map(()=>[]),side={};
   const pos=poly.map(p=>{let A=0,X=0,Y=0;p.forEach(([x,y],i)=>{const[u,v]=p[(i+1)%p.length],k=x*v-u*y;A+=k;X+=(x+u)*k;Y+=(y+v)*k;});return{x:X/3/A,y:Y/3/A};});
   poly.forEach((p,i)=>p.forEach((a,k)=>{const b=p[(k+1)%p.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,key=Math.round(mx*2)+','+Math.round(my*2),j=side[key];if(j===undefined){side[key]=i;return;}
     nb[i].push(j);nb[j].push(i);eid[i+'_'+j]=eid[j+'_'+i]=edges.length;edges.push({ends:[vkey(a),vkey(b)],a:j,b:i,x:mx,y:my,half:Math.hypot(b[0]-a[0],b[1]-a[1])/2,ang:Math.atan2(b[1]-a[1],b[0]-a[0]),len:Math.min(52,Math.hypot(b[0]-a[0],b[1]-a[1])*.8)});}));
@@ -281,7 +282,7 @@ const Engine=B=>{
     hold=RULES.extMax&&RULES.extMax+(B.N<=56?0:B.N<=90?1:2), // bigger boards let you save up more extinguishers
     locked=S=>O.plasma&&S.heat>RULES.lockAbove;
   const life=()=>sides===3?Math.min(RULES.triPlasma,RULES.plasmaTurns):RULES.plasmaTurns;
-  const turns=()=>Math.max(1,(O.turns||RULES.decayTurns)+4-sides); // O.turns is the square's number: each side more, one turn fewer
+  const turns=()=>Math.max(1,(O.turns||RULES.decayTurns)+4-sides-(RULES.quicker[B.type]||0)); // O.turns is the square's number: each side more, one turn fewer
   const above=()=>{const base=RULES.plasmaAbove;return!O.plasma||base>=100?100:Math.max(Math.min(0,base),Math.min(95,base-(RULES.sooner[B.type]||0)+(B.aggro||0)));};
   // A rod may go on any wall unless it would cut the board in two: every tile must still reach every other without crossing a rod (plasma counts as open).
   const whole=(S,e)=>{const seen=[0],got=new Uint8Array(B.N);got[0]=1;for(const i of seen)for(const j of B.nb[i]){const k=B.eid[i+'_'+j];if(!got[j]&&k!==e&&!S.w[k]){got[j]=1;seen.push(j);}}return seen.length===B.N;};
@@ -294,8 +295,8 @@ const Engine=B=>{
   // A tip of the triangle has one neighbour: it splits on its first particle and passes it on (instant decay)
   const tip=i=>B.nb[i].length===1;
   const need=(S,i)=>{const T=open(S,i),a=ATOMS[S.c[i].k]||UNIMPLEMENTED('atom kind '+S.c[i].k);return!T.length?99:a.critical(T.length===1&&!tip(i)&&open(S,T[0]).length===1?2:T.length);};
-  // Does this cell split now? With the iceHolds option a frozen atom waits for the thaw instead.
-  const full=(S,i)=>S.c[i].n>0&&S.c[i].n>=need(S,i)&&!(O.iceHolds&&S.c[i].x);
+  // Does this cell split now? Ice has no say in it.
+  const full=(S,i)=>S.c[i].n>0&&S.c[i].n>=need(S,i);
   const count=S=>S.c.reduce((a,c)=>(c.n&&a[c.o]++,a),Array(S.P).fill(0));
   // Every tile plasma: nobody is left to win. win = P means "nobody".
   const check=S=>{if(S.c.every(c=>c.m)){S.out=S.out.map(()=>true);S.win=S.P;return true;}if(O.drill)return false;if(S.moved.some((m,p)=>!m&&!S.out[p]))return false;const n=count(S);n.forEach((x,p)=>{if(!x)S.out[p]=true;});const on=n.map((x,p)=>p).filter(p=>n[p]);if(on.length<2)S.win=on.length?on[0]:S.cur;return S.win>=0;};
@@ -341,7 +342,7 @@ const Engine=B=>{
       continue;}if(c.o!==f.o)c.t=-1;c.o=f.o;c.n++;}
     if(RULES.pressAt===1)press(S);S.links=S.links.filter(l=>S.c[l.a].o===l.o&&S.c[l.b].o===l.o);fr.push({hot,melted,mid,fl,post:snap(S,fr)});};
   const waves=(S,fr,begun)=>{for(let g=0;g<Math.max(30,B.N);g++){const hot=[];S.c.forEach((c,i)=>{if(full(S,i))hot.push(i);});if(!hot.length)return;burst(S,hot,fr,false,!begun&&!g);if(check(S))return;}
-    S.c.forEach((c,i)=>{if(c.n&&!(O.iceHolds&&c.x))c.n=Math.min(c.n,Math.max(1,need(S,i)-1));});fr.capped=true;press(S);fr.push({post:snap(S,fr)});}; // a chain that feeds itself is stopped in the end; spare particles are lost
+    S.c.forEach((c,i)=>{if(c.n)c.n=Math.min(c.n,Math.max(1,need(S,i)-1));});fr.capped=true;press(S);fr.push({post:snap(S,fr)});}; // a chain that feeds itself is stopped in the end; spare particles are lost
   // One chain: run the splits; melt any tiles still waiting (every tile that split, atoms inside are lost); ask "is everything plasma?";
   // apply the depth rule; only then move the gauge. That reading decides the next chain.
   const settle=(S,fr,begun)=>{waves(S,fr,begun);if(RULES.pressAt===2)press(S);
@@ -357,8 +358,8 @@ const Engine=B=>{
     if(due.length){fr.push({decay:p,post:snap(S,fr)});due.forEach(i=>S.c[i].n=Math.max(S.c[i].n,need(S,i)));burst(S,due,fr,false,true);if(!check(S))settle(S,fr,true);}};
   // A frozen atom thaws by one as each turn of the player who sprayed it starts. It is counted after that turn's clocks, so
   // whoever owns the atom loses exactly extTurns turns of its countdown, which then carries on from where it stood.
-  const thaw=(S,fr)=>{let off=false;S.c.forEach(c=>{if(c.x&&(c.xp===S.cur||S.out[c.xp])&&!--c.x)off=true;});if(off&&S.c.some((c,i)=>full(S,i)))settle(S,fr);};
-  const ripen=(S,fr)=>{for(let g=0;g<S.P;g++){const q=S.cur;if(!RULES.decayAfter){clock(S,q,fr);if(S.win>=0)break;}thaw(S,fr);if(S.win>=0)break;if(!RULES.decayAfter)wake(S);if(!S.out[q])break;pass(S);}};
+  const thaw=S=>S.c.forEach(c=>{if(c.x&&(c.xp===S.cur||S.out[c.xp]))c.x--;});
+  const ripen=(S,fr)=>{for(let g=0;g<S.P;g++){const q=S.cur;if(!RULES.decayAfter){clock(S,q,fr);if(S.win>=0)break;}thaw(S);if(!RULES.decayAfter)wake(S);if(!S.out[q])break;pass(S);}};
   // A player who left an online game: their atoms vanish and the rest play on.
   const quit=(S,p,fr)=>{if(S.win>=0||S.out[p])return;S.out[p]=true;S.c.forEach(c=>{if(c.n&&c.o===p)Object.assign(c,{n:0,o:-1,t:-1,x:0,xp:0,f:0});});S.links=S.links.filter(l=>l.o!==p);if(S.cur===p){S.left=0;S.used=false;} // spray, fuse, wire and part-turn leave with them
     const left=S.out.map((o,q)=>q).filter(q=>!S.out[q]);if(left.length<2)S.win=left[0];else if(!check(S)&&S.cur===p){pass(S);ripen(S,fr);}press(S);};
@@ -887,7 +888,8 @@ $('oback').onclick=()=>{click();if(net.role)leave();home();closeTable();};
 // Untested things stay out of the normal setup until switched on here
 // Covered switches: [name, badge, note]. The manual lists the same notes.
 const NOTE={pent:['Pentagon cell','beta','Adds the pentagon board: five equal sides each, woven together.'],
-tri:['Triangle cell','beta','Adds the triangle board. Its cells have up to three sides, so they burst early, but games run very long.'],
+tri:['Triangle cell','beta','Adds the triangle board. Its cells have up to three sides, so they burst early, but games can run long.'],
+tips:['Triangle tips','beta','Adds the three corner cells to the triangle board. Each splits on its first particle.'],
 mix:['Alloy','beta','Adds the alloy board: several cell shapes on one floor. Pick the shapes in Configuration.'],
 fuse:['Fuse','beta','Lets you set one of your activated atoms to burst in 1 to 3 turns. You get one every 2 turns.'],
 link:['Coupled cores','beta','Wires two of your atoms together. When one bursts, the other gets a particle, even past rods.'],
@@ -896,7 +898,7 @@ onePower:['One power a turn','','On: one power a turn, then your normal move. Of
 meltLate:['Melt after the chain','','On: tiles turn to plasma only when the whole chain has ended. Off: each tile melts as it bursts.'],
 plasmaCloses:['Plasma closes sides','','On: a cell beside plasma needs fewer particles to burst. Off: plasma changes nothing for its neighbours.'],
 lockLaser:['High pressure locks lasers','','On: the pressure that stops new control rods stops the lasers too. Off: lasers always work.']},
-SWITCHES=[['Early features',['pent','tri','mix','fuse','link','online']],['Rules',['onePower','meltLate','plasmaCloses','lockLaser']]],swId=k=>k in RULES?k:'beta'+k,swOn=k=>k in RULES?!!RULES[k]:!!cfg[k];
+SWITCHES=[['Early features',['pent','tri','tips','mix','fuse','link','online']],['Rules',['onePower','meltLate','plasmaCloses','lockLaser']]],swId=k=>k in RULES?k:'beta'+k,swOn=k=>k in RULES?!!RULES[k]:!!cfg[k];
 $('switches').innerHTML=SWITCHES.map(([t,L])=>`<h3>${t}</h3><div class="units">${L.map(k=>`<div class="unit" data-k="${k}"><button type="button" class="cap" aria-label="Lift the cover: ${NOTE[k][0]}"></button><button type="button" class="flick" id="${swId(k)}" tabindex="-1" aria-label="${NOTE[k][0]}"></button><span>${NOTE[k][0]}${NOTE[k][1]?` <em class="${NOTE[k][1]}">${NOTE[k][1]}</em>`:''}</span></div>`).join('')}</div>`).join('')+'<div id="tag" role="note" hidden></div>';
 let quiet=false;try{quiet=localStorage.getItem('ad-notes')==='off';}catch(e){}
 const units=[...$('switches').querySelectorAll('.unit')],shutUnits=()=>{units.forEach(u=>{u.classList.remove('open');u.querySelector('.flick').tabIndex=-1;});$('tag').hidden=true;};
@@ -911,7 +913,7 @@ $('betaonline').onclick=()=>{cfg.online=!cfg.online;clunk();keepCfg();if(!cfg.on
 $('betapent').onclick=()=>{cfg.pent=!cfg.pent;if(!cfg.pent&&cfg.board==='pent')cfg.board='sq';click();paintBeta();keepCfg();ui();};
 $('betatri').onclick=()=>{cfg.tri=!cfg.tri;if(!cfg.tri&&cfg.board==='tri')cfg.board='sq';click();paintBeta();keepCfg();ui();};
 $('betamix').onclick=()=>{cfg.mix=!cfg.mix;if(!cfg.mix&&cfg.board==='mix')cfg.board='sq';click();paintBeta();keepCfg();ui();};
-for(const k of['fuse','link'])$('beta'+k).onclick=()=>setUp(()=>{cfg[k]=!cfg[k];click();});
+for(const k of['tips','fuse','link'])$('beta'+k).onclick=()=>setUp(()=>{cfg[k]=!cfg[k];click();});
 $('gear').onclick=$('gear2').onclick=()=>{click();$('access').open=false;$('setpop').hidden=false;$('sok').focus({preventScroll:true});};$('sok').onclick=()=>{click();$('setpop').hidden=true;};
 // Press and hold a player button to read what it will start; a mouse gets the same as a tooltip
 for(const id of['mBot','mHuman','mOnline']){const b=$(id);let t=0;b.addEventListener('pointerdown',()=>{t=setTimeout(()=>{const s=$('toast');s.textContent=$('lcd').textContent;s.style.removeProperty('--c');s.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{s.hidden=true;},2400);},450);});for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,()=>clearTimeout(t));}
@@ -975,7 +977,7 @@ const TG=[['glow','Glow'],['num','Numbers'],['fast','Fast'],['sound','Sound'],['
 const TYPES=[['sq','Square','M5 5H35V35H5z'],['hex','Hexagon','M20 3 35 11.500V28.500L20 37 5 28.500V11.500z'],['tri','Triangle','M20 5 37 35H3z',1],['pent','Pentagon','M20 4 36 17V36H4V17z',1],['mix','Alloy','',1]],TN=Object.fromEntries(TYPES.map(t=>[t[0],t[1]]));
 // Every grid a shape supports can be picked; DIMS only gives the starting one (and reads settings saved with a named size)
 const DIMS={mix:{xs:[15,ANY_MIX],s:[21,ANY_MIX],m:[36,ANY_MIX],l:[48,ANY_MIX],xl:[60,ANY_MIX]},sq:{xs:[4,5],s:[5,6],m:[6,8],l:[8,10],xl:[9,12]},hex:{xs:[3,3],s:[3,4],m:[4,5],l:[5,6],xl:[6,6]},tri:{xs:[5,0],s:[6,0],m:[8,0],l:[9,0],xl:[10,0]},pent:{xs:[3,3],s:[3,5],m:[4,6],l:[5,7],xl:[6,8]}};
-const LEVEL={stable:1,active:1,volatile:1,critical:1}/* plasma levels an online room may carry */,SWITCH=[['plasma','Plasma'],['laser','Lasers'],['rod','Rods'],['ext','Extinguisher'],['iceHolds','Ice stops splits'],['tips','Tip cells']];
+const LEVEL={stable:1,active:1,volatile:1,critical:1}/* plasma levels an online room may carry */,SWITCH=[['plasma','Plasma'],['laser','Lasers'],['rod','Rods'],['ext','Extinguisher']];
 // Until a size is picked: small on a phone, the biggest with generous cells on a large screen
 const auto=t=>Math.min(innerWidth,innerHeight)<600?'s':['xl','l','m'].find(k=>tapSize(t,DIMS[t][k])>=44)||'s';
 // Three levels set the defaults; every one of them can still be changed on the setup card
@@ -988,8 +990,8 @@ const inner={},tapSize=(t,z)=>{let v=inner[t+z];if(!v){const b=makeBoard(t,z),d=
   const wide=innerWidth>innerHeight&&innerHeight<600;return v.d*Math.min(((wide?innerWidth/2:innerWidth)-72)/v.W,(innerHeight-(wide?42:260))/v.H);};
 // On an alloy a small cell also takes the taps that land just outside it (see pick), so it may look smaller
 const fits=(t,z)=>tapSize(t,z)>=(t==='mix'?16:24);
-const optsNow=()=>({tier:cfg.tier,hard:cfg.tier==='expert',plasma:cfg.plasma,laser:cfg.laser,rod:cfg.rod,ext:cfg.ext,tips:cfg.tips??cfg.ext,iceHolds:!!cfg.iceHolds,fuse:!!cfg.fuse,link:!!cfg.link,turns:cfg.turns,level:'active'});
-const counted={},tipsNow=()=>net.role&&net.opt?net.opt.tips:cfg.tips??cfg.ext,cellsOf=(t,z)=>{const tips=t!=='tri'||tipsNow();return counted[t+z+tips]||(counted[t+z+tips]=makeBoard(t,z,{tips}).N);};
+const optsNow=()=>({tier:cfg.tier,hard:cfg.tier==='expert',plasma:cfg.plasma,laser:cfg.laser,rod:cfg.rod,ext:cfg.ext,tips:!!cfg.tips,fuse:!!cfg.fuse,link:!!cfg.link,turns:cfg.turns,level:'active'});
+const counted={},tipsNow=()=>net.role&&net.opt?net.opt.tips:!!cfg.tips,cellsOf=(t,z)=>{const tips=t!=='tri'||tipsNow();return counted[t+z+tips]||(counted[t+z+tips]=makeBoard(t,z,{tips}).N);};
 // All grids of a shape by cell count; equal counts go from the tallest to the widest
 // The mix in force: the room's, or the one picked on this device
 const mixNow=()=>net.role&&net.board==='mix'&&net.size?net.size[1]:cfg.sizes.mix?cfg.sizes.mix[1]:ANY_MIX;
@@ -1009,11 +1011,11 @@ const chosen=()=>net.role?{t:net.board,z:net.size,o:net.opt}:{t:cfg.board,z:size
 // The level's name, with a star when something differs from its defaults
 const summary=o=>TIER[o.tier]+(Object.entries(TIERS[o.tier]).some(([k,v])=>o[k]!==v)?' *':'');
 // The setting is stored as the square board's number; each side more takes one turn off. Setup shows what this board really gets.
-const splitShift=t=>({tri:3,sq:4,pent:5,hex:6,mix:4})[t]-4,splitLow=t=>Math.max(1,1+splitShift(t)),splitTurns=(t,n)=>Math.max(1,n-splitShift(t));
+const splitShift=t=>({tri:3,sq:4,pent:5,hex:6,mix:4})[t]-4+(RULES.quicker[t]||0),splitLow=t=>Math.max(1,1+splitShift(t)),splitTurns=(t,n)=>Math.max(1,n-splitShift(t));
 const paintPicks=()=>{const{t,z,o}=chosen(),u=usable(t),cells=cellsOf(t,z),tall=`${z[0]} wide, ${z[1]} tall`;document.querySelectorAll('.pick').forEach(el=>{el.querySelectorAll('button').forEach(b=>b.disabled=false);
   const[,less,out,more]=el.querySelector('.size').children,i=grids(t).findIndex(x=>''+x===''+z),at=x=>grids(t).indexOf(x);out.innerHTML=`${cells} cells${outline(t,z)}`;out.setAttribute('aria-label',t==='mix'?`${cells} cells`:`${cells} cells, ${tall}`);el.querySelector('.only').hidden=u.length>1;less.disabled=!u.some(x=>at(x)<i);more.disabled=!u.some(x=>at(x)>i);
   {const[,dn,val,up]=el.querySelector('[data-turns]').parentElement.children,n=splitTurns(t,o.turns);val.textContent=n+(n===1?' turn':' turns');dn.disabled=o.turns<=splitLow(t);up.disabled=o.turns>=9;}
-  el.querySelector('.alloy').hidden=t!=='mix';el.querySelectorAll('[data-mix]').forEach(b=>b.setAttribute('aria-checked',t==='mix'&&String(z[1]).includes(b.dataset.mix)));el.querySelectorAll('[data-on]').forEach(b=>{const k=b.dataset.on;b.setAttribute('aria-checked',!!o[k]);b.hidden=k==='tips'&&t!=='tri'||k==='iceHolds'&&!o.ext;});});
+  el.querySelector('.alloy').hidden=t!=='mix';el.querySelectorAll('[data-mix]').forEach(b=>b.setAttribute('aria-checked',t==='mix'&&String(z[1]).includes(b.dataset.mix)));el.querySelectorAll('[data-on]').forEach(b=>{const k=b.dataset.on;b.setAttribute('aria-checked',!!o[k]);});});
   if(net.role!=='host'&&net.role)document.querySelectorAll('.pick button').forEach(b=>b.disabled=true);};
 // In a room only the host changes the setup, and everyone has to say ready again
 const setUp=change=>{if(net.role==='guest')return;change();keepCfg();if(net.role==='host'){net.rev++;takeSetup(cfg.board);net.seats[0].ready=false;net.guests.forEach(g=>g.ready=false);lobby();}ui();};
@@ -1041,8 +1043,8 @@ const guard=(w,ok,fire)=>{const s=w.querySelector('.start'),c=s.querySelector('.
 const nameOf=(p,d)=>(p.name||'').trim()||d;const solo=[{name:'You'},...[1,2,3,4,5,6,7].map(i=>({name:'Bot '+i}))],crew=CN.map(n=>({name:n}));let bots=1,people=2;
 // Everything set on the console is remembered, so Start can go straight into a game
 const SKILL={easy:'Easy',medium:'Medium',hard:'Hard'};
-const CK='ad-console',keepCfg=()=>{try{localStorage.setItem(CK,JSON.stringify({name:cfg.name,boards:cfg.sizes,num:cfg.num,need:cfg.need,bar:cfg.bar,tri:cfg.tri,pent:cfg.pent,mix:cfg.mix,noAdvice:cfg.noAdvice,online:cfg.online,skill:cfg.skill,tips:cfg.tips,iceHolds:cfg.iceHolds,fuse:cfg.fuse,link:cfg.link,load:cfg.load,tier:cfg.tier,turns:cfg.turns,plasma:cfg.plasma,laser:cfg.laser,rod:cfg.rod,ext:cfg.ext,board:cfg.board,glow:cfg.glow,fast:cfg.fast,sound:cfg.sound,mode:cfg.net?cfg.last:cfg.mode,bots,people,solo:solo.map(p=>p.name),crew:crew.map(p=>p.name)}));}catch(e){}};
-try{const o=JSON.parse(localStorage.getItem(CK)||'{}');if(typeof o.name==='string')cfg.name=o.name.slice(0,7);{const z=o.boards||{sq:o.grid?.sq};for(const k in DIMS)if(Array.isArray(z[k]))cfg.sizes[k]=fit(k,z[k]);}if(DIMS[o.board])cfg.board=o.board;cfg.noAdvice=o.noAdvice===true;cfg.pent=o.pent!==false;cfg.mix=o.mix!==false;cfg.online=o.online!==false;if(Array.isArray(o.skill))cfg.skill=cfg.skill.map((d,i)=>SKILL[o.skill[i]]?o.skill[i]:d);if(!cfg.pent&&cfg.board==='pent')cfg.board='sq';cfg.num=typeof o.num==='boolean'?o.num:o.count==='num'||o.glow===false;cfg.need=o.need===true;cfg.bar=o.bar===true&&!cfg.num;cfg.tri=o.tri===true;cfg.fuse=o.fuse===true;cfg.link=o.link===true;cfg.iceHolds=o.iceHolds===true;if(typeof o.tips==='boolean')cfg.tips=o.tips;if(DIMS.sq[o.size])for(const k in DIMS)cfg.sizes[k]=DIMS[k][o.size];/* saved with a named size */if(TIERS[o.tier]){cfg.tier=o.tier;Object.assign(cfg,TIERS[o.tier]);for(const k of['plasma','laser','rod','ext'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(o.turns>=1&&o.turns<=9)cfg.turns=o.turns|0;}for(const k of['glow','fast','sound','load'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(!cfg.glow&&!cfg.bar)cfg.num=true;if(o.mode==='human')cfg.mode='human';if([1,2,3,4,5,6,7].includes(o.bots))bots=o.bots;if([2,3,4,5,6,7,8].includes(o.people))people=o.people;for(const[l,n]of[[solo,o.solo],[crew,o.crew]])if(Array.isArray(n))l.forEach((p,i)=>{if(typeof n[i]==='string')p.name=n[i].slice(0,7);});}catch(e){}
+const CK='ad-console',keepCfg=()=>{try{localStorage.setItem(CK,JSON.stringify({name:cfg.name,boards:cfg.sizes,num:cfg.num,need:cfg.need,bar:cfg.bar,tri:cfg.tri,pent:cfg.pent,mix:cfg.mix,noAdvice:cfg.noAdvice,online:cfg.online,skill:cfg.skill,tips:cfg.tips,fuse:cfg.fuse,link:cfg.link,load:cfg.load,tier:cfg.tier,turns:cfg.turns,plasma:cfg.plasma,laser:cfg.laser,rod:cfg.rod,ext:cfg.ext,board:cfg.board,glow:cfg.glow,fast:cfg.fast,sound:cfg.sound,mode:cfg.net?cfg.last:cfg.mode,bots,people,solo:solo.map(p=>p.name),crew:crew.map(p=>p.name)}));}catch(e){}};
+try{const o=JSON.parse(localStorage.getItem(CK)||'{}');if(typeof o.name==='string')cfg.name=o.name.slice(0,7);{const z=o.boards||{sq:o.grid?.sq};for(const k in DIMS)if(Array.isArray(z[k]))cfg.sizes[k]=fit(k,z[k]);}if(DIMS[o.board])cfg.board=o.board;cfg.noAdvice=o.noAdvice===true;cfg.pent=o.pent!==false;cfg.mix=o.mix!==false;cfg.online=o.online!==false;if(Array.isArray(o.skill))cfg.skill=cfg.skill.map((d,i)=>SKILL[o.skill[i]]?o.skill[i]:d);if(!cfg.pent&&cfg.board==='pent')cfg.board='sq';cfg.num=typeof o.num==='boolean'?o.num:o.count==='num'||o.glow===false;cfg.need=o.need===true;cfg.bar=o.bar===true&&!cfg.num;cfg.tri=o.tri===true;cfg.tips=o.tips===true;cfg.fuse=o.fuse===true;cfg.link=o.link===true;if(DIMS.sq[o.size])for(const k in DIMS)cfg.sizes[k]=DIMS[k][o.size];/* saved with a named size */if(TIERS[o.tier]){cfg.tier=o.tier;Object.assign(cfg,TIERS[o.tier]);for(const k of['plasma','laser','rod','ext'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(o.turns>=1&&o.turns<=9)cfg.turns=o.turns|0;}for(const k of['glow','fast','sound','load'])if(typeof o[k]==='boolean')cfg[k]=o[k];if(!cfg.glow&&!cfg.bar)cfg.num=true;if(o.mode==='human')cfg.mode='human';if([1,2,3,4,5,6,7].includes(o.bots))bots=o.bots;if([2,3,4,5,6,7,8].includes(o.people))people=o.people;for(const[l,n]of[[solo,o.solo],[crew,o.crew]])if(Array.isArray(n))l.forEach((p,i)=>{if(typeof n[i]==='string')p.name=n[i].slice(0,7);});}catch(e){}
 // Start plays at once with the last settings. The rules pop up the first time only; the ? key shows them again.
 const launch=()=>{from='mid';const bot=cfg.mode==='bot';const play=()=>begin((bot?solo.slice(0,bots+1):crew.slice(0,people)).map((p,i)=>({name:nameOf(p,bot?(i?'Bot '+i:'You'):CN[i]),bot:bot&&i>0,skill:bot&&i>0?cfg.skill[i-1]:undefined,you:bot&&!i})));if(!cfg.load)return play();ahead=true;play();ahead=false;setUpFirst(()=>zoom(true));};
 const gm=guard($('well'),()=>true,()=>cfg.mode==='online'?share():launch());
@@ -1158,7 +1160,7 @@ document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{slide();leave
 $('copy').onclick=async()=>{const u=location.origin+location.pathname+'#'+net.code;try{await navigator.clipboard.writeText('Atomic Decay room '+pretty(net.code)+'\n'+u);$('copy').textContent='Copied';}catch(e){$('copy').textContent='Code: '+pretty(net.code);}setTimeout(()=>$('copy').textContent='Copy code',1800);};
 // ---- online: the host owns the game. Everyone runs the same engine on the same frozen options; only moves travel, each with a hash of the result. ----
 const VER=$('ver').textContent.trim(),PROTO=VER,PEER='adx9-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const takeBoard=m=>{const o=m.opt||{};net.board=TN[m.board]?m.board:'sq';net.size=fit(net.board,m.size);net.opt={tier:TIERS[o.tier]?o.tier:'mid',hard:o.tier==='expert',turns:Math.max(1,Math.min(9,o.turns|0||4)),plasma:o.plasma!==false,laser:o.laser!==false,rod:o.rod!==false,ext:o.ext!==false,tips:o.tips??o.ext!==false,iceHolds:!!o.iceHolds,fuse:!!o.fuse,link:!!o.link,level:LEVEL[o.level]?o.level:'active'};};
+const takeBoard=m=>{const o=m.opt||{};net.board=TN[m.board]?m.board:'sq';net.size=fit(net.board,m.size);net.opt={tier:TIERS[o.tier]?o.tier:'mid',hard:o.tier==='expert',turns:Math.max(1,Math.min(9,o.turns|0||4)),plasma:o.plasma!==false,laser:o.laser!==false,rod:o.rod!==false,ext:o.ext!==false,tips:!!o.tips,fuse:!!o.fuse,link:!!o.link,level:LEVEL[o.level]?o.level:'active'};};
 const takeSetup=t=>{net.board=t;net.size=sizeOf(t);net.opt=optsNow();};
 const boardNow=()=>({board:net.board,size:net.size,opt:net.opt});
 const STUN=['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478'].map(urls=>({urls}));

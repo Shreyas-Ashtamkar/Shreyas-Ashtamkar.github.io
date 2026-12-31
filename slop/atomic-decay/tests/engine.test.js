@@ -7,7 +7,7 @@ const STD={...RULES};
 RULES.plasmaAbove=30;
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1,0,1],[1,1,0,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i,d:1}:t==='laser'?{t,i,d:1}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
-for(const[t,n,q]of[['sq',30,4],['hex',30,6],['tri',36,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
+for(const[t,n,q]of[['sq',30,4],['hex',30,6],['tri',33,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
 // every board is a full rectangle, and a cell needs exactly as many particles as it has sides shared with other cells
 const area=p=>Math.abs(p.reduce((s,[x,y],i)=>{const[a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0)/2);
 // every size of every shape: equal sides, none cut at the rim, at least two neighbours, all connected
@@ -86,11 +86,15 @@ S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.
 // a single can be frozen; a split on a frozen cell leaves no plasma
 {const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,3);put(F,29,1,1);F.c[13].x=2;F.c[13].xp=0;RULES.plasmaAbove=-1;const R=G.play(F,{t:'place',i:12}).S;RULES.plasmaAbove=40;A.equal(R.c[13].m,0);A.equal(R.c[13].x,2);
   const one=G.fresh(2);one.ch[0][2]=1;one.moved=[3,3];put(one,0,0,1);put(one,29,1,1);A(G.legal(one,{t:'ext',i:0}));}
-// option iceHolds: a full frozen atom waits, and splits at the thaw
-{const K=Engine(makeBoard('sq',null,{iceHolds:true})),F=K.fresh(2);F.ch[0][2]=1;F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=K.play(K.play(F,{t:'ext',i:12}).S,{t:'place',i:12}).S;A.equal(R.c[12].n,4,'holds');let split=false;
-  for(let q=0;q<6&&!split;q++){const P=K.play(R,{t:'place',i:R.cur?28:0});split=P.fr.some(f=>f.hot&&f.hot.includes(12));R=P.S;for(const i of[0,28]){put(R,i,i?1:0,0);R.c[i].o=-1;}}A(split);A.equal(R.c[12].x,0);}
-// tips: in the triangle unless switched off, or the extinguisher is
-{const all=makeBoard('tri').N;A.equal(makeBoard('tri',null,{tips:false}).N,all-3);A.equal(makeBoard('tri',null,{ext:false}).N,all-3);A.equal(makeBoard('tri',null,{ext:false,tips:true}).N,all);A(makeBoard('tri',null,{tips:false}).nb.every(n=>n.length>1));}
+// ice and countdown are separate clocks: an atom that activates with 1 turn of ice left waits 1 turn, no more
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);F.c[12].x=1;F.c[12].xp=0;
+  const count=S0=>{let S=S0,n=0;while(S.c[12].n&&n<12){const P=G.play(S,{t:'place',i:S.cur?28:0});S=P.S;for(const i of[0,28]){put(S,i,i?1:0,0);S.c[i].o=-1;}if(S.cur===0)n++;}return n;};
+  const plain=JSON.parse(JSON.stringify(F));plain.c[12].x=0;A.equal(count(F),count(plain)+1);
+  const three=JSON.parse(JSON.stringify(F));three.c[12].x=3;A.equal(count(three),count(plain)+3);}
+// a frozen atom splits at its normal count, and the ice stays behind on the empty cell, which can't be sprayed again
+{const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=G.play(G.play(F,{t:'ext',i:12}).S,{t:'place',i:12}).S;A.equal(R.c[12].n,0);A.equal(R.c[12].x,3);R.used=false;R.cur=0;A(!G.legal(R,{t:'ext',i:12}),'empty');}
+// tips: left out of the triangle unless the developer option adds them
+{const all=makeBoard('tri',null,{tips:true}).N;A.equal(makeBoard('tri').N,all-3);A(makeBoard('tri').nb.every(n=>n.length>1));A(makeBoard('tri',null,{tips:true}).nb.some(n=>n.length===1));}
 // an enemy's frozen atom loses exactly the same turns
 {const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,1,3);F.c[12].t=1;put(F,29,0,1);let R=G.play(F,{t:'ext',i:12}).S;
   for(let q=0;q<3;q++){const P=G.play(R,{t:'place',i:0});A(!P.fr.some(f=>f.hot&&f.hot.includes(12)),'frozen on their turn '+q);R=G.play(P.S,{t:'place',i:28}).S;put(R,0,0,0);R.c[0].o=-1;put(R,28,1,0);R.c[28].o=-1;}
@@ -151,7 +155,7 @@ RULES.plasmaAbove=40;
 // one line for every board and level
 for(const[t,l]of[['sq',40],['tri',40],['pent',35],['mix',30],['hex',27]])for(const hard of[false,true])A.equal(Engine(makeBoard(t,null,{plasma:true,hard})).above(),l,'line '+t);
 // the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more charge and rod per two extra sides
-for(const[t,n,k]of[['tri',5,2],['sq',4,2],['pent',3,2],['hex',2,3]]){const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[k,k],t);}
+for(const[t,n,k]of[['tri',1,2],['mix',2,2],['sq',4,2],['pent',3,2],['hex',2,3]]){const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[k,k],t);}
 // switched off: no plasma from anything, nothing to earn
 {const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false,ext:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0,0,0],[0,0,0,0]]);}A(S.win>=0);}
  const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1,0,1],[1,0,0,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:B.eid['12_13'],d:1}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12,d:1}).S.c[12].m,0);}
@@ -173,7 +177,7 @@ console.log('first-turn rods ok');
   let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed takes a second');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,1,0]);A(!g.legal(T,m));A(g.legal(T,{t:'place',i:0}));
   T=g.play(g.play(F,m).S,{t:'place',i:0}).S;T=g.play(T,{t:'place',i:29}).S;A.equal(T.np,undefined);const U=g.play(T,m).S;A.deepEqual([U.r[e],U.ch[0][1],U.cur],[1,2,1],'later, it costs the turn and no rod');}
 // instant decay: a triangle tip splits on its first particle and passes it on; no rod can wall it off, plasma swallows it
-{const b=makeBoard('tri',[5,0]),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,25);A.equal(tips.length,3);const t=tips[0],n=b.nb[t][0],F=g.fresh(2);F.moved=[3,3];put(F,tips[1],1,1);A.equal(g.need(F,t),1);
+{const b=makeBoard('tri',[5,0],{tips:true}),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,25);A.equal(tips.length,3);const t=tips[0],n=b.nb[t][0],F=g.fresh(2);F.moved=[3,3];put(F,tips[1],1,1);A.equal(g.need(F,t),1);
   let T=g.play(F,{t:'place',i:t}).S;A.deepEqual([T.c[t].n,T.c[n].n,T.c[n].o],[0,1,0]);
   F.c[n].m=3;T=g.play(F,{t:'place',i:t}).S;A.equal(T.c.reduce((a,c)=>a+(c.o===0?c.n:0),0),0,'plasma takes it');
   A(!Engine(makeBoard('tri',[5,0],{rod:true})).legal({...g.fresh(2),ch:[[0,2,0,0],[0,2,0,0]],moved:[3,3]},{t:'wall',e:b.eid[t+'_'+n],d:1}),'a tip cannot be walled off');}

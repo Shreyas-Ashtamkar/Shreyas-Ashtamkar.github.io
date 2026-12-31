@@ -49,8 +49,8 @@ S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);
 // De-energizer: annihilates any atom, no split, leaves plasma; a single too
 {const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].t=2;const R=G.play(F,zap(12,-1)).S;A.deepEqual([R.c[12].o,R.c[12].n,R.c[12].t],[-1,0,-1]);A(R.c[12].m>0);A.deepEqual([7,11,13,17].map(i=>R.c[i].n),[0,0,0,0]);
   const one=mk();put(one,0,1,1);put(one,29,0,1);A(!G.legal(one,zap(0,-1)),'never a player’s last atom');put(one,4,1,1);A(G.legal(one,zap(0,-1)));}
-// a laser on a frozen atom leaves no plasma, either beam
-for(const d of[1,-1]){const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].x=2;F.c[12].xp=1;const R=G.play(F,zap(12,d)).S;A.equal(R.c[12].m,0);A.equal(R.c[12].x,2,'the frost stays');A.equal(R.c[12].n,0);}
+// either laser melts the ice at once; that shot leaves no plasma
+for(const d of[1,-1]){const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].x=2;F.c[12].xp=1;const R=G.play(F,zap(12,d)).S;A.equal(R.c[12].m,0);A.equal(R.c[12].x,0,'the ice is gone');A.equal(R.c[12].n,0);}
 // one power a turn
 {const F=mk();put(F,12,0,1);put(F,20,0,2);const R=G.play(F,zap(20,-1)).S;A(!G.legal(R,zap(12)));A(!G.legal(R,{t:'wall',e:B.eid['12_13'],d:1}));}
 // rods: reinforce, then remove, anyone's; removing needs a rod
@@ -93,6 +93,10 @@ S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.
   const three=JSON.parse(JSON.stringify(F));three.c[12].x=3;A.equal(count(three),count(plain)+3);}
 // a frozen atom splits at its normal count, and the ice stays behind on the empty cell, which can't be sprayed again
 {const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=G.play(G.play(F,{t:'ext',i:12}).S,{t:'place',i:12}).S;A.equal(R.c[12].n,0);A.equal(R.c[12].x,3);R.used=false;R.cur=0;A(!G.legal(R,{t:'ext',i:12}),'empty');}
+// an Energizer breaks a plain rod and flies on, frozen or not
+for(const x of[0,2]){const F=mk(),e=B.eid['12_13'];put(F,12,1,1);put(F,29,0,1);F.w[e]=1;F.c[12].x=x;F.c[12].xp=1;const R=G.play(F,zap(12)).S;A.equal(R.w[e],0);A.equal(R.c[13].n,1,'frozen '+x);A.equal(R.c[12].m>0,!x);}
+// the De-energizer takes the wire with the atom
+{const K=Engine(makeBoard('sq',null,{link:true,laser:true})),F=K.fresh(2);F.moved=[3,3];F.ch=[[1,1,0,1],[1,1,0,1]];put(F,12,0,1);put(F,20,0,1);put(F,29,1,1);F.links=[{a:12,b:20,o:0}];A.deepEqual(K.play(F,{t:'laser',i:12,d:-1}).S.links,[]);}
 // tips: left out of the triangle unless the developer option adds them
 {const all=makeBoard('tri',null,{tips:true}).N;A.equal(makeBoard('tri').N,all-3);A(makeBoard('tri').nb.every(n=>n.length>1));A(makeBoard('tri',null,{tips:true}).nb.some(n=>n.length===1));}
 // an enemy's frozen atom loses exactly the same turns

@@ -97,7 +97,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.83</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.84</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -321,7 +321,7 @@ const Engine=B=>{
   const limit=S=>{for(;;){const d=S.c.map(c=>c.m?-1:0),q=[];d.forEach((v,i)=>{if(!v)q.push(i);});for(const i of q)for(const j of B.nb[i])if(d[j]<0){d[j]=d[i]+1;q.push(j);}
     let far=-1,fv=RULES.plasmaDepth+1;d.forEach((v,i)=>{const w=v<0?99:v;if(w>fv||w===fv&&far>=0&&S.c[i].m<S.c[far].m){fv=w;far=i;}});if(far<0)return;raise(S.c[far]);}};
   // The split that starts a chain is aimed, so it leaves no plasma (spare); every split after it can. A laser always does.
-  const burst=(S,hot,fr,laser,spare)=>{const fl=[],melted=[],atEnd=RULES.pressAt===2,high=!spare&&!atEnd&&S.heat>above(),melt=O.plasma&&(laser||high&&!RULES.meltLate),cold=new Set(hot.filter(i=>S.c[i].x)); /* a frozen cell never turns to plasma */if(O.plasma&&!spare&&(high||atEnd)&&!melt)S.late=[...S.late,...hot];
+  const burst=(S,hot,fr,laser,spare,thawed)=>{const fl=[],melted=[],atEnd=RULES.pressAt===2,high=!spare&&!atEnd&&S.heat>above(),melt=O.plasma&&(laser||high&&!RULES.meltLate),cold=new Set(hot.filter(i=>S.c[i].x||i===thawed)); /* a frozen cell never turns to plasma */if(O.plasma&&!spare&&(high||atEnd)&&!melt)S.late=[...S.late,...hot];
     S.sp={...S.sp};for(const i of hot)S.sp[i]=(S.sp[i]||0)+1;
     const jobs=hot.map(i=>({i,T:open(S,i),q:need(S,i),n:S.c[i].n,o:S.c[i].o}));
     // A wired atom that splits, for any reason, sends its partner one particle. It is not a flight, so rods don't stop it. Once, then the wire is gone.
@@ -371,10 +371,10 @@ const Engine=B=>{
     if(m.t==='fuse'){S.fz[p]--;S.used=true;Object.assign(S.c[m.i],{t:m.k,f:1});fr.push({fx:'fuse',at:m.i,by:p,post:snap(S,fr)});return{S,fr};}
     if(m.t==='link'){S.lk[p]--;S.used=true;S.links.push({a:m.i,b:m.j,o:p});fr.push({fx:'link',by:p,post:snap(S,fr)});return{S,fr};}
     // The Energizer bursts the atom outright, whatever it holds, still in its own colour. The De-energizer annihilates it: nothing
-    // bursts. Both leave plasma, except on a frozen atom.
-    if(m.t==='laser'){S.ch[p][0]--;S.used=true;S.lw[p]=RULES.laserWait;const t=S.c[m.i],cold=t.x>0;fr.push({fx:'laser',at:m.i,by:p,d:m.d,post:snap(S,fr)});
-      if(m.d>0){t.n=Math.max(t.n,need(S,m.i));burst(S,[m.i],fr,!cold,cold);if(!check(S))settle(S,fr,true);}
-      else{const melted=O.plasma&&!cold?[m.i]:[];Object.assign(t,{n:0,o:-1,t:-1},melted.length?{m:life()-1,mt:S.turn}:{});const post=snap(S,fr);fr.push({hot:[],melted,mid:post,fl:[],post});if(!check(S))settle(S,fr,true);}
+    // bursts. Both leave plasma; on a frozen cell the shot only melts the ice instead.
+    if(m.t==='laser'){S.ch[p][0]--;S.used=true;S.lw[p]=RULES.laserWait;const t=S.c[m.i],cold=t.x>0;t.x=0;fr.push({fx:'laser',at:m.i,by:p,d:m.d,post:snap(S,fr)});
+      if(m.d>0){t.n=Math.max(t.n,need(S,m.i));burst(S,[m.i],fr,true,false,cold?m.i:undefined);if(!check(S))settle(S,fr,true);}
+      else{S.links=S.links.filter(l=>l.a!==m.i&&l.b!==m.i);const melted=O.plasma&&!cold?[m.i]:[];Object.assign(t,{n:0,o:-1,t:-1},melted.length?{m:life()-1,mt:S.turn}:{});const post=snap(S,fr);fr.push({hot:[],melted,mid:post,fl:[],post});if(!check(S))settle(S,fr,true);}
       if(S.win<0&&S.out[p]){pass(S);ripen(S,fr);}fr.push({post:snap(S,fr)});return{S,fr};}
     const c=S.c[m.i];if(!c.n)c.t=-1;c.o=p;c.n++;if(!full(S,m.i))fr.push({put:m.i,post:snap(S,fr)}); // a tap that fills the cell goes straight into the split
     if(!S.left)S.left=RULES.perTurn;S.left--;
@@ -623,7 +623,7 @@ const pools=(t,over)=>{const now=performance.now(),key=floorKey+(t?'':'still');c
   g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';g.drawImage(wire,0,y,w,n,0,y,w,n);g.restore();l.globalCompositeOperation='lighter';l.drawImage(pool,0,y,w,N/2,0,Y,w*2,N);};
 // u: 0 just activated, 1 on the last turn. beat: 0..1. One beat takes 1 s with all turns left, 0.4 s on the last.
 // An atom held by a control rod, or not counting yet, glows steadily.
-const pulseOf=(c,held,t)=>{const N=G.turns();if(held||c.t<=0||!t)return{u:0,beat:.6,period:0};const u=N>1?1-(Math.min(c.t,N)-1)/(N-1):1,period=1000-600*u;return{u,period,beat:.5-.5*Math.cos(2*Math.PI*((t%period)/period))};};
+const pulseOf=(c,held,t)=>{const N=G.turns();if(held||c.x||c.t<=0||!t)return{u:0,beat:.6,period:0};const u=N>1?1-(Math.min(c.t,N)-1)/(N-1):1,period=1000-600*u;return{u,period,beat:.5-.5*Math.cos(2*Math.PI*((t%period)/period))};};
 const numbers=()=>calm||cfg.num; // with reduced motion there is no pulse to read, so it is always written
 // A tag at the bottom right of an activated atom: its owner's turns left before it bursts. Grey while a rod holds it.
 const tag=(c,i)=>{if(!c.n||c.x||c.t<=0||c.n<G.need(V,i)-1)return;const at=B.badge&&B.badge.at===cssScale?B.badge:B.badge=Object.assign([],{at:cssScale}),{x:X,y:Y,r}=at[i]||(at[i]=badgeSpot(B,i,8.3/1.55/cssScale)),held=G.held(V,i);x.fillStyle=held?'#4a443f':'#f3ede4';x.strokeStyle='#0b0a09';x.lineWidth=2;x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.stroke();x.fillStyle=held?'#b9aea2':'#14110f';x.font=`700 ${Math.round(r*1.55)}px B612,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.min(c.t,G.turns()),X,Y+1);};
@@ -678,8 +678,8 @@ const draw=now=>{if(!act||act.fx!=='laser')$('ray').hidden=true;meter();const t=
     // An activated atom is never silent: it pulses, slow to fast, with a wider and brighter glow as its burst nears
     const{u,beat}=pulseOf(c,G.held(V,i),t),r=(1+.35*u)*B.room[i];glow(q.x,q.y,52*r,(.55+.25*u)+beat*(.4+.2*u)-.2,LIT[c.o],true);glow(q.x,q.y,28*r,.14+.3*beat+.2*u,LIT[c.o]);});
   x.globalCompositeOperation='source-over';field(t);
-  V.c.forEach((c,i)=>{if(!c.n)return;const q=B.pos[i],nd=G.need(V,i),k=huddle(c.n),hot=c.n>=nd-1,last=c.t===1&&hot&&!G.held(V,i);
-    const w=hot&&t?(last?1.7:.8):0;for(let j=0;j<k.at.length;j++){const a=k.at[j],pop=act&&act.put===i&&j===k.at.length-1?.4+.6*p:1;ball(x,c.o,q.x+a[0]+w*Math.sin(t/24+j*2+i),q.y+a[1]+w*Math.cos(t/21+j*3+i),(k.r+.3)*pop);}});
+  V.c.forEach((c,i)=>{if(!c.n)return;const q=B.pos[i],nd=G.need(V,i),k=huddle(c.n),hot=c.n>=nd-1,last=c.t===1&&hot&&!c.x&&!G.held(V,i);
+    const w=hot&&t&&!c.x?(last?1.7:.8):0;for(let j=0;j<k.at.length;j++){const a=k.at[j],pop=act&&act.put===i&&j===k.at.length-1?.4+.6*p:1;ball(x,c.o,q.x+a[0]+w*Math.sin(t/24+j*2+i),q.y+a[1]+w*Math.cos(t/21+j*3+i),(k.r+.3)*pop);}});
   V.w.forEach((w,e)=>{if(w&&!(act&&act.fx==='wall'&&act.e===e))rod(B.edges[e],1,V.r[e]?w:0);});
   if(cfg.need)V.c.forEach(guideMark);
   if(cfg.bar)V.c.forEach(healthBar);else if(numbers()||drill&&drill.T.L.num)V.c.forEach(tag);
@@ -797,7 +797,7 @@ const describe=()=>{if(!playing)return;const out=$('sr');if(!(arm===2?B.edges:B.
   if(arm===2){const q=B.edges[cur],up={t:'wall',e:cur,d:1},down={t:'wall',e:cur,d:-1},rod=S.r[cur]?'reinforced rod':S.w[cur]?'control rod':'no rod';
     out.textContent='Wall between '+where(q.a)+' and '+where(q.b)+', '+rod+'. '+(can(up)?S.w[cur]?'Can reinforce, takes your turn.':'Can place a rod.':'')+(can(down)?' Can remove, takes your turn.':'')+(!can(up)&&!can(down)&&mine(S.cur)?why(up):'');return;}
   const c=S.c[cur],w=where(cur),head=w[0].toUpperCase()+w.slice(1),held=c.n&&G.held(S,cur);
-  const what=c.m?'plasma, back in '+c.m+(c.m===1?' turn':' turns'):!c.n?'empty, bursts at '+G.need(S,cur)+(c.x?', frozen':''):whose(c.o)+', '+c.n+' of '+G.need(S,cur)+(held?', held by a rod':c.t>0?', bursts by itself in '+c.t+(c.t===1?' turn':' turns'):'')+(c.x?', frozen':'');
+  const what=c.m?'plasma, back in '+c.m+(c.m===1?' turn':' turns'):!c.n?'empty, bursts at '+G.need(S,cur)+(c.x?', frozen for '+c.x+(c.x===1?' turn':' turns'):''):whose(c.o)+', '+c.n+' of '+G.need(S,cur)+(held?', held by a rod':c.t>0&&!c.x?', bursts by itself in '+c.t+(c.t===1?' turn':' turns'):'')+(c.x?', frozen for '+c.x+(c.x===1?' turn':' turns'):'');
   const m=arm===1?{t:'laser',i:cur,d:1}:arm===3?{t:'laser',i:cur,d:-1}:arm===4?{t:'ext',i:cur}:{t:'place',i:cur},verb=['Placing','Energizer','Control rod','De-energizer','Extinguisher'][arm]||'This';
   out.textContent=head+', '+what+'. '+(!mine(S.cur)?'':can(m)?verb+' available.':why(m));};
 // A dialog owns the screen until it is closed
@@ -985,12 +985,13 @@ const TIER={novice:'Stable',mid:'Critical',expert:'Meltdown'};
 // Too small: narrower than 320 px, or too short for the upright or the sideways layout
 const tooSmall=()=>innerWidth<320||innerHeight<(innerHeight>=innerWidth?540:320);
 // A board fits if the circle inside a typical cell is at least 24 px across, the smallest comfortable tap target
-const inner={},tapSize=(t,z)=>{let v=inner[t+z];if(!v){const b=makeBoard(t,z),d=b.poly.map(p=>{let a=0,u=0;p.forEach(([x,y],k)=>{const[X,Y]=p[(k+1)%p.length];a+=x*Y-X*y;u+=Math.hypot(X-x,Y-y);});return 2*Math.abs(a)/u;}).sort((m,n)=>m-n);v=inner[t+z]={d:d[0],W:b.W+24,H:b.H+24};}
+const tipsNow=()=>net.role==='guest'&&net.opt?net.opt.tips:!!cfg.tips; // the host's own setting is the room's
+const inner={},tapSize=(t,z)=>{const tips=t==='tri'&&tipsNow();let v=inner[t+z+tips];if(!v){const b=makeBoard(t,z,{tips}),d=b.poly.map(p=>{let a=0,u=0;p.forEach(([x,y],k)=>{const[X,Y]=p[(k+1)%p.length];a+=x*Y-X*y;u+=Math.hypot(X-x,Y-y);});return 2*Math.abs(a)/u;}).sort((m,n)=>m-n);v=inner[t+z+tips]={d:d[0],W:b.W+24,H:b.H+24};}
   const wide=innerWidth>innerHeight&&innerHeight<600;return v.d*Math.min(((wide?innerWidth/2:innerWidth)-72)/v.W,(innerHeight-(wide?42:260))/v.H);};
 // On an alloy a small cell also takes the taps that land just outside it (see pick), so it may look smaller
 const fits=(t,z)=>tapSize(t,z)>=(t==='mix'?16:24);
 const optsNow=()=>({tier:cfg.tier,hard:cfg.tier==='expert',plasma:cfg.plasma,laser:cfg.laser,rod:cfg.rod,ext:cfg.ext,tips:!!cfg.tips,fuse:!!cfg.fuse,link:!!cfg.link,turns:cfg.turns,level:'active'});
-const counted={},tipsNow=()=>net.role&&net.opt?net.opt.tips:!!cfg.tips,cellsOf=(t,z)=>{const tips=t!=='tri'||tipsNow();return counted[t+z+tips]||(counted[t+z+tips]=makeBoard(t,z,{tips}).N);};
+const counted={},cellsOf=(t,z)=>{const tips=t!=='tri'||tipsNow();return counted[t+z+tips]||(counted[t+z+tips]=makeBoard(t,z,{tips}).N);};
 // All grids of a shape by cell count; equal counts go from the tallest to the widest
 // The mix in force: the room's, or the one picked on this device
 const mixNow=()=>net.role&&net.board==='mix'&&net.size?net.size[1]:cfg.sizes.mix?cfg.sizes.mix[1]:ANY_MIX;

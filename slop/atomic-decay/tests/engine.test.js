@@ -46,8 +46,11 @@ RULES.rodMelts=5;S=mk();S.w[3]=1;S.heat=60;A(!G.legal(S,{t:'wall',e:B.eid['0_1']
 const zap=(i,d=1)=>({t:'laser',i,d});
 S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);A.equal(T.c[12].m,RULES.plasmaTurns-1);A.equal(T.c[7].o,0);
 {const F=mk();put(F,12,1,1);const R=G.play(F,zap(12)).S;A.equal(R.cur,0);A(R.c[12].m>0);A.deepEqual([7,11,13,17].map(i=>[R.c[i].o,R.c[i].n]),[[1,1],[1,1],[1,1],[1,1]],'an enemy atom bursts as theirs');A.equal(R.ch[0][0],0);}
-// De-energizer: any atom back to one particle, same colour, countdown gone; no use on a single
-{const F=mk();put(F,12,1,3);F.c[12].t=2;const R=G.play(F,zap(12,-1)).S;A.deepEqual([R.c[12].o,R.c[12].n,R.c[12].t,R.c[12].m],[1,1,-1,0]);A(!G.legal(mk(),zap(0,-1)),'already one');}
+// De-energizer: annihilates any atom, no split, leaves plasma; a single too
+{const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].t=2;const R=G.play(F,zap(12,-1)).S;A.deepEqual([R.c[12].o,R.c[12].n,R.c[12].t],[-1,0,-1]);A(R.c[12].m>0);A.deepEqual([7,11,13,17].map(i=>R.c[i].n),[0,0,0,0]);
+  const one=mk();put(one,0,1,1);put(one,29,0,1);A(!G.legal(one,zap(0,-1)),'never a player’s last atom');put(one,4,1,1);A(G.legal(one,zap(0,-1)));}
+// a laser on a frozen atom leaves no plasma, either beam
+for(const d of[1,-1]){const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].x=2;F.c[12].xp=1;const R=G.play(F,zap(12,d)).S;A.equal(R.c[12].m,0);A.equal(R.c[12].x,2,'the frost stays');A.equal(R.c[12].n,0);}
 // one power a turn
 {const F=mk();put(F,12,0,1);put(F,20,0,2);const R=G.play(F,zap(20,-1)).S;A(!G.legal(R,zap(12)));A(!G.legal(R,{t:'wall',e:B.eid['12_13'],d:1}));}
 // rods: reinforce, then remove, anyone's; removing needs a rod
@@ -75,11 +78,23 @@ RULES.meltLate=1;RULES.plasmaAbove=-1;S=mk();put(S,12,0,3);put(S,13,1,3);r=run(S
 S=G.fresh(2);for(const i of[6,18,8,16,22,3,10,14])S=G.play(S,{t:'place',i}).S;A.deepEqual(S.ch,[[2,2,0,0],[2,2,0,0]],'turns give nothing');
 // a player leaving: their atoms go, the turn moves on, and the last one standing wins
 {const F=G.fresh(3);F.moved=[3,3,3];put(F,0,0,1);put(F,14,1,1);put(F,29,2,1);let T=G.play(F,{t:'quit',p:0}).S;A(T.out[0]);A.equal(T.c[0].n,0);A.equal(T.cur,1);A.equal(T.win,-1);T=G.play(T,{t:'quit',p:2}).S;A.equal(T.win,1);}
-// extinguisher on an atom: it holds one more for two of the user's moves; holding its normal full number then, it bursts at once
-{const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,0,3);F.c[12].t=2;put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;A.deepEqual([R.c[12].x,R.c[12].t,G.need(R,12),R.cur,R.ch[0][2]],[2,-1,5,0,1]);A(!G.legal(R,{t:'ext',i:12}));
-  R=G.play(R,{t:'place',i:12}).S;A.equal(R.c[12].n,4,'the fourth particle just sits there');R=G.play(R,{t:'place',i:28}).S;A.equal(R.cur,0);A.deepEqual([R.c[12].x,R.c[12].n],[1,4]);
-  R=G.play(R,{t:'place',i:0}).S;const P=G.play(R,{t:'place',i:28});A(P.fr.some(f=>f.hot&&f.hot.includes(12)),'bursts as the third turn starts');A.equal(P.S.c[12].x,0);A.equal(P.S.c[7].o,0);}
-{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=G.play(F,{t:'ext',i:12}).S;for(const i of[0,28,4,28])R=G.play(R,{t:'place',i}).S;A.equal(R.c[12].x,0);A.equal(R.c[12].n,3);A(R.c[12].t>0,'one short: activated again with a fresh clock');}
+// extinguisher on an atom: only a pulsing one; it freezes. No extra room, the countdown stops for 3 of its owner's turns, then carries on
+{const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,0,3);F.c[12].t=2;put(F,29,1,1);A(!G.legal(F,{t:'ext',i:6}),'empty');let R=G.play(F,{t:'ext',i:12}).S;A.deepEqual([R.c[12].x,R.c[12].t,G.need(R,12),R.cur,R.ch[0][2]],[3,2,4,0,1]);A(G.active(R,12));A(!G.legal(R,{t:'ext',i:12}));
+  for(let q=0;q<3;q++){R=G.play(R,{t:'place',i:0}).S;R=G.play(R,{t:'place',i:28}).S;A.equal(R.c[12].t,2,'frozen');put(R,0,0,0);R.c[0].o=-1;put(R,28,1,0);R.c[28].o=-1;}
+  A.equal(R.c[12].x,0);R=G.play(R,{t:'place',i:2}).S;R=G.play(R,{t:'place',i:26}).S;A.equal(R.c[12].t,1,'carries on from where it stood');
+  const Z=G.play(G.play(F,{t:'ext',i:12}).S,{t:'place',i:12});A(Z.fr.some(f=>f.hot&&f.hot.includes(12)),'a particle still splits it');A.equal(Z.S.c[12].x,3,'the frost stays');}
+// a single can be frozen; a split on a frozen cell leaves no plasma
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,3);put(F,29,1,1);F.c[13].x=2;F.c[13].xp=0;RULES.plasmaAbove=-1;const R=G.play(F,{t:'place',i:12}).S;RULES.plasmaAbove=40;A.equal(R.c[13].m,0);A.equal(R.c[13].x,2);
+  const one=G.fresh(2);one.ch[0][2]=1;one.moved=[3,3];put(one,0,0,1);put(one,29,1,1);A(G.legal(one,{t:'ext',i:0}));}
+// option iceHolds: a full frozen atom waits, and splits at the thaw
+{const K=Engine(makeBoard('sq',null,{iceHolds:true})),F=K.fresh(2);F.ch[0][2]=1;F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);let R=K.play(K.play(F,{t:'ext',i:12}).S,{t:'place',i:12}).S;A.equal(R.c[12].n,4,'holds');let split=false;
+  for(let q=0;q<6&&!split;q++){const P=K.play(R,{t:'place',i:R.cur?28:0});split=P.fr.some(f=>f.hot&&f.hot.includes(12));R=P.S;for(const i of[0,28]){put(R,i,i?1:0,0);R.c[i].o=-1;}}A(split);A.equal(R.c[12].x,0);}
+// tips: in the triangle unless switched off, or the extinguisher is
+{const all=makeBoard('tri').N;A.equal(makeBoard('tri',null,{tips:false}).N,all-3);A.equal(makeBoard('tri',null,{ext:false}).N,all-3);A.equal(makeBoard('tri',null,{ext:false,tips:true}).N,all);A(makeBoard('tri',null,{tips:false}).nb.every(n=>n.length>1));}
+// an enemy's frozen atom loses exactly the same turns
+{const F=G.fresh(2);F.ch[0][2]=2;F.moved=[3,3];put(F,12,1,3);F.c[12].t=1;put(F,29,0,1);let R=G.play(F,{t:'ext',i:12}).S;
+  for(let q=0;q<3;q++){const P=G.play(R,{t:'place',i:0});A(!P.fr.some(f=>f.hot&&f.hot.includes(12)),'frozen on their turn '+q);R=G.play(P.S,{t:'place',i:28}).S;put(R,0,0,0);R.c[0].o=-1;put(R,28,1,0);R.c[28].o=-1;}
+  A(G.play(R,{t:'place',i:0}).fr.some(f=>f.hot&&f.hot.includes(12)),'its fourth turn: the countdown ends');}
 // untested beta: off unless asked for. Fuse goes off at the start of the chosen turn; a wired partner gets a particle
 {const F=G.fresh(2);F.moved=[3,3];F.fz=[1,1];F.lk=[1,1];put(F,12,0,3);put(F,29,1,1);A(!G.legal(F,{t:'fuse',i:12,k:1}));A(!G.legal(F,{t:'link',i:12}));}
 {const K=Engine(makeBoard('sq',null,{fuse:true,link:true})),F=K.fresh(2);F.moved=[3,3];F.fz=[1,0];put(F,12,0,3);put(F,29,1,1);let R=K.play(F,{t:'fuse',i:12,k:1}).S;A.equal(R.c[12].t,1);A(!K.legal(R,{t:'fuse',i:12,k:1}),'one power');R=K.play(R,{t:'place',i:0}).S;const P=K.play(R,{t:'place',i:28});A(P.fr.some(f=>f.hot&&f.hot.includes(12)));}
@@ -107,7 +122,7 @@ RULES.pressAt=0;
 {const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,1,0,1],[1,1,0,1]];put(F,0,0,1);F.heat=80;A(!G.legal(F,{t:'wall',e:B.eid['12_13'],d:1}));put(F,12,0,1);A(G.legal(F,{t:'laser',i:0,d:1}));RULES.lockLaser=1;A(!G.legal(F,{t:'laser',i:0,d:1}));RULES.lockLaser=0;F.heat=75;A(G.legal(F,{t:'wall',e:B.eid['12_13'],d:1}));}
 // the gauge holds still through a chain, and every tile that splits while it reads high melts
 for(const t of['sq','hex','tri','pent']){const g=Engine(makeBoard(t));let hot=0;for(let n=0;n<8;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<400){const R=g.play(S,g.bot(S));let gauge=S.heat,begun=R.fr.some(f=>f.fx==='laser');
-  for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(begun&&gauge>g.above()){hot++;A(f.hot.every(i=>f.melted.includes(i)),t+' a split tile stayed');}begun=true;}else if(!f.fl&&f.post){gauge=f.post.heat;if(!f.put&&f.put!==0&&f.decay===undefined&&!f.fx)begun=false;}}S=R.S;}}A(hot>0);}
+  for(const f of R.fr){if(f.fl&&f.hot.length){A.equal(f.mid.heat,gauge,t+' gauge moved mid-chain');A.equal(f.post.heat,gauge);if(begun&&gauge>g.above()){hot++;A(f.hot.every(i=>f.melted.includes(i)||f.post.c[i].x),t+' a split tile stayed');}begun=true;}else if(!f.fl&&f.post){gauge=f.post.heat;if(!f.put&&f.put!==0&&f.decay===undefined&&!f.fx)begun=false;}}S=R.S;}}A(hot>0);}
 A.deepEqual(fit('pent',[99,5]),[7,5]);A.deepEqual(fit('tri',['x',null]),[6,0]);A.deepEqual(fit('tri',[5,2]),[5,0]);
 // seven bots at once: eight players take turns and the game ends
 {const g=Engine(makeBoard('hex',[4,4]));let S=g.fresh(8),k=0;while(S.win<0&&k++<4000)S=g.play(S,g.bot(S),true).S;A(S.win>=0,'eight-player game ends ('+k+' moves)');}

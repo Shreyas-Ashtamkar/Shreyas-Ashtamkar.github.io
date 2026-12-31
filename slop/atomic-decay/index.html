@@ -97,7 +97,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.82</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.83</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -137,7 +137,7 @@ const RULES={
   plasmaAbove:40,     // pressure (%) above which splits leave plasma, on square and triangle boards, at every level
   sooner:{pent:5,mix:10,hex:13}, // the mark sits this much lower on these cell shapes: their pressure never climbs as high
   triPlasma:2,        // triangle boards: the same, much sooner, so nobody is left stranded among plasma
-  plasmaTurns:8,      // a melted tile is playable again on this turn after the one that melted it, counting every player's
+  plasmaTurns:6,      // a melted tile is playable again on this turn after the one that melted it, counting every player's
   pressAt:0,          // which pressure decides melting: 0 = the gauge as the last chain left it, 1 = live at each split, 2 = worked out again when this chain ends
   plasmaDepth:2,      // most layers of plasma around a plasma tile; the next layer must hold a tile, or the deepest one returns
   plasmaCloses:0,     // 1 = plasma closes a side, so cells beside it need fewer particles (the old rule)
@@ -145,7 +145,6 @@ const RULES={
   slideMax:3,         // splits of one cell in one chain before plasma absorbs its particles after all; stops endless loops
   meltLate:0,         // 0 = a tile melts as it splits, 1 = after the whole chain has ended
   decayTurns:4,       // the owner's turns to use an activated atom; left unused, it then bursts
-  quicker:{tri:4,mix:2}, // these shapes get this many fewer turns still: without the tips and the old spray, their games rarely ended
   decayAfter:0,       // 0 = it bursts before the owner plays that turn, 1 = after
   fullBurst:0,        // idea for later: at 100% pressure, activated atoms burst on the owner's next turn
   rodMelts:0,         // idea for later: graphite melts above this pressure; 0 = off
@@ -282,7 +281,7 @@ const Engine=B=>{
     hold=RULES.extMax&&RULES.extMax+(B.N<=56?0:B.N<=90?1:2), // bigger boards let you save up more extinguishers
     locked=S=>O.plasma&&S.heat>RULES.lockAbove;
   const life=()=>sides===3?Math.min(RULES.triPlasma,RULES.plasmaTurns):RULES.plasmaTurns;
-  const turns=()=>Math.max(1,(O.turns||RULES.decayTurns)+4-sides-(RULES.quicker[B.type]||0)); // O.turns is the square's number: each side more, one turn fewer
+  const turns=()=>Math.max(1,(O.turns||RULES.decayTurns)+sides-6); // at the usual 4: sides minus 2 (triangle 1, square 2, pentagon 3, hexagon 4; Alloy counts as 4 sides)
   const above=()=>{const base=RULES.plasmaAbove;return!O.plasma||base>=100?100:Math.max(Math.min(0,base),Math.min(95,base-(RULES.sooner[B.type]||0)+(B.aggro||0)));};
   // A rod may go on any wall unless it would cut the board in two: every tile must still reach every other without crossing a rod (plasma counts as open).
   const whole=(S,e)=>{const seen=[0],got=new Uint8Array(B.N);got[0]=1;for(const i of seen)for(const j of B.nb[i]){const k=B.eid[i+'_'+j];if(!got[j]&&k!==e&&!S.w[k]){got[j]=1;seen.push(j);}}return seen.length===B.N;};
@@ -1010,8 +1009,8 @@ const tell=m=>{const q=$('toast');beep(140,.12);q.textContent=m;q.style.removePr
 const chosen=()=>net.role?{t:net.board,z:net.size,o:net.opt}:{t:cfg.board,z:sizeOf(cfg.board),o:optsNow()};
 // The level's name, with a star when something differs from its defaults
 const summary=o=>TIER[o.tier]+(Object.entries(TIERS[o.tier]).some(([k,v])=>o[k]!==v)?' *':'');
-// The setting is stored as the square board's number; each side more takes one turn off. Setup shows what this board really gets.
-const splitShift=t=>({tri:3,sq:4,pent:5,hex:6,mix:4})[t]-4+(RULES.quicker[t]||0),splitLow=t=>Math.max(1,1+splitShift(t)),splitTurns=(t,n)=>Math.max(1,n-splitShift(t));
+// The setting is stored as one number for all shapes; each side more adds a turn. Setup shows what this board really gets.
+const splitShift=t=>6-({tri:3,sq:4,pent:5,hex:6,mix:4})[t],splitLow=t=>Math.max(1,1+splitShift(t)),splitTurns=(t,n)=>Math.max(1,n-splitShift(t));
 const paintPicks=()=>{const{t,z,o}=chosen(),u=usable(t),cells=cellsOf(t,z),tall=`${z[0]} wide, ${z[1]} tall`;document.querySelectorAll('.pick').forEach(el=>{el.querySelectorAll('button').forEach(b=>b.disabled=false);
   const[,less,out,more]=el.querySelector('.size').children,i=grids(t).findIndex(x=>''+x===''+z),at=x=>grids(t).indexOf(x);out.innerHTML=`${cells} cells${outline(t,z)}`;out.setAttribute('aria-label',t==='mix'?`${cells} cells`:`${cells} cells, ${tall}`);el.querySelector('.only').hidden=u.length>1;less.disabled=!u.some(x=>at(x)<i);more.disabled=!u.some(x=>at(x)>i);
   {const[,dn,val,up]=el.querySelector('[data-turns]').parentElement.children,n=splitTurns(t,o.turns);val.textContent=n+(n===1?' turn':' turns');dn.disabled=o.turns<=splitLow(t);up.disabled=o.turns>=9;}

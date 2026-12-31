@@ -31,12 +31,12 @@ with sync_playwright() as p:
     pg.locator('#dials .dial').nth(0).locator('[data-d="1"]').click(); ok(pg.evaluate("JSON.parse(localStorage.getItem('ad-tuning')).decayAfter")==1,'a change is saved'); pg.click('#treset'); (pg.click('#tok'), go(pg))
     # Stable is where it starts: nothing but the countdown, five turns of it
     ok(pg.get_attribute('#window','data-tier')=='novice' and pg.text_content('#tiername')=='Stable','starts on Stable'); start(pg); pg.wait_for_timeout(300)
-    ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod,AD.G.turns()]')==[False,False,False,5] and pg.is_hidden('#gauge') and pg.is_hidden('#graph'),'novice: no plasma, powers or gauge, 5 turns'); pg.click('#exit'); go(pg)
+    ok(pg.evaluate('[AD.B.opt.plasma,AD.B.opt.laser,AD.B.opt.rod,AD.G.turns()]')==[False,False,False,3] and pg.is_hidden('#gauge') and pg.is_hidden('#graph'),'novice: no plasma, powers or gauge, 3 turns'); pg.click('#exit'); go(pg)
     box=pg.locator('#knob').bounding_box(); cx,cy=box['x']+box['width']/2,box['y']+box['height']/2
     pg.mouse.move(cx,cy); pg.mouse.down(); pg.mouse.move(cx+50,cy+20,steps=5); pg.mouse.up(); ok(pg.text_content('#tiername')=='Meltdown','knob drags to Meltdown')
     pg.click('.mark[data-lvl=novice]'); ok(pg.text_content('#tiername')=='Stable','tapping a mark sets the level')
     pg.click('#knob'); ok(pg.text_content('#tiername')=='Critical','knob turns to Critical'); pg.screenshot(path='/tmp/ad-mid.png')
-    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,40,4],'expert: its own plasma line'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
+    pg.click('#knob'); start(pg); ok(pg.evaluate('[AD.B.opt.hard,AD.G.above(),AD.G.turns()]')==[True,40,2],'expert: its own plasma line'); pg.click('#exit'); go(pg); pg.screenshot(path='/tmp/ad-expert.png')
     pg.click('#knob'); ok(pg.text_content('#tiername')=='Stable','and round again'); pg.click('#knob')
     for board in ['sq','hex','pent']:
         pg.click('[data-b=%s]'%board); start(pg); pg.wait_for_timeout(200)

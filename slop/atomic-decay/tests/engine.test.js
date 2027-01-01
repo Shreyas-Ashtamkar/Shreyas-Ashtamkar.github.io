@@ -177,10 +177,10 @@ console.log('first-turn rods ok');
   for(const m in ALLOYS)for(const z of [ALLOYS[m].z[0],ALLOYS[m].z.at(-1)]){const b=makeBoard('mix',[z[6],+m]),least=8.3/1.55*60*Math.min(...b.room)/16;b.poly.forEach((P,i)=>{const q=badgeSpot(b,i,least);A(q.r>=least-.01,'alloy '+m+' badge big enough');P.forEach(([x,y],k)=>{const[u,v]=P[(k+1)%P.length];A(((u-x)*(q.y-y)-(v-y)*(q.x-x))/Math.hypot(u-x,v-y)>=q.r,'alloy '+m+' '+z[6]+' cell '+i);});});}
   console.log('badges ok');}
 
-// a rod can be placed and reinforced in one turn: two rods, one power, and the move is still yours
-{const g=Engine(makeBoard('sq',null,{rod:true}));let F=g.fresh(2);F.moved=[3,3];F.ch=[[0,3,0,0],[0,3,0,0]];put(F,12,0,1);put(F,29,1,1);const e=makeBoard('sq').eid['12_13'],m={t:'wall',e,d:1};
-  let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed takes a second');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,1,0]);A(!g.legal(T,m));A(g.legal(T,{t:'place',i:0}));
-  T=g.play(g.play(F,m).S,{t:'place',i:0}).S;T=g.play(T,{t:'place',i:29}).S;A.equal(T.np,undefined);const U=g.play(T,m).S;A.deepEqual([U.r[e],U.ch[0][1],U.cur],[1,2,1],'later, it costs the turn and no rod');}
+// placing is free; reinforcing always takes the turn, even the rod just placed
+{const g=Engine(makeBoard('sq',null,{rod:true}));let F=g.fresh(2);F.moved=[3,3];F.ch=[[0,1,0,0],[0,3,0,0]];put(F,12,0,1);put(F,29,1,1);const e=makeBoard('sq').eid['12_13'],m={t:'wall',e,d:1};
+  let T=g.play(F,m).S;A(g.legal(T,m),'the rod just placed can be reinforced with none left');T=g.play(T,m).S;A.deepEqual([T.r[e],T.ch[0][1],T.cur],[1,0,1]);
+  const N=g.fresh(2);N.ch=[[0,2,0,0],[0,2,0,0]];A(!g.legal(g.play(N,m).S,m),'not before your first particle');}
 // instant decay: a triangle tip splits on its first particle and passes it on; no rod can wall it off, plasma swallows it
 {const b=makeBoard('tri',[5,0],{tips:true}),g=Engine(b),tips=b.nb.map((l,i)=>l.length===1?i:-1).filter(i=>i>=0);A.equal(b.N,25);A.equal(tips.length,3);const t=tips[0],n=b.nb[t][0],F=g.fresh(2);F.moved=[3,3];put(F,tips[1],1,1);A.equal(g.need(F,t),1);
   let T=g.play(F,{t:'place',i:t}).S;A.deepEqual([T.c[t].n,T.c[n].n,T.c[n].o],[0,1,0]);

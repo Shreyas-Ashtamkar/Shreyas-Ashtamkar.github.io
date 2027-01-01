@@ -97,7 +97,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/main/slop/atomic-decay/RELEASES.md" target="_blank" rel="noopener">v3.0.88</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/main/slop/atomic-decay/RELEASES.md" target="_blank" rel="noopener">v3.0.89</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -573,7 +573,7 @@ const sheen=(t,k,a)=>`rgba(${['150,95,255','214,105,255','196,165,255','170,75,2
 const shade=[],clk=[];let shadeAt=0,shadeGen=null;
 const life=i=>Math.max(0,Math.min(1,((shade[i]||0)-.14)/.86));
 const fade=t=>{const now=performance.now(),dt=t&&shadeGen===gen?Math.min(100,now-shadeAt):1e9;shadeAt=now;if(shadeGen!==gen){shadeGen=gen;shade.length=0;}
-  V.c.forEach((c,i)=>{const want=c.m?.14+.86*Math.max(0,c.m-1)/Math.max(1,G.life()-2):0,at=shade[i]||0;
+  V.c.forEach((c,i)=>{const L=G.life()-2,want=c.m?.14+.86*(L?Math.max(0,c.m-1)/L:1):0,at=shade[i]||0; /* L=0: triangle plasma has one turn to show, and it is the live one */
     shade[i]=want>at?Math.min(want,at+dt/250):Math.max(want,at-dt*(.04+(at-want))/900);
     // each tile runs on its own clock, so slowing it down never makes it jump
     clk[i]=(clk[i]??i*997)+(t&&dt<1e9?dt*life(i)**1.5:0);});};

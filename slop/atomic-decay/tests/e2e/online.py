@@ -71,7 +71,7 @@ with sync_playwright() as p:
     C.click('#exit'); go(C); A.wait_for_function('AD.net.L.out[2]',timeout=10000); Bp.wait_for_function('AD.S.out[2]&&!AD.busy',timeout=10000); A.wait_for_function('!AD.busy'); ok(state(A)==state(Bp),'a player who leaves is wiped out, the rest play on'); play([A,Bp],4)
     # endings: both phones see the card; only the host can start the next game
     def rig(pgs,kind):
-        for pg in pgs: pg.evaluate("""k=>{const S=AD.G.fresh(2);S.moved=[3,3];const put=(i,o,n)=>Object.assign(S.c[i],{o,n});
+        for pg in pgs: pg.evaluate("""k=>{const S=AD.G.fresh(2);S.moved=[3,3];const put=(i,o,n)=>Object.assign(S.c[i],{o,n});S.lw=[0,0];
           if(k==='chain'){put(0,0,1);put(1,1,1);}else{S.c.forEach((c,i)=>c.m=i===12?0:3);put(12,0,3);S.ch[0]=[1,0];}AD.S=S;AD.net.L=AD.S;}""",kind)
     def tapat(pg,i):
         pg.mouse.click(*pg.evaluate("i=>{const r=document.getElementById('cv').getBoundingClientRect(),b=AD.B,k=r.width/(b.W+24);return[r.left+(b.pos[i].x+12)*k,r.top+(b.pos[i].y+12)*k]}",i))

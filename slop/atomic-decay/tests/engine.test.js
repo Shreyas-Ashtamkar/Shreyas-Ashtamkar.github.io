@@ -5,6 +5,7 @@ const {makeBoard,Engine,RULES,SIZES,fit,ALLOYS}=new Function(src+';return{makeBo
 A.equal(RULES.pressAt,0);
 const STD={...RULES};
 RULES.plasmaAbove=30;
+A.equal(RULES.laserFrom,3);{const F=Engine(makeBoard('sq',null,{laser:true})).fresh(2);A.deepEqual(F.lw,[3,3]);A.deepEqual(Engine(makeBoard('sq',null,{laser:false})).fresh(2).lw,[0,0]);}RULES.laserFrom=0; // the other checks fire at once
 const B=makeBoard('sq'),G=Engine(B),put=(S,i,o,n)=>Object.assign(S.c[i],{o,n}),mk=()=>{const S=G.fresh(2);S.moved=[3,3];S.ch=[[1,1,0,1],[1,1,0,1]];put(S,0,1,1);put(S,29,0,1);return S;},run=(S,t,i)=>{const m=t==='wall'?{t,e:i,d:1}:t==='laser'?{t,i,d:1}:{t,i};A(G.legal(S,m),t+' legal');return G.play(S,m);},go=(S,t,i)=>run(S,t,i).S,N=(S,l)=>l.map(i=>S.c[i].n);
 // boards: right number of cells and sides, neighbours both ways, each board connected
 for(const[t,n,q]of[['sq',30,4],['hex',30,6],['tri',33,3],['pent',30,5]]){const b=makeBoard(t);A.equal(b.N,n);A.equal(Math.max(...b.nb.map(l=>l.length)),q,t);A(b.nb.every((l,i)=>l.length&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i))));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,n);}
@@ -114,7 +115,7 @@ for(const x of[0,2]){const F=mk(),e=B.eid['12_13'];put(F,12,1,1);put(F,29,0,1);F
 {const K=Engine(makeBoard('sq',null,{link:true})),F=K.fresh(2);F.moved=[3,3];F.lk=[1,0];put(F,0,0,1);put(F,24,0,1);put(F,29,1,1);let R=K.play(F,{t:'link',i:0,j:24}).S;A.equal(R.links.length,1);R=K.play(R,{t:'place',i:0}).S;A.equal(R.links.length,0);A.equal(R.c[24].n,2);}
 // atom kinds: every cell records one; a kind nobody has designed says so
 {const F=G.fresh(2);A.equal(F.c[0].k,0);F.c[0].k=1;A.throws(()=>G.need(F,0),/unimplemented: atom kind 1/);A(!G.legal(F,{t:'nonsense',i:3}));}
-Object.assign(RULES,STD);
+Object.assign(RULES,STD);RULES.laserFrom=0;
 // whole games between bots finish on every board, and replaying the moves through JSON gives the same state (that is what online relies on)
 for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t),g=Engine(b),h=Engine(makeBoard(t));let S=g.fresh(P),R=h.fresh(P),k=0;
   while(S.win<0&&k++<3000){const m=g.bot(S);A(m&&g.legal(S,m),t+' bot move');S=g.play(S,m,true).S;R=h.play(R,JSON.parse(JSON.stringify(m))).S;if(k%9===0)R=JSON.parse(JSON.stringify(R));A.equal(JSON.stringify(R),JSON.stringify(S),t+' replay at move '+k);}
@@ -170,6 +171,9 @@ for(const[t,n,k]of[['tri',1,2],['mix',2,2],['sq',2,2],['pent',3,2],['hex',4,3]])
  const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1,0,1],[1,0,0,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:B.eid['12_13'],d:1}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12,d:1}).S.c[12].m,0);}
 // the custom level moves the line
 A.deepEqual(['stable','active','volatile','critical'].map(level=>Engine(makeBoard('sq',null,{level})).above()),[60,40,25,10]);
+// lasers open after each player's first 3 turns
+{RULES.laserFrom=3;const g=Engine(makeBoard('sq',null,{laser:true}));let S=g.fresh(2);const can=S=>S.c.some((c,i)=>g.legal(S,{t:'laser',i,d:1}));
+  for(const i of[0,29,1,28,2,27]){A(!can(S),'locked on turn '+S.turn);S=g.play(S,{t:'place',i}).S;}A(can(S),'open on the fourth');A.deepEqual(S.lw,[0,0]);RULES.laserFrom=0;}
 console.log('engine ok');
 // A rod action that takes the turn waits for your first particle, so nobody is knocked out before placing one
 {const b=makeBoard('sq'),g=Engine(b),e=b.eid['0_1'];let S=g.fresh(3);S=g.play(S,{t:'place',i:0}).S;S=g.play(S,{t:'wall',e,d:1}).S;S=g.play(S,{t:'place',i:29}).S;

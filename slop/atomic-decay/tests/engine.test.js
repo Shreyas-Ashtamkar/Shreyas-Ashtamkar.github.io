@@ -16,11 +16,15 @@ for(const ty in SIZES){const Z=SIZES[ty];for(let c=Z.c[0];c<=Z.c[1];c+=Z.c[2])fo
   b.poly.forEach((p,i)=>{A(corners.includes(p.length),id+' corners '+i);A(b.nb[i].length>=(ty==='tri'?1:2)&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(g.need(F,i),b.nb[i].length);b.poly.forEach((q,j)=>{const shared=p.filter(a=>q.some(z=>Math.hypot(a[0]-z[0],a[1]-z[1])<.01)).length;A(j<=i||(shared===2)===b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
   const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}}
 // alloys: every mix that can cover a floor, in every size: the right shapes, near-equal sides, two neighbours or more, one piece, half-turn symmetric
-A.equal(Object.keys(ALLOYS).length,53);A(![67,68,78,678].some(m=>ALLOYS[m]));
-for(const m in ALLOYS)for(const z of ALLOYS[m].z){const b=makeBoard('mix',[z[6],+m]),id='alloy '+m+' '+z[6],F=Engine(b).fresh(2);A.equal(b.N,z[6],id);A.equal([...new Set(b.poly.map(p=>p.length))].sort().join(''),m,id+' shapes');
+const MIXES=Object.keys(ALLOYS).filter(m=>!ALLOYS[m].raw),SPECIAL=Object.keys(ALLOYS).filter(m=>ALLOYS[m].raw);A.equal(MIXES.length,53);A(![67,68,78,678].some(m=>ALLOYS[m]));
+for(const m of MIXES)for(const z of ALLOYS[m].z){const b=makeBoard('mix',[z[6],+m]),id='alloy '+m+' '+z[6],F=Engine(b).fresh(2);A.equal(b.N,z[6],id);A.equal([...new Set(b.poly.map(p=>p.length))].sort().join(''),m,id+' shapes');
   b.poly.forEach((p,i)=>{A(b.nb[i].length>1&&new Set(b.nb[i]).size===b.nb[i].length&&b.nb[i].length<=p.length,id+' neighbours '+i);A.equal(Engine(b).need(F,i),b.nb[i].length);p.forEach((a,k)=>{const c=p[(k+1)%p.length],l=Math.hypot(a[0]-c[0],a[1]-c[1])/60;A(l>.8&&l<1.2,id+' side '+l);});A(b.pos.some(q=>Math.hypot(q.x+b.pos[i].x-b.W,q.y+b.pos[i].y-b.H)<1),id+' symmetric');
     b.poly.forEach((q,j)=>{if(j<=i)return;const shared=p.filter(a=>q.some(v=>Math.hypot(a[0]-v[0],a[1]-v[1])<1)).length;A.equal(shared===2,b.nb[i].includes(j),id+' adjacency '+i+' '+j);});});
   const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}
+// special alloys: the drawn cell count, two neighbours or more, each neighbour both ways, one piece
+A.equal(SPECIAL.length,21);let layouts=0;for(const m of SPECIAL)for(const z of ALLOYS[m].z){layouts++;const b=makeBoard('mix',[z[6],+m]),id=ALLOYS[m].name+' '+z[6];A.deepEqual(fit('mix',[z[6],+m]),[z[6],+m]);A.equal(b.N,z[6],id);
+  b.nb.forEach((l,i)=>A(l.length>1&&new Set(l).size===l.length&&l.every(j=>b.nb[j].includes(i)),id+' neighbours '+i));const seen=[0];for(const i of seen)for(const j of b.nb[i])if(!seen.includes(j))seen.push(j);A.equal(seen.length,b.N,id+' connected');}
+A.equal(layouts,29);
 A.deepEqual(fit('mix',[21.4,'678']),[21,45678],'an unknown mix falls back');A.deepEqual(fit('mix',['x','constructor']),fit('mix'));
 for(const[n,m]of[[21,45678],[27,345678],[46,48]])for(const hard of[false,true]){const b=makeBoard('mix',[n,m],{laser:hard,rod:hard,hard}),g=Engine(b);let S=g.fresh(2),k=0;while(S.win<0&&k++<900)S=g.play(S,g.bot(S)).S;A(S.win>=0,'alloy game ends '+n+' '+m+' '+hard);}
 // plasma depth: the corner may have two layers round it; with a third it returns. A whole board of plasma can't happen.

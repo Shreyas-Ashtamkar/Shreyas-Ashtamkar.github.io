@@ -17,6 +17,8 @@ A turn-based board game for 2–8 players. Put marbles ("particles") into cells;
 
 Every cell has equal sides and none is cut at the rim: the hexagon board is a hexagon, the triangle board a triangle without its three corner cells (a developer option adds these tips; each splits on its first particle), the pentagon board a Cairo weave. Every other cell has at least two neighbours.
 
+**Special boards** (inside Alloy): 21 hand-drawn picture boards, shapes and the letters of ATOMIC DECAY, in 1 or 2 fixed sizes. They follow the Alloy rules.
+
 **Alloy** (beta) is a board of several cell shapes, triangle to octagon, with the mix picked in Configuration (`ALLOYS`, `mixBoard`). 53 of the 57 mixes work; hexagons, heptagons and octagons need a smaller shape among them. 3+4, 3+6, 4+8 and 3+4+6 sides are exactly regular, the rest slightly uneven. Each mix has a repeating pattern and about 20 sizes from 15 to 72 cells. Rules as on squares (countdown, stocks); above 36 cells plasma starts later, as on hexagons. A cell too small for a finger also takes taps just outside it (`cellAt`).
 
 The window on the game screen is cut to the board's outline (`shapeOf`, `frame`). The gaps between cells carry a slow blue-green light (`pools`); it turns violet past the plasma line.

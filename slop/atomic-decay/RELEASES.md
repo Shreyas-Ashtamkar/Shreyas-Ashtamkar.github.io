@@ -2,6 +2,7 @@
 
 ## v3.0.86 (not released yet)
 
+- 21 special boards: shapes, and the letters of ATOMIC DECAY.
 - The extinguisher now freezes atoms.
 - The De-energizer wipes out an atom.
 - Firing a laser or reinforcing a rod takes your whole turn.

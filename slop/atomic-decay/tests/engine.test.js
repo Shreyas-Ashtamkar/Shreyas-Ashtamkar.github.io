@@ -41,24 +41,25 @@ RULES.rodMelts=5;S=mk();S.w[3]=1;S.heat=60;A(!G.legal(S,{t:'wall',e:B.eid['0_1']
 {const F=G.fresh(2);A.deepEqual(F.ch,[[2,2,0,0],[2,2,0,0]]);F.moved=[3,3];put(F,12,0,3);put(F,29,1,1);const R=G.play(F,{t:'place',i:12}).S;A.deepEqual(R.ch,F.ch,'a burst earns nothing');}
 // the extinguisher is earned by a tap that sets off 3 or more splits, and no more than 2 are held
 {const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,0,3);put(F,11,0,3);put(F,29,1,1);let R=G.play(F,{t:'place',i:12}).S;A.equal(R.ch[0][2],1,'a chain earns one');F.ch[0][2]=2;A.equal(G.play(F,{t:'place',i:12}).S.ch[0][2],2,'never more than two');}
-{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,22,1,2);put(F,29,1,1);let R=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(R.ch[0][0],1,'one charge off the battery');R.used=false;R=G.play({...R,cur:0},{t:'laser',i:22,d:-1}).S;A.equal(R.ch[0][0],0,'the De-energizer spends the same battery');R.used=false;R.cur=0;put(R,4,0,2);A(!G.legal(R,{t:'laser',i:4,d:1}));A(!G.legal(R,{t:'laser',i:4,d:-1}),'flat battery');}
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,22,1,2);put(F,29,1,1);let R=G.play(F,{t:'laser',i:12,d:1}).S;A.equal(R.ch[0][0],1,'one charge off the battery');put(R,0,0,1);R.used=false;R=G.play({...R,cur:0},{t:'laser',i:22,d:-1}).S;A.equal(R.ch[0][0],0,'the De-energizer spends the same battery');R.used=false;R.cur=0;put(R,4,0,2);A(!G.legal(R,{t:'laser',i:4,d:1}));A(!G.legal(R,{t:'laser',i:4,d:-1}),'flat battery');}
 // Energizer: bursts any atom outright, whatever it holds, in its own colour, and leaves plasma; never on an empty cell
 const zap=(i,d=1)=>({t:'laser',i,d});
-S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,0);A.equal(T.c[12].m,RULES.plasmaTurns-1);A.equal(T.c[7].o,0);
-{const F=mk();put(F,12,1,1);const R=G.play(F,zap(12)).S;A.equal(R.cur,0);A(R.c[12].m>0);A.deepEqual([7,11,13,17].map(i=>[R.c[i].o,R.c[i].n]),[[1,1],[1,1],[1,1],[1,1]],'an enemy atom bursts as theirs');A.equal(R.ch[0][0],0);}
+S=mk();A(!G.legal(S,zap(12)));put(S,12,0,1);T=go(S,'laser',12);A.equal(T.cur,1,'firing is the whole turn');A.equal(T.c[12].m,RULES.plasmaTurns-1);A.equal(T.c[7].o,0);
+{const F=mk();F.c[29].n=0;put(F,12,1,1);A(!G.legal(F,{t:'laser',i:12,d:1}),'no laser before you have an atom');}
+{const F=mk();put(F,12,1,1);const R=G.play(F,zap(12)).S;A.equal(R.cur,1);A(R.c[12].m>0);A.deepEqual([7,11,13,17].map(i=>[R.c[i].o,R.c[i].n]),[[1,1],[1,1],[1,1],[1,1]],'an enemy atom bursts as theirs');A.equal(R.ch[0][0],0);}
 // De-energizer: annihilates any atom, no split, leaves plasma; a single too
 {const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].t=2;const R=G.play(F,zap(12,-1)).S;A.deepEqual([R.c[12].o,R.c[12].n,R.c[12].t],[-1,0,-1]);A(R.c[12].m>0);A.deepEqual([7,11,13,17].map(i=>R.c[i].n),[0,0,0,0]);
   const one=mk();put(one,0,1,1);put(one,29,0,1);A(!G.legal(one,zap(0,-1)),'never a player’s last atom');put(one,4,1,1);A(G.legal(one,zap(0,-1)));}
 // either laser melts the ice at once; that shot leaves no plasma
 for(const d of[1,-1]){const F=mk();put(F,12,1,3);put(F,29,0,1);F.c[12].x=2;F.c[12].xp=1;const R=G.play(F,zap(12,d)).S;A.equal(R.c[12].m,0);A.equal(R.c[12].x,0,'the ice is gone');A.equal(R.c[12].n,0);}
 // one power a turn
-{const F=mk();put(F,12,0,1);put(F,20,0,2);const R=G.play(F,zap(20,-1)).S;A(!G.legal(R,zap(12)));A(!G.legal(R,{t:'wall',e:B.eid['12_13'],d:1}));}
+{const F=mk();put(F,12,0,1);put(F,20,0,2);F.used=true;const R=F;A(!G.legal(R,zap(12)));A(!G.legal(R,{t:'wall',e:B.eid['12_13'],d:1}));}
 // rods: reinforce, then remove, anyone's; removing needs a rod
 {const F=mk(),e=B.eid['12_13'];put(F,12,1,1);A(!G.legal(F,{t:'wall',e,d:-1}));F.w[e]=1;A(G.legal(F,{t:'wall',e,d:1}));const R=G.play(F,{t:'wall',e,d:1}).S;A.equal(R.r[e],1);A.equal(R.w[e],RULES.rodHard);R.used=false;A(!G.legal(R,{t:'wall',e,d:1}));const U=G.play(R,{t:'wall',e,d:-1}).S;A.equal(U.w[e],0);A.equal(U.r[e],0);}
 // extinguisher: one plasma tile, twice a game, never earned
 {const F=G.fresh(2);A.equal(F.ch[0][2],0,"none at the start");F.ch[0][2]=2;F.moved=[3,3];put(F,0,0,1);put(F,29,1,1);F.c[12].m=F.c[13].m=F.c[18].m=5;A(!G.legal(F,{t:'ext',i:7}),'empty cell');let R=G.play(F,{t:'ext',i:12}).S;A.equal(R.cur,0);A.equal(R.c[12].m,0);A.equal(R.ch[0][2],1);R.used=false;R=G.play(R,{t:'ext',i:13}).S;R.used=false;A(!G.legal(R,{t:'ext',i:18}));}
-S=mk();put(S,12,0,1);T=go(S,'laser',12);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));A(!G.legal(T,zap(7)),'one a turn');T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
-let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,6,'six turns, counting the one that made it');
+S=mk();put(S,12,0,1);T=go(S,'laser',12);A.equal(G.need(T,7),4);RULES.plasmaCloses=1;A.equal(G.need(T,7),3);RULES.plasmaCloses=0;A(!G.legal(T,{t:'place',i:12}));T.c[29].n=0;T.c[29].o=-1;put(T,28,0,1);
+let k=0;while(T.c[12].m){T=G.play(T,{t:'place',i:T.cur?4:25}).S;put(T,4,-1,0);put(T,25,-1,0);k++;}A.equal(k,5,'five more turns after the firing one');
 S=mk();const e=B.eid['12_13'];A(!G.legal(S,{t:'wall',e}));put(S,12,0,3);T=go(S,'wall',e);A.equal(T.cur,0);T=go(T,'place',12);A.equal(T.c[13].n,0);A.equal(T.w[e],0);A.equal(T.c[7].n,1);
 RULES.plasmaCloses=1;S=mk();S.c[1].m=5;put(S,0,-1,0);put(S,15,1,1);A.equal(G.need(S,0),1);T=go(S,'place',0);A.equal(T.c[0].n,0);A.equal(T.c[5].n,1);A.equal(T.c[1].n,0);
 S=mk();for(const i of[1,6,10])S.c[i].m=5;A.deepEqual([G.need(S,0),G.need(S,5)],[2,2]);S.cur=1;A(!G.play(S,{t:'place',i:0}).fr.capped);RULES.plasmaCloses=0;
@@ -120,7 +121,7 @@ for(const t of['sq','hex','tri','pent'])for(const P of[2,4]){const b=makeBoard(t
 // when pressure is checked: before the tap, live, or after the chain
 {const run=at=>{RULES.pressAt=at;RULES.plasmaAbove=8;const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,1);put(F,29,1,1);G.press(F);A(F.heat<8);return G.play(F,{t:'place',i:12}).S.c[12].m;};A.equal(run(0),0,'calm before the tap: nothing melts');RULES.pressAt=0;RULES.plasmaAbove=30;}
 // a melted tile is playable again on the 8th turn after the one that melted it
-{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);F.ch[0]=[1,0,0,0];let T=G.play(F,{t:'laser',i:12,d:1}).S,turns=0;const free=[4,25];while(T.c[12].m){const i=T.cur?free[1]:free[0];T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;turns++;}A.equal(turns,6);}
+{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,1);put(F,29,1,1);F.ch[0]=[1,0,0,0];let T=G.play(F,{t:'laser',i:12,d:1}).S,turns=0;const free=[4,25];while(T.c[12].m){const i=T.cur?free[1]:free[0];T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;turns++;}A.equal(turns,5);}
 RULES.pressAt=0;
 // turn end: the pressure left when the chain is over decides, and the gauge shows the board as it now stands
 {RULES.pressAt=2;const mk2=()=>{const F=G.fresh(2);F.moved=[3,3];put(F,12,0,3);put(F,13,1,3);put(F,29,1,1);put(F,24,1,1);put(F,28,1,2);G.press(F);return F;};
@@ -135,9 +136,9 @@ A.deepEqual(fit('pent',[99,5]),[7,5]);A.deepEqual(fit('tri',['x',null]),[6,0]);A
 // seven bots at once: eight players take turns and the game ends
 {const g=Engine(makeBoard('hex',[4,4]));let S=g.fresh(8),k=0;while(S.win<0&&k++<4000)S=g.play(S,g.bot(S),true).S;A(S.win>=0,'eight-player game ends ('+k+' moves)');}
 // the optional wait (off by default): 5 of the player's own moves; the other player's laser is untouched
-{RULES.laserWait=5;const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0,d:1}).S;A.equal(T.lw[0],5);A.equal(T.lw[1],0);const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur),d:1});
-  for(let k=1;k<=5;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
-  T.ch[0][0]=1;A.equal(T.lw[0],0);A(can(T),'free again after 5 moves');RULES.laserWait=0;}
+{RULES.laserWait=5;const F=G.fresh(2);F.moved=[3,3];F.ch=[[1,0,0,0],[1,0,0,0]];put(F,0,0,1);put(F,29,1,1);let T=G.play(F,{t:'laser',i:0,d:1}).S;A.equal(T.lw[0],4);A.equal(T.lw[1],0);T.cur=0;const can=S=>G.legal(S,{t:'laser',i:S.c.findIndex(c=>c.n&&c.o===S.cur),d:1});
+  for(let k=1;k<=4;k++){for(const p of[0,1]){A.equal(T.cur,p);if(p===0){T.ch[0][0]=1;A(!can(T),'locked on own move '+k);}const i=T.c.findIndex((c,i)=>!c.m&&!c.n&&i>6&&i<24);T=G.play(T,{t:'place',i}).S;T.c[i].n=0;T.c[i].o=-1;T.c.forEach(c=>c.m=0);if(!T.c.some(c=>c.n&&c.o===p))put(T,p?29:0,p,1);}}
+  T.ch[0][0]=1;A.equal(T.lw[0],0);A(can(T),'free again after 5 turns, counting the firing one');RULES.laserWait=0;}
 // N = the owner's turns to use an activated atom: left unused, it bursts before their next one
 for(const N of[1,4]){RULES.decayTurns=N+2;/* a square shows 2 under the setting */const F=G.fresh(2);F.moved=[3,3];put(F,12,0,2);put(F,29,1,1);let R=G.play(F,{t:'place',i:12}),used=0;const mine=[0,4,25,21,2],his=[29,28,19,9,24];
   for(let q=0;q<6;q++){R=G.play(R.S,{t:'place',i:his[q%5]});if(R.fr.some(f=>f.decay===0))break;used++;R=G.play(R.S,{t:'place',i:mine[q%5]});}A.equal(used,N,'turns to use it at '+N);}RULES.decayTurns=4;

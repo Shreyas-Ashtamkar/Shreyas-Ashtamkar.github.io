@@ -97,7 +97,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.84</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Learn to play</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/atomic-decay-v3/slop/atomic-decay/README.md" target="_blank" rel="noopener">v3.0.85</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -315,7 +315,7 @@ const Engine=B=>{
     if(m.t==='link'){const f=i=>!!S.c[i]&&S.c[i].n>0&&S.c[i].o===S.cur&&!S.links.some(l=>l.a===i||l.b===i);return!!O.link&&S.lk[S.cur]>0&&f(m.i)&&(m.j===undefined||m.j!==m.i&&f(m.j));}
     if(m.t==='fuse'){const c=S.c[m.i];return!!O.fuse&&S.fz[S.cur]>0&&!!c&&c.o===S.cur&&active(S,m.i)&&!held(S,m.i)&&!c.f&&m.k>=1&&m.k<=RULES.fuseMax&&(c.t<0||m.k<c.t);}
     const c=S.c[m.i];if(!c)return false;if(m.t==='ext')return ex>0&&(c.m>0||c.n>0&&!c.x);if(c.m)return false;
-    if(m.t==='laser')return la>0&&!S.lw[S.cur]&&O.laser&&!(RULES.lockLaser&&locked(S))&&c.n>0&&(m.d===1||m.d===-1&&S.c.some((q,i)=>i!==m.i&&q.n&&q.o===c.o));return need(S,m.i)<99&&(!c.n||c.o===S.cur);};
+    if(m.t==='laser')return la>0&&!S.lw[S.cur]&&O.laser&&!(RULES.lockLaser&&locked(S))&&c.n>0&&S.c.some(q=>q.n&&q.o===S.cur)&&(m.d===1||m.d===-1&&S.c.some((q,i)=>i!==m.i&&q.n&&q.o===c.o));return need(S,m.i)<99&&(!c.n||c.o===S.cur);};
   const snap=(S,fr)=>fr.quick?0:clone(S),raise=c=>{c.m=0;};
   // Plasma may be only so deep. Count steps from each plasma tile to the nearest real tile; the deepest one returns at once while any is too far.
   const limit=S=>{for(;;){const d=S.c.map(c=>c.m?-1:0),q=[];d.forEach((v,i)=>{if(!v)q.push(i);});for(const i of q)for(const j of B.nb[i])if(d[j]<0){d[j]=d[i]+1;q.push(j);}
@@ -375,7 +375,7 @@ const Engine=B=>{
     if(m.t==='laser'){S.ch[p][0]--;S.used=true;S.lw[p]=RULES.laserWait;const t=S.c[m.i],cold=t.x>0;t.x=0;fr.push({fx:'laser',at:m.i,by:p,d:m.d,post:snap(S,fr)});
       if(m.d>0){t.n=Math.max(t.n,need(S,m.i));burst(S,[m.i],fr,true,false,cold?m.i:undefined);if(!check(S))settle(S,fr,true);}
       else{S.links=S.links.filter(l=>l.a!==m.i&&l.b!==m.i);const melted=O.plasma&&!cold?[m.i]:[];Object.assign(t,{n:0,o:-1,t:-1},melted.length?{m:life()-1,mt:S.turn}:{});const post=snap(S,fr);fr.push({hot:[],melted,mid:post,fl:[],post});if(!check(S))settle(S,fr,true);}
-      if(S.win<0&&S.out[p]){pass(S);ripen(S,fr);}fr.push({post:snap(S,fr)});return{S,fr};}
+      if(S.win<0)endTurn(S,p,fr);fr.push({post:snap(S,fr)});return{S,fr};} /* firing is the whole turn */
     const c=S.c[m.i];if(!c.n)c.t=-1;c.o=p;c.n++;if(!full(S,m.i))fr.push({put:m.i,post:snap(S,fr)}); // a tap that fills the cell goes straight into the split
     if(!S.left)S.left=RULES.perTurn;S.left--;
     if(S.left>0&&!check(S)){settle(S,fr);if(S.win<0&&S.c.some((c,i)=>legal(S,{t:'place',i}))){fr.push({post:snap(S,fr)});return{S,fr};}}
@@ -466,16 +466,16 @@ const LESSONS=[
    {p:'An Energizer burst breaks a normal rod. A reinforced rod stops it.',walls:['12_13']},
    {p:'To reinforce, press the rod button once for +, then tap the rod and confirm. It uses no new rod, but it costs your whole turn.',ui:'graph'}],
   aim:[12],goal:'Your middle atom must still be yours after coral’s turn.',keep:12,sol:[{up:'12_13'}],why:'Tap the rod between the two atoms and choose Reinforce.',got:'Every power has an answer. Watch what your opponent holds.'},
- {id:'energizer',n:'Energizer',lv:2,b:'. . . . .|. . . b2 .|b1 . a3 . .|. . b2 . a1|. . . . .',taps:1,ch:{bat:2},
+ {id:'energizer',n:'Energizer',lv:2,b:'. . . . .|. . . b2 .|b1 . a3 . .|. . b2 . a1|. . . . .',taps:2,ch:{bat:2},
   say:[{p:'The Energizer bursts any atom at once, even an enemy’s. A coral atom still bursts for coral. Its cell turns to plasma.',ui:'lid'},
-   {p:'Lift the cover, press the laser button once for the Energizer, then tap an atom. You still get your normal tap after it. The battery has 2 charges for the whole game.',ui:'lid'},
+   {p:'Lift the cover, press the laser button once for the Energizer, then tap an atom. Firing uses up your turn. The battery has 2 charges for the whole game.',ui:'lid'},
    {p:'Right now your atom touches only 1 coral cell.',at:[12],hit:[12]}],
   goal:'Make a coral atom burst so that coral lands around yours. Then burst yours and take 3 coral cells.',win:(S,e)=>new Set(e.took.filter(d=>d.by===0).map(d=>d.i)).size>=3,sol:[{en:8},{at:12}],why:'Force the burst that pushes coral into your reach, not the atom you can already take.',got:'You gave coral ground just to take it back.'},
- {id:'deenergizer',n:'De-energizer',lv:2,b:'. . . b1|. a3 b1 .|. b1 . .|. . . a1',taps:1,ch:{bat:1},
+ {id:'deenergizer',n:'De-energizer',lv:2,b:'. . . b1|. a3 b1 .|. b1 . .|. . . a1',taps:2,ch:{bat:1},
   say:[{p:'Your burst can reach two coral atoms, but not the third.',at:[3],hit:[6,9]},
    {p:'The De-energizer removes any atom, even an enemy’s. Nothing splits, and the cell turns to plasma.',ui:'lid'},
-   {p:'Lift the cover, press the laser button twice, then tap an atom. Both lasers share the charge.',ui:'lid'}],
-  aim:[3],goal:'Wipe out coral with 1 tap.',win:S=>!S.c.some(c=>c.o===1),sol:[{de:3},{at:5}],why:'The Energizer would only spread the far atom. Remove it, then burst.',got:'What you can’t reach, you can delete.'}
+   {p:'Lift the cover, press the laser button twice, then tap an atom. Firing uses up your turn. Both lasers share the charge.',ui:'lid'}],
+  aim:[3],goal:'Fire once, then wipe out coral with 1 tap.',win:S=>!S.c.some(c=>c.o===1),sol:[{de:3},{at:5}],why:'The Energizer would only spread the far atom. Remove it, then burst.',got:'What you can’t reach, you can delete.'}
 ];
 const DEFAULTS={...RULES}; // lessons always play on these, whatever the developer options say
 const Lesson=k=>{const L=LESSONS[k],rows=L.b.split('|').map(r=>r.trim().split(/\s+/)),tier=['novice','mid','expert'][L.lv];
@@ -492,7 +492,7 @@ const Lesson=k=>{const L=LESSONS[k],rows=L.b.split('|').map(r=>r.trim().split(/\
   const judge=()=>{if(!T.end)T.end=lost(T.S)?'lost':won(T.S)?'won':'';};
   const run=(m,fr)=>{const r=T.G.play(T.S,m);T.S=r.S;fr.push(...r.fr);note(r.fr);};
   // One action of yours and, if it ends your turn, the scripted answer. Returns the frames to show, or null if the move isn't allowed.
-  T.move=m=>{if(T.end||!G.legal(T.S,m))return null;const fr=[],over=m.t==='place'||m.t==='wall'&&(m.d<0||T.S.w[m.e]>0);run(m,fr);judge();
+  T.move=m=>{if(T.end||!G.legal(T.S,m))return null;const fr=[],over=m.t==='place'||m.t==='laser'||m.t==='wall'&&(m.d<0||T.S.w[m.e]>0);run(m,fr);judge();
     if(over&&!T.end){T.left--;const f=L.foe&&L.foe[T.turn++];
       if(f!==undefined&&T.S.cur===1){const k=real(T.S,typeof f==='number'?{at:f}:f);if(G.legal(T.S,k)&&(k.t!=='laser'||T.S.c[k.i].o===1)){fr.push({foe:1});run(k,fr);}}
       if(T.S.cur===1&&T.S.win<0)run({t:'skip'},fr);judge();
@@ -759,7 +759,7 @@ const why=m=>{const high=B.opt.plasma&&S.heat>RULES.lockAbove;if(m.t!=='place'&&
   if(high&&(m.t==='wall'||m.t==='laser'&&RULES.lockLaser))return'Pressure is above '+RULES.lockAbove+'%. '+(m.t==='wall'?'No control rods.':'No lasers.');
   if(m.t==='wall'&&S.w[m.e]&&!S.moved[S.cur])return'Place your first particle before you reinforce or remove a rod.';
   if(m.t==='wall'&&!S.r[m.e]&&!S.w[m.e]&&!G.fits(S,m.e))return'A rod there would cut the board in two.';if(m.t==='wall')return S.r[m.e]?'A reinforced rod can’t be removed. It goes after '+RULES.rodHard+' particles or one Energizer burst.':'A rod needs an atom on one side and no plasma.';
-  if(m.t==='fuse')return'A fuse goes on your own activated atom, clear of rods, and only sooner than it would burst anyway.';if(m.t==='link')return'Pick two of your own atoms that aren’t wired yet.';if(m.t==='ext')return'Tap plasma, or an atom that isn’t frozen.';const c=S.c[m.i];return c.m?'That is plasma. The tile grows back in a few turns.':m.t==='laser'?c.n?'The De-energizer can’t take a player’s last atom.':'Lasers work on atoms. That cell is empty.':c.n&&c.o!==S.cur?'That cell is '+nm(c.o)+'’s.':'Plasma closes every side of that cell.';};
+  if(m.t==='fuse')return'A fuse goes on your own activated atom, clear of rods, and only sooner than it would burst anyway.';if(m.t==='link')return'Pick two of your own atoms that aren’t wired yet.';if(m.t==='ext')return'Tap plasma, or an atom that isn’t frozen.';const c=S.c[m.i];return c.m?'That is plasma. The tile grows back in a few turns.':m.t==='laser'?c.n&&!S.c.some(q=>q.n&&q.o===S.cur)?'Put an atom on the board before you fire.':c.n?'The De-energizer can’t take a player’s last atom.':'Lasers work on atoms. That cell is empty.':c.n&&c.o!==S.cur?'That cell is '+nm(c.o)+'’s.':'Plasma closes every side of that cell.';};
 // A wall that already has a rod: a small choice right there
 let rodE=-1;const rodAt=e=>{if(busy||net.sent||!mine(S.cur))return;const q=B.edges[e],r=cv.getBoundingClientRect(),k=r.width/(B.W+2*M),el=$('rodpick');rodE=e;el.hidden=false;el.style.left=Math.max(62,Math.min(innerWidth-62,r.left+(q.x+M)*k))+'px';el.style.top=Math.max(40,r.top+(q.y+M)*k-44)+'px';
   for(const[id,d,face]of[['rodplus',1,'Reinforce?'],['rodminus',-1,'Remove?']]){const b=$(id);b.hidden=d!==rodMode;b.textContent=face;b.classList.add('cap');b.disabled=!G.legal(S,{t:'wall',e,d});}
@@ -890,10 +890,10 @@ const NOTE={pent:['Pentagon cell','beta','Adds the pentagon board: five equal si
 tri:['Triangle cell','beta','Adds the triangle board. Its cells have up to three sides, so they burst early, but games can run long.'],
 tips:['Triangle tips','beta','Adds the three corner cells to the triangle board. Each splits on its first particle.'],
 mix:['Alloy','beta','Adds the alloy board: several cell shapes on one floor. Pick the shapes in Configuration.'],
-fuse:['Fuse','beta','Lets you set one of your activated atoms to burst in 1 to 3 turns. You get one every 2 turns.'],
-link:['Coupled cores','beta','Wires two of your atoms together. When one bursts, the other gets a particle, even past rods.'],
+fuse:['Fuse','alpha','Lets you set one of your activated atoms to burst in 1 to 3 turns. You get one every 2 turns.'],
+link:['Coupled cores','alpha','Wires two of your atoms together. When one bursts, the other gets a particle, even past rods.'],
 online:['Online play','alpha','Shows the Internet switch on the console, for rooms with a code. Early work: expect dropped games.'],
-onePower:['One power a turn','','On: one power a turn, then your normal move. Off: use as many as you still have before you move.'],
+onePower:['One power a turn','','On: one power a turn, then your normal move. A laser always ends the turn. Off: use as many as you still have before you move.'],
 meltLate:['Melt after the chain','','On: tiles turn to plasma only when the whole chain has ended. Off: each tile melts as it bursts.'],
 plasmaCloses:['Plasma closes sides','','On: a cell beside plasma needs fewer particles to burst. Off: plasma changes nothing for its neighbours.'],
 lockLaser:['High pressure locks lasers','','On: the pressure that stops new control rods stops the lasers too. Off: lasers always work.']},

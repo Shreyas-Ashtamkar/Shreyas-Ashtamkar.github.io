@@ -10,7 +10,7 @@ def ok(c,label):
 # Each position is one tap (or laser, or rod-free move) from the end. Cells are on the 5x6 square board.
 SETUP="""kind=>{const S=AD.G.fresh(2);S.moved=[3,3];const put=(i,o,n)=>Object.assign(S.c[i],{o,n});
  if(kind==='chain'){put(0,0,1);put(1,1,1);}
- if(kind==='laser'){put(0,0,1);put(1,1,1);S.ch[0]=[1,0];}
+ S.lw=[0,0];if(kind==='laser'){put(0,0,1);put(1,1,1);S.ch[0]=[1,0];}
  if(kind==='decay'){put(12,1,3);S.c[12].t=1;put(11,0,1);}
  if(kind==='melt'){put(0,0,1);put(1,1,1);S.heat=90;}
  if(kind==='floor'){S.c.forEach((c,i)=>c.m=i===12?0:3);put(12,0,3);S.ch[0]=[1,0];}
@@ -54,10 +54,16 @@ with sync_playwright() as p:
     # the count on the Energizer goes down, and Undo gives it back
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human'}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')
-    pg.evaluate("(()=>{const S=AD.G.fresh(2);S.moved=[3,3];[[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));S.ch[0]=[1,0,0,0];AD.S=S})()")
+    pg.evaluate("(()=>{const S=AD.G.fresh(2);S.lw=[0,0];S.moved=[3,3];[[0,0,1],[20,0,1],[29,1,1]].forEach(([i,o,n])=>Object.assign(S.c[i],{o,n}));S.ch[0]=[1,0,0,0];AD.S=S})()")
     pg.click('#lid'); pg.wait_for_timeout(400); pg.click('#beam'); tap(pg,0); pg.wait_for_function('!AD.busy&&AD.S.ch[0][0]===0')
+    ok(pg.evaluate('AD.S.cur')==1,'firing is the whole turn'); tap(pg,29); pg.wait_for_function('!AD.busy&&AD.S.cur===0')
     ok(pg.text_content('#beam .badge')=='0' and pg.locator('#lid').is_disabled(),'no shots left: cover locked')
-    pg.screenshot(path='/tmp/ad-wait.png'); pg.click('#undo'); ok(pg.evaluate('AD.S.ch[0][0]===1') and pg.text_content('#lid')=='Lift','undo gives the shot back'); ctx.close()
+    pg.screenshot(path='/tmp/ad-wait.png'); pg.click('#undo'); pg.click('#undo'); ok(pg.evaluate('AD.S.ch[0][0]===1') and pg.text_content('#lid')=='Lift','undo gives the shot back'); ctx.close()
+    # the special boards picker is a dialog: the crowd warning waits for it, and focus goes back to the button
+    ctx=br.new_context(viewport={'width':360,'height':740},has_touch=True,is_mobile=True); pg=page(ctx,'ann',"{mode:'human',people:8,board:'mix',boards:{mix:[21,45678]}}"); pg.route('**/peerjs*',lambda r:r.abort())
+    pg.click('button:has-text("Configure"), [aria-label*=Configur]'); pg.wait_for_timeout(1500); pg.click('#pass [data-kind=special]'); pg.wait_for_timeout(2500)
+    ok(pg.is_visible('#spsheet') and pg.is_hidden('#advise') and pg.evaluate("document.getElementById('spsheet').contains(document.activeElement)"),'no warning over the picker')
+    ok(pg.is_visible('#spsheet [data-sp="900005"] small'),'board names show on touch screens'); pg.click('#spclose'); pg.wait_for_selector('#advise',state='visible',timeout=5000); ok(True,'the warning comes after it closes'); ctx.close()
     # three players: a knock-out gets a notice and play goes on (online endings are in online.py)
     ctx=br.new_context(viewport={'width':412,'height':775}); pg=page(ctx,'ann',"{mode:'human',people:3}"); pg.route('**/peerjs*',lambda r:r.abort())
     pg.click('#well .cover'); pg.wait_for_timeout(450); pg.click('#well .go')

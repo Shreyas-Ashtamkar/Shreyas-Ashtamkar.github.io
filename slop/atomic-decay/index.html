@@ -98,7 +98,7 @@ h1,h2,#turn{font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400;ma
 <body>
 <div id="hull" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vm"><stop offset="0" stop-color="#1b1816"/><stop offset=".32" stop-color="#4a443f"/><stop offset=".55" stop-color="#3a3531"/><stop offset="1" stop-color="#14110f"/></linearGradient><radialGradient id="vg"><stop offset="0" stop-color="#ffd48a"/><stop offset=".45" stop-color="#c8641a"/><stop offset="1" stop-color="#2a1004"/></radialGradient></defs></svg>
-<main id="land"><div class="ribbon">Early preview</div><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Tutorial</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/main/slop/atomic-decay/RELEASES.md" target="_blank" rel="noopener">v3.0.95</a><button type="button" id="dev">Developer options</button></p></nav></main>
+<main id="land"><div class="ribbon">Early preview</div><div class="hero"></div><h1>Atomic Decay</h1><nav aria-label="Main menu"><button type="button" class="key lit big" id="play">Play</button><button type="button" class="key big" id="learn">Tutorial</button><div class="row"><button type="button" class="key" id="how">How to play</button><button type="button" class="key" id="histkey">History</button><button type="button" class="key" id="credits">Credits</button><a class="key" id="repo" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io" target="_blank" rel="noopener">GitHub</a></div><p class="verline"><a id="ver" href="https://github.com/Shreyas-Ashtamkar/Shreyas-Ashtamkar.github.io/blob/main/slop/atomic-decay/RELEASES.md" target="_blank" rel="noopener">v3.0.96</a><button type="button" id="dev">Developer options</button></p></nav></main>
 <main id="console" hidden>
 <header class="bar"><button type="button" class="key" id="menu">Menu</button><b class="unitno">Unit 03</b><button type="button" class="key" id="gear">Settings</button></header>
 <div id="window" data-tier="novice"><div id="scene"></div><i class="beacon"></i><i class="beacon two"></i></div>
@@ -303,11 +303,11 @@ const badgeSpot=(B,i,least=0)=>{const P=B.poly[i],c=B.pos[i],xs=P.map(p=>p[0]),y
   let widest=0;for(let x=Math.min(...xs);x<=Math.max(...xs);x++)for(let y=Math.min(...ys);y<=Math.max(...ys);y++){const d=room(x,y);if(d>0){spots.push([x,y,d]);widest=Math.max(widest,d);}}
   const r=Math.min(widest-1,Math.max(6,Math.min(9,widest*.48),least));let best=null,bv=1e9;for(const[x,y,d]of[[c.x+16,c.y+15,room(c.x+16,c.y+15)],...spots]){if(d<r+1)continue;const v=Math.hypot(x-c.x-16,y-c.y-15)+2*Math.max(0,r+9-Math.hypot(x-c.x,y-c.y));if(v<bv){bv=v;best={x,y,r};}}return best||{x:c.x,y:c.y,r};};
 const Engine=B=>{
-  const fresh=P=>({P,heat:0,fired:false,late:[],sp:{},used:false,mb:Array(P).fill(0),lw:Array(P).fill(O.laser?RULES.laserFrom:0),c:B.pos.map(()=>({k:0,o:-1,n:0,t:-1,m:0,mt:-1})),w:B.edges.map(()=>0),r:B.edges.map(()=>0),cur:0,turn:0,moved:Array(P).fill(0),ch:Array.from({length:P},()=>[O.laser?stock(RULES.lasers):0,O.rod?stock(RULES.rodEach):0,O.ext&&!RULES.extEarn?hold:0,0]),left:0,out:Array(P).fill(false),win:-1,fz:Array(P).fill(0),lk:Array(P).fill(0),links:[]});
+  const fresh=P=>({P,heat:0,fired:false,late:[],sp:{},used:false,mb:Array(P).fill(0),lw:Array(P).fill(O.laser?RULES.laserFrom:0),c:B.pos.map(()=>({k:0,o:-1,n:0,t:-1,m:0,mt:-1})),w:B.edges.map(()=>0),r:B.edges.map(()=>0),cur:0,turn:0,moved:Array(P).fill(0),ch:Array.from({length:P},()=>[O.laser?RULES.lasers:0,O.rod?stock(RULES.rodEach):0,O.ext&&!RULES.extEarn?hold:0,0]),left:0,out:Array(P).fill(false),win:-1,fz:Array(P).fill(0),lk:Array(P).fill(0),links:[]});
   const clone=S=>({...S,c:S.c.map(c=>({...c})),w:[...S.w],r:[...S.r],mb:[...S.mb],lw:[...S.lw],moved:[...S.moved],ch:S.ch.map(x=>[...x]),out:[...S.out],fz:[...S.fz],lk:[...S.lk],links:[...S.links]});
   // One particle per open side. Board edges close a side; plasma only does under the old rule, otherwise it absorbs what flies in.
   // The pressure that starts plasma: the developer option, moved by the board's plasma level
-  const O=B.opt,sides={tri:3,sq:4,pent:5,hex:6,mix:4}[B.type],stock=n=>n&&n+Math.max(0,(sides-4)>>1), // the cell's shape, not edges or corners, sets the clock and the stocks
+  const O=B.opt,sides={tri:3,sq:4,pent:5,hex:6,mix:4}[B.type],stock=n=>n&&n+Math.max(0,(sides-4)>>1), // the cell's shape, not edges or corners, sets the clock and the rods; lasers are the same on every board
     hold=RULES.extMax&&RULES.extMax+(B.N<=56?0:B.N<=90?1:2), // bigger boards let you save up more extinguishers
     locked=S=>O.plasma&&S.heat>RULES.lockAbove;
   const life=()=>sides===3?Math.min(RULES.triPlasma,RULES.plasmaTurns):RULES.plasmaTurns;
@@ -446,11 +446,12 @@ const Engine=B=>{
 <script id="news-data">
 // What's new: the top of RELEASES.md, each line with a picture. tests/review.test.js keeps the two the same.
 const NEWS=[
-['3.0.95',[
+['3.0.96',[
 ['icon',"The main menu and app icon now say Early preview."],
 ['learn',"New players get a short spoken welcome, with more the first time you try a new mode. Updates show what's new."],
 ['learn','How to play has Try it buttons that open the matching lesson. Learn to play is now called Tutorial.'],
-['stage',"Special boards are marked alpha, Fuse and Coupled cores pre-alpha. Alloy is no longer marked beta."]]],
+['stage',"Special boards are marked alpha, Fuse and Coupled cores pre-alpha. Alloy is no longer marked beta."],
+['wipe','Game balancing: every player gets 2 laser shots on every board, so hexagons drop from 3 to 2.']]],
 ['3.0.89',[
 ['boards',"21 special boards: shapes, and the letters of ATOMIC DECAY."],
 ['freeze',"The extinguisher now freezes atoms."],
@@ -752,7 +753,7 @@ const hud=()=>{if(!playing)return;const n=G.count(S),me=mine(S.cur),end=S.win>=0
   const shut=held||w>0||!!RULES.lockLaser&&high,zap=shut||!ch[0],plain=S.w.some((w,e)=>w&&!S.r[e]),off={beam:shut||!ch[0],graph:!(me&&S.np!==undefined&&G.legal(S,{t:'wall',e:S.np,d:1}))&&(held||!(ch[1]&&!high||plain)),ext:held||!ch[2]||!S.c.some(c=>c.m||c.n&&!c.x),fuse:held||!(me&&S.fz[S.cur]),link:held||!(me&&S.lk[S.cur])};
   for(const[id,a]of[['beam',1],['graph',2],['ext',4],['fuse',5],['link',6]]){const b=$(id),mine_=id==='beam'?[1,3]:[a];b.disabled=off[id];if(off[id]&&mine_.includes(arm))arm=0;b.setAttribute('aria-pressed',mine_.includes(arm));}
   $('beam').dataset.mode=arm===3?'minus':arm===1?'plus':'';$('beamname').textContent=arm===1?'Energizer':arm===3?'De-energizer':'Lasers';
-  $('graph').querySelector('.badge').textContent=ch[1];$('ext').querySelector('.badge').textContent=ch[2];{const b=$('beam').querySelector('.badge');b.textContent=ch[0];b.style.setProperty('--n',ch[0]);b.style.setProperty('--m',Math.max(1,G.stock(RULES.lasers),ch[0]));}$('fuse').querySelector('.badge').textContent=me?S.fz[S.cur]:0;$('link').querySelector('.badge').textContent=me?S.lk[S.cur]:0;if(arm!==5)$('fusepick').hidden=true;if(arm!==6)linkA=-1;
+  $('graph').querySelector('.badge').textContent=ch[1];$('ext').querySelector('.badge').textContent=ch[2];{const b=$('beam').querySelector('.badge');b.textContent=ch[0];b.style.setProperty('--n',ch[0]);b.style.setProperty('--m',Math.max(1,RULES.lasers,ch[0]));}$('fuse').querySelector('.badge').textContent=me?S.fz[S.cur]:0;$('link').querySelector('.badge').textContent=me?S.lk[S.cur]:0;if(arm!==5)$('fusepick').hidden=true;if(arm!==6)linkA=-1;
   $('graph').setAttribute('aria-label','Control rods, '+ch[1]+' left');$('ext').setAttribute('aria-label','Extinguisher, '+ch[2]+' left');$('beam').setAttribute('aria-label',(arm===1?'Energizer on, bursts an atom':arm===3?'De-energizer on, removes an atom':'Lasers off')+', '+ch[0]+' charges left');
   const l=$('lid');l.disabled=zap;l.firstChild.textContent=w?'Wait '+w:zap?'Locked':'Lift';l.setAttribute('aria-label',w?'Lasers locked for '+w+' more of your turns':'Lift the laser cover');if(zap)lid=false;l.parentElement.classList.toggle('open',lid);$('beam').tabIndex=lid?0:-1;if(arm!==2)$('rodpick').hidden=true;
   $('graph').dataset.mode=arm!==2?'':rodMode>0?'plus':'minus';$('rodname').textContent=arm!==2?'Rod':rodMode>0?'Insert':'Remove';$('graph').setAttribute('aria-label',(arm!==2?'Control rods off':rodMode>0?'Insert a rod':'Remove a rod')+', '+ch[1]+' left');

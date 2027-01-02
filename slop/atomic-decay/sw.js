@@ -1,6 +1,6 @@
 // Atomic Decay service worker: offline play + installable. Bump V to force a refresh of the shell.
-const V = 'ad-v52';
-const SHELL = ['./', 'index.html', 'theme.css', 'manual.js', 'switches.js', 'manifest.webmanifest', 'icon-48.png', 'icon-192.png', 'icon-512.png',
+const V = 'ad-v53';
+const SHELL = ['./', 'index.html', 'theme.css', 'manual.js', 'tour.js', 'switches.js', 'manifest.webmanifest', 'icon-48.png', 'icon-192.png', 'icon-512.png',
   ...['amber', 'b-hex', 'b-pent', 'b-sq', 'b-tri', 'big', 'big-blue', 'big-blue0', 'big-green', 'big-green0', 'big-white', 'brass', 'cell', 'cover', 'configure', 'dial', 'enamel', 'ext', 'fuse', 'glass', 'graphite', 'green', 'hazard', 'key', 'knob', 'lamp', 'laser', 'lcd', 'link', 'liquid', 'manual', 'mark-caution.svg', 'mark-plasma.svg', 'net', 'page', 'panel', 'plate', 'rim', 'rings', 'rod', 'rod-handle', 'rod-long', 'room', 'screw', 'start', 'steam', 'steel', 'tag', 'thermo', 'tile', 'toggle', 'wall', 'white', 'window'].map(n => `img/${n}${n.endsWith('.svg') ? '' : '.webp'}`)];
 
 self.addEventListener('install', e => {

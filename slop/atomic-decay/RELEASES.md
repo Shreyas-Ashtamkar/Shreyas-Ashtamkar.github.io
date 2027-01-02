@@ -1,9 +1,9 @@
 # Atomic Decay release notes
 
-## v3.0.90 (not released yet)
+## v3.0.91 (not released yet)
 
 - The main menu and app icon now say Early preview.
-- New players get a short tour with a voice, and updates show what's new.
+- New players get a short spoken welcome, with more the first time you try a new mode. Updates show what's new.
 - How to play has Try it buttons that open the matching lesson. Learn to play is now called Tutorial.
 - Special boards are marked alpha, Fuse and Coupled cores pre-alpha. Alloy is no longer marked beta.
 

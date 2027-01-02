@@ -13,7 +13,7 @@ A turn-based board game for 2–8 players. Put marbles ("particles") into cells;
 8. **Extinguisher** (Critical and Meltdown): you start with none and earn one when your own tap sets off 3 or more splits; hold at most 2 (3 on large boards, 4 on the biggest). It clears one plasma tile, or freezes an atom: its countdown stops for 3 turns and the cell can't turn to plasma, even if it splits. Ice never stops a split. A laser melts all of it at once, and that shot leaves no plasma there. It stays on the cell for its 3 turns, apart from the atom's own countdown.
 9. One power a turn. Developer options: triangle boards (beta), Fuse and Coupled cores (pre-alpha).
 
-**First visit:** a short tour explains the grid and splitting, then turns the level knob through its three settings, with small clips and the device's voice (Next or Skip). After an update, a *What’s new* card shows the top of [RELEASES.md](RELEASES.md) once.
+**First visit:** a short spoken welcome (`tour.js`) with clips played by the engine; the first turn to Critical or Meltdown, and the first flip of Internet, each get a short one of their own (Next, Pause, Skip; replay them from How to play, Tutorial). After an update, a *What’s new* card shows the top of [RELEASES.md](RELEASES.md) once.
 
 **Levels** (console knob; online the host chooses): *Stable* has only the countdown (one turn longer than the other levels). *Critical* adds plasma and the extinguisher. *Meltdown* adds lasers and control rods. Every part can be changed in Configuration. **Bots** are Easy, Medium or Hard, set per bot in Configuration.
 

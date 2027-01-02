@@ -30,7 +30,7 @@ const sheet=q=>{const e=el(book,'leaf paper');e.innerHTML=`<article tabindex="0"
 const build=()=>{pages=[null];const BOOK=text(),where={},test=sheet({html:'',head:'',n:''}),a=test.firstChild;test.style.visibility='hidden';
   const pour=(title,list)=>{const head=plain(title);let html=`<h2>${title}</h2>`;for(let i=0;i<list.length;i++){let x=list[i];if(/^<h3>/.test(x)&&!/<p/.test(x)&&list[i+1])x+=list[++i];a.innerHTML=html+x;if(a.scrollHeight>a.clientHeight+1&&html.includes('</h2>')&&!html.endsWith('</h2>')){pages.push({html,head});html=`<h2>${title}, continued</h2>`;}html+=x;}pages.push({html,head});};
   const row=(t,n)=>`<button type="button" class="turn" data-go="${n}"><span>${t}</span><b>${n+1}</b></button>`;
-  for(const[t,list]of BOOK){where[plain(t)]=pages.length;const T=canTry&&tries[plain(t)];pour(t,T?[...list,'<div class="tries">'+T.map(([k,n])=>`<button type="button" class="try" data-try="${k}"><b>Try it</b><span>${n}</span></button>`).join('')+'</div>']:list);}
+  for(const[t,list]of BOOK){where[plain(t)]=pages.length;const T=canTry&&tries[plain(t)];pour(t,T?[...list,'<div class="tries">'+T.map(([k,n,verb])=>`<button type="button" class="try" data-try="${k}"><b>${verb||'Try it'}</b><span>${n}</span></button>`).join('')+'</div>']:list);}
   where['A to Z']=pages.length;pour('A to Z',AZ.map(([t,s])=>row(t,Math.max(where[s],pages.findIndex((q,i)=>i>=where[s]&&q&&q.head===s&&q.html.includes('<h3>'+t))))));
   pages[0]={head:'Contents',html:'<h2>Contents</h2>'+Object.keys(where).map(t=>row(t,where[t])).join('')};pages.forEach((q,i)=>q.n=i+1);marks=TABS.map(t=>where[t[1]]);test.remove();};
 // Tabs down the right edge, one step lower each, and one for the index at the foot of the page
@@ -86,7 +86,7 @@ addEventListener('resize',()=>{if(root.hidden||!fit())return;const reading=insid
 // Opened from the menu it offers the lessons; back from one, it lies open on the page that was left
 let canTry=false;const open=(offer,back)=>{canTry=!!offer;root.hidden=false;if(vp)vp.content=pinch.replace(', user-scalable=no','');fit();lay(back||0,!back);(cover||page.firstChild).focus({preventScroll:true});},close=()=>{run++;root.hidden=true;if(vp)vp.content=pinch;onclose&&onclose();};
 const [prev,shut,next]=root.querySelectorAll('.bkeys button');next.onclick=()=>cover?lift():go(at+1);prev.onclick=()=>go(at-1);shut.onclick=close;
-book.addEventListener('click',e=>{const b=e.target.closest('[data-go]'),t=e.target.closest('[data-try]');if(b)go(+b.dataset.go);else if(t&&!busy){const n=at;run++;root.hidden=true;if(vp)vp.content=pinch;onlesson(+t.dataset.try,n);}});
+book.addEventListener('click',e=>{const b=e.target.closest('[data-go]'),t=e.target.closest('[data-try]');if(b)go(+b.dataset.go);else if(t&&!busy){const n=at;run++;root.hidden=true;if(vp)vp.content=pinch;onlesson(t.dataset.try,n);}});
 let x0=0;book.onpointerdown=e=>x0=e.clientX;book.onpointerup=e=>{const d=e.clientX-x0;if(Math.abs(d)>45)d<0?next.onclick():go(at-1);};
 addEventListener('keydown',e=>{if(root.hidden)return;if(e.key==='ArrowRight')next.onclick();else if(e.key==='ArrowLeft')go(at-1);else if(e.key==='Escape'){e.stopImmediatePropagation();close();}
   else if(e.key==='Tab'){const f=[...root.querySelectorAll('button,[tabindex="0"]')].filter(x=>!x.closest('[inert]')),i=f.indexOf(document.activeElement),n=i<0?(e.shiftKey?f.length-1:0):i+(e.shiftKey?-1:1);if(i<0||n<0||n>=f.length){e.preventDefault();f[(n+f.length)%f.length].focus();}}},true);

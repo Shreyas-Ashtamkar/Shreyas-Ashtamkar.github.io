@@ -120,7 +120,7 @@ const scene=s=>{if(!s.book&&!$('book').hidden)manual.close();
   if(s.at==='console')slideTo(s.slide||'mid');
   if(s.book){if($('book').hidden)manual.open();later(500,async()=>{await manual.lift();if(s.book==='jump')later(900,()=>manual.go(manual.pages.findIndex(q=>q&&q.head==='Lasers')));later(100,place);});}};
 const show=k=>{at=k;gen++;timers.forEach(clearTimeout);timers=[];clearTimeout(going);paused=false;quiet();const s=STEPS[k],last=k===STEPS.length-1;
-  $('tsay').textContent=s.say;$('tstep').textContent=(k+1)+' of '+STEPS.length;$('tnext').textContent=s.wait?'Start':last?'Done':'Next';$('tpause').hidden=!!s.wait;$('tskip').hidden=last;$('tpause').textContent='Pause';
+  $('tsay').textContent=s.say;$('tstep').textContent=(k+1)+' of '+STEPS.length;$('tnext').textContent=s.wait?'Start':last?'Done':'Next';$('tpause').hidden=!!s.wait;$('tskip').hidden=last;$('tback').disabled=!k;$('tpause').textContent='Pause';
   card.classList.toggle('tight',!!s.ring);root.hidden=false;demo.hidden=!s.clip;if(!calm)card.animate([{scale:.93,opacity:.2},{scale:1,opacity:1}],{duration:170,easing:'ease-out'});scene(s);const clip=play(s.clip);place();later(450,place);later(1100,place);$('tnext').focus({preventScroll:true});speak(s.say);if(!s.wait)advance(length(s,clip));};
 const hold=()=>{paused=!paused;$('tpause').textContent=paused?'Resume':'Pause';if(paused){clearTimeout(going);clearTimeout(playing);quiet();}else{roll();speak(STEPS[at].say);advance(length(STEPS[at],0));}};
 const seenKey=n=>'ad-tour-'+n,seen=n=>{try{return!!localStorage.getItem(seenKey(n));}catch(e){return true;}};
@@ -129,6 +129,6 @@ const start=n=>{if(!root.hidden)return;name=n;STEPS=TOURS[n];try{localStorage.se
 // Back to where it was called from: the console if something there was found, the main menu otherwise
 const end=()=>{gen++;timers.forEach(clearTimeout);timers=[];clearTimeout(going);stopClip();quiet();root.hidden=true;if(!$('book').hidden)manual.close();$('netbox').classList.toggle('open',!!own?.net);
   if(own){Object.assign(cfg,own);own=null;keepCfg();ui();}if(onDesk&&name!=='welcome'){toConsole();slideTo('mid');}else toMenu();};
-$('tnext').onclick=()=>{click();at<STEPS.length-1?show(at+1):end();};$('tpause').onclick=()=>{click();hold();};$('tskip').onclick=()=>{click();end();};
+$('tnext').onclick=()=>{click();at<STEPS.length-1?show(at+1):end();};$('tpause').onclick=()=>{click();hold();};$('tback').onclick=()=>{click();if(at)show(at-1);};$('tskip').onclick=()=>{click();end();};
 addEventListener('resize',place);document.addEventListener('visibilitychange',()=>{if(document.hidden&&!root.hidden&&!paused)hold();});
 return{start,end,seen,seconds,tours:TOURS,clips:CLIPS};};

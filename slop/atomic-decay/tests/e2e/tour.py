@@ -16,7 +16,8 @@ with sync_playwright() as p:
         ok(shown==n and not up(),name+': every step shows its caption, then it ends')
     pg.wait_for_selector('#tour:not([hidden])'); pg.wait_for_timeout(6000); ok(step().startswith('1 of'),'the welcome waits for Start'); pg.click('#tnext'); pg.click('#tpause'); at=step(); pg.wait_for_timeout(9000); ok(step()==at,'Pause holds the step'); pg.click('#tpause')
     pg.wait_for_function("document.querySelector('#tstep').textContent.startsWith('3 of')",timeout=12000); ok(True,'it moves on by itself')
-    pg.evaluate('AD_TOUR.end()'); pg.evaluate("AD_TOUR.start('welcome')"); walk('welcome')
+    pg.evaluate('AD_TOUR.end()'); pg.evaluate("AD_TOUR.start('welcome')")
+    ok(pg.is_disabled('#tback'),'Back is off on the first step'); pg.click('#tnext'); pg.click('#tnext'); pg.click('#tback'); ok(step().startswith('2 of') and pg.inner_text('#tsay')==pg.evaluate("AD_TOUR.tours.welcome[1].say"),'Back replays the step before'); pg.evaluate('AD_TOUR.end()'); pg.evaluate("AD_TOUR.start('welcome')"); walk('welcome')
     for clip in('wipe',): ok(pg.evaluate("n=>{const c=AD_TOUR.clips[n]().at(-1).c;return c.some(x=>x.n&&x.o===1)&&!c.some(x=>x.n&&x.o===0)}",clip),clip+': the player shown really loses everything')
     for n,lo,hi in(('welcome',30,40),('critical',10,15),('meltdown',10,15),('online',10,15)):
         secs=pg.evaluate('n=>AD_TOUR.seconds(n)',n); ok(lo<=secs<=hi,'%s runs %.1f s (wanted %d to %d)'%(n,secs,lo,hi))

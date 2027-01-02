@@ -164,8 +164,8 @@ for(const[size,n]of[[[5,6],2],[[6,8],2],[[8,10],3],[[9,12],4]])A.equal(Engine(ma
 RULES.plasmaAbove=40;
 // one line for every board and level
 for(const[t,l]of[['sq',40],['tri',40],['pent',35],['mix',30],['hex',27]])for(const hard of[false,true])A.equal(Engine(makeBoard(t,null,{plasma:true,hard})).above(),l,'line '+t);
-// the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more charge and rod per two extra sides
-for(const[t,n,k]of[['tri',1,2],['mix',2,2],['sq',2,2],['pent',3,2],['hex',4,3]]){const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[k,k],t);}
+// the cell's shape sets the clock and the stocks: each side more, one turn fewer; one more rod per two extra sides; lasers are 2 everywhere
+for(const[t,n,k]of[['tri',1,2],['mix',2,2],['sq',2,2],['pent',3,2],['hex',4,3]])/* k: rods */{const g=Engine(makeBoard(t,null,{turns:4,laser:true,rod:true}));A.equal(g.turns(),n,t);A.deepEqual(g.fresh(2).ch[0].slice(0,2),[2,k],t);}
 // switched off: no plasma from anything, nothing to earn
 {const O=makeBoard('sq',null,{plasma:false,laser:false,rod:false,ext:false}),g=Engine(O);for(let n=0;n<6;n++){let S=g.fresh(2),k=0;while(S.win<0&&k++<600){S=g.play(S,g.bot(S)).S;A(S.c.every(c=>!c.m));A.deepEqual(S.ch,[[0,0,0,0],[0,0,0,0]]);}A(S.win>=0);}
  const P=Engine(makeBoard('sq',null,{plasma:false})),F=P.fresh(2);F.moved=[3,3];F.ch=[[1,1,0,1],[1,0,0,0]];F.heat=90;put(F,12,0,1);put(F,29,1,1);A(P.legal(F,{t:'wall',e:B.eid['12_13'],d:1}),'no lock without plasma');A.equal(P.play(F,{t:'laser',i:12,d:1}).S.c[12].m,0);}

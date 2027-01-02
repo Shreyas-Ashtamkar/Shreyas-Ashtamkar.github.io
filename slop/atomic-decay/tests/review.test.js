@@ -18,4 +18,9 @@ test('R1 no whole-turn rod action before a first particle, 3 and 4 players',q=>{
   let s=apply(G.fresh(n),{t:'place',i:0});s=apply(s,{t:'wall',e,d:1});s=apply(s,{t:'place',i:29});
   for(let p=2;p<n;p++){A.equal(s.cur,p);A.ok(!G.legal(s,{t:'wall',e,d:1}));A.ok(!G.legal(s,{t:'wall',e,d:-1}));s=apply(s,{t:'place',i:14+p*3});}
   A.ok(G.legal(s,{t:'wall',e,d:1})&&G.legal(s,{t:'wall',e,d:-1}));}});
-if(bad){console.log(bad+' review case(s) failed');process.exit(1);}console.log('review ok');
+if(bad){console.log(bad+' review case(s) failed');process.exit(1);}// the What's new card says exactly what the release notes say
+{const{readFileSync}=require('fs'),{join}=require('path'),dir=join(__dirname,'..'),md=readFileSync(join(dir,'RELEASES.md'),'utf8'),html=readFileSync(join(dir,'index.html'),'utf8');
+  const NEWS=new Function(html.match(/<script id="news-data">([\s\S]*?)<\/script>/)[1]+';return NEWS;')(),assert=require('assert');
+  for(const[v,l]of NEWS){const sec=md.split(/^## /m).find(s=>s.startsWith('v'+v+' '));assert.deepStrictEqual(l.map(q=>q[1]),sec.split('\n').filter(s=>s.startsWith('- ')).map(s=>s.slice(2)),'news '+v);}
+  assert.ok(html.includes('>v'+NEWS[0][0]+'<'),'the newest news is the version on the menu');}
+console.log('review ok');

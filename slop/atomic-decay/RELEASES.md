@@ -1,6 +1,13 @@
 # Atomic Decay release notes
 
-## v3.0.89 (not released yet)
+## v3.0.90 (not released yet)
+
+- The main menu and app icon now say Early preview.
+- New players get a short tour with a voice, and updates show what's new.
+- How to play has Try it buttons that open the matching lesson. Learn to play is now called Tutorial.
+- Special boards are marked alpha, Fuse and Coupled cores pre-alpha. Alloy is no longer marked beta.
+
+## v3.0.89 (2 January 2027)
 
 - 21 special boards: shapes, and the letters of ATOMIC DECAY.
 - The extinguisher now freezes atoms.

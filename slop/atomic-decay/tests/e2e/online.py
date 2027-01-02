@@ -33,7 +33,7 @@ def startGame(host,guests):
     guests[0].wait_for_selector('#setup.wait'); guests[0].wait_for_timeout(700); ok('Waiting for' in guests[0].text_content('#kp') and guests[0].is_hidden('#kmanual'),'a ready guest waits at the reactor: '+guests[0].text_content('#kp')); guests[0].screenshot(path='/tmp/ad-o-wait.png'); guests[0].click('#kback'); guests[0].wait_for_selector('#setup',state='hidden'); guests[0].click('#rme')
     host.click('#rme'); host.wait_for_function("!document.querySelector('#wellR .start').classList.contains('locked')",timeout=8000)
     host.click('#wellR .cover'); host.wait_for_timeout(450); host.click('#wellR .go')
-    for pg in [host]+guests: pg.wait_for_function('AD.net.on',timeout=8000)
+    for pg in [host]+guests: pg.wait_for_function('AD.net.on&&!AD.net.holding',timeout=20000)
 random.seed(4)
 with sync_playwright() as p:
     br=p.chromium.launch(); ctx=br.new_context(viewport={'width':412,'height':775},service_workers='block') # one page is served an old copy

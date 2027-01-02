@@ -1,12 +1,13 @@
 # Atomic Decay release notes
 
-## v3.0.96 (not released yet)
+## v3.0.97 (not released yet)
 
+- Online games start once everyone has finished or skipped setup.
 - The main menu and app icon now say Early preview.
-- New players get a short spoken welcome, with more the first time you try a new mode. Updates show what's new.
-- How to play has Try it buttons that open the matching lesson. Learn to play is now called Tutorial.
-- Special boards are marked alpha, Fuse and Coupled cores pre-alpha. Alloy is no longer marked beta.
-- Game balancing: every player gets 2 laser shots on every board, so hexagons drop from 3 to 2.
+- Short spoken tours for new players and modes, plus this card.
+- Try it buttons in How to play. Learn to play is now Tutorial.
+- Special boards are alpha, Fuse and Coupled cores pre-alpha.
+- Balancing: 2 laser shots each on every board, hexagons too.
 
 ## v3.0.89 (2 January 2027)
 
@@ -14,9 +15,9 @@
 - The extinguisher now freezes atoms.
 - The De-energizer wipes out an atom.
 - Firing a laser or reinforcing a rod takes your whole turn.
-- Game balancing: lasers open after your first 3 turns, so going first matters much less.
+- Balancing: lasers open after your first 3 turns.
 - Faster countdowns and shorter-lived plasma.
-- Fixes, including big triangle games that never ended and still plasma on triangle boards.
+- Fixes: endless triangle games and frozen-looking plasma.
 
 ## v3.0.80 (31 December 2026)
 

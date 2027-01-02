@@ -17,8 +17,9 @@ with sync_playwright() as p:
     pg.wait_for_selector('#tour:not([hidden])'); pg.wait_for_timeout(6000); ok(step().startswith('1 of'),'the welcome waits for Start'); pg.click('#tnext'); pg.click('#tpause'); at=step(); pg.wait_for_timeout(9000); ok(step()==at,'Pause holds the step'); pg.click('#tpause')
     pg.wait_for_function("document.querySelector('#tstep').textContent.startsWith('3 of')",timeout=12000); ok(True,'it moves on by itself')
     pg.evaluate('AD_TOUR.end()'); pg.evaluate("AD_TOUR.start('welcome')"); walk('welcome')
-    for clip in('wipe','danger'): ok(pg.evaluate("n=>{const c=AD_TOUR.clips[n]().at(-1).c;return c.some(x=>x.n&&x.o===1)&&!c.some(x=>x.n&&x.o===0)}",clip),clip+': the player shown really loses everything')
-    secs=pg.evaluate("AD_TOUR.tours.welcome.reduce((a,s)=>a+s.say.split(' ').length*.31+.9,0)"); ok(secs<=60,'the welcome is spoken inside a minute (%d s)'%secs)
+    for clip in('wipe',): ok(pg.evaluate("n=>{const c=AD_TOUR.clips[n]().at(-1).c;return c.some(x=>x.n&&x.o===1)&&!c.some(x=>x.n&&x.o===0)}",clip),clip+': the player shown really loses everything')
+    for n,lo,hi in(('welcome',30,40),('critical',10,15),('meltdown',10,15),('online',10,15)):
+        secs=pg.evaluate('n=>AD_TOUR.seconds(n)',n); ok(lo<=secs<=hi,'%s runs %.1f s (wanted %d to %d)'%(n,secs,lo,hi))
     pg.reload(); pg.wait_for_timeout(600); ok(not up() and not pg.is_visible('#news'),'the welcome shows only once')
     pg.click('#play'); pg.click('.mark[data-lvl=mid]'); pg.wait_for_selector('#tour:not([hidden])'); walk('critical')
     ok(pg.is_visible('#knob') and pg.get_attribute('#window','data-tier')=='mid','back on the console, still on Critical')

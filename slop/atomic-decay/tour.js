@@ -36,59 +36,53 @@ const CLIPS={
   limits:()=>sim('sq',[3,3],'novice',null,()=>[put(0,4),put(0,4),put(0,4),put(0,4)]),
   capture:()=>sim('sq',[3,3],'novice',()=>({atoms:[[4,0,3],[1,1,1],[5,1,1]]}),()=>[put(0,4)]),
   corner:()=>sim('sq',[3,3],'novice',null,()=>[put(0,0),put(0,0)]),
-  alloy:()=>sim('mix',[21,'346'],'novice',null,()=>[],{holds:true}),
   wipe:()=>sim('sq',[3,3],'novice',null,()=>[put(0,1),put(1,0),put(0,1),put(1,0)]),
-  stable:()=>sim('sq',[4,3],'novice',()=>({atoms:[[0,0,1],[1,0,2],[2,1,2],[5,1,3],[11,1,1]]}),()=>[put(0,0)]),
-  timer:()=>sim('sq',[4,3],'novice',()=>({atoms:[[1,0,2],[11,1,1]]}),()=>[put(0,4),put(1,7),put(0,6),put(1,10),put(0,9),put(1,3)],{clock:true}),
-  meter:()=>sim('sq',[4,3],'mid',null,()=>[put(0,0),put(1,3),put(0,8),put(1,11),put(0,1),put(0,1),put(1,2),put(1,2)],{meter:true}),
+  meter:()=>sim('sq',[4,3],'mid',null,()=>[put(0,0),put(1,3),put(0,8),put(1,11)],{meter:true}),
   plasma:()=>sim('sq',[5,4],'mid',()=>({atoms:[[0,0,1],[1,1,2],[2,1,2],[3,1,2],[4,1,1],[8,1,3],[9,1,2],[13,1,3],[14,1,2],[19,1,1]]}),()=>[put(0,0)],{meter:true}),
   ext:()=>sim('sq',[4,3],'mid',()=>({atoms:[[1,0,2],[11,1,1]],plasma:[6]}),()=>[[0,{t:'ext',i:6}],put(0,4),put(1,7),[0,{t:'ext',i:1}]],{clock:true}),
   lasers:()=>sim('sq',[4,3],'expert',()=>({atoms:[[0,0,1],[5,1,1],[10,1,2]]}),()=>[[0,{t:'laser',i:5,d:1}],[0,{t:'laser',i:10,d:-1}]]),
-  danger:()=>sim('sq',[3,3],'expert',()=>({atoms:[[4,0,1],[0,1,1]],plasma:[1,3,5,7]}),()=>[[0,{t:'laser',i:4,d:1}]]),
-  rod:()=>sim('sq',[4,3],'expert',()=>({atoms:[[0,0,1],[1,0,2],[11,1,1]]}),B=>{const e=B.eid['0_1'];return[[0,{t:'wall',e,d:1}],put(0,6),put(1,7),put(0,9),put(1,10),[0,{t:'wall',e,d:-1}]];},{clock:true})};
-const PACE=.7; // clips run a little quicker than a game does
-let playing=0,frames=null,frame=0;const stopClip=()=>{clearTimeout(playing);frames=null;demo.innerHTML='';},roll=()=>{if(!frames)return;const f=frames[frame];demo.innerHTML=draw(f);if(frames.length<2)return;frame=(frame+1)%frames.length;playing=setTimeout(roll,f.ms*PACE);};
-const play=name=>{stopClip();if(!name)return 0;frames=CLIPS[name]();frame=0;const long=frames.length>1?frames.reduce((a,f)=>a+f.ms*PACE,0):0;roll();return long;};
+  rod:()=>sim('sq',[4,3],'expert',()=>({atoms:[[0,0,1],[1,0,2],[11,1,1]]}),B=>{const e=B.eid['0_1'];return[[0,{t:'wall',e,d:1}],put(0,6),put(1,7),[0,{t:'wall',e,d:-1}]];},{clock:true})};
+// A step has a budget of time; its clip runs quicker than a game does, so one loop fits it
+let playing=0,frames=null,frame=0,pace=1;const stopClip=()=>{clearTimeout(playing);frames=null;demo.innerHTML='';},roll=()=>{if(!frames)return;const f=frames[frame];demo.innerHTML=draw(f);if(frames.length<2)return;frame=(frame+1)%frames.length;playing=setTimeout(roll,f.ms*pace);};
+const total=f=>f.reduce((a,q)=>a+q.ms,0),quick=f=>Math.max(.3,Math.min(.7,budget()/total(f)));
+const play=name=>{stopClip();if(!name)return 0;frames=CLIPS[name]();frame=0;pace=quick(frames);const long=total(frames)*pace;roll();return long;};
 
 // ---- the scripts. say: the caption, which is also what is spoken ----
 const land={at:'land'},desk={at:'console'},knob={at:'console',ring:'#knobbox'},close='#book .bkeys button:nth-child(2)';
 const TOURS={
 welcome:[
   {...land,wait:true,say:'Welcome to the reactor. Tap Start, sound on.'}, // browsers only let a page speak after a tap
-  {...land,clip:'grid',say:'Place a particle in an empty cell, or add to your own.'},
-  {...land,clip:'limits',say:'A square holds 3, the 4th splits it. A triangle holds 2, a pentagon 4.'},
-  {...land,clip:'capture',say:'A split takes the neighbours. Be the last one left.'},
-  {...land,clip:'corner',say:'Corners hold less: a square corner, just 1.'},
-  {...land,clip:'wipe',say:'Sit careless beside a corner, and you can be wiped out on turn two.'},
-  {...land,clip:'alloy',say:'Alloy boards mix shapes. Use that.'},
-  {...knob,tier:'novice',say:'Three modes. Stable is safe: no plasma, no superpowers.'},
-  {...desk,ring:'#boards',say:'Pick a board shape.'},
-  {...desk,ring:'.plate.modes',say:'Play bots or pass the phone. Configure the game, or go online.'},
-  {...land,ring:'#learn',say:'The Tutorial teaches every mode.'},
-  {...land,ring:'#how',say:'How to play is the full manual.'},
-  {...land,book:'jump',card:'top',say:'Tap the index to jump anywhere.'},
-  {...land,book:'open',ring:close,say:'Close it, and go play.'}],
+  {...land,clip:'grid',say:'Place a particle, or add to your own.'},
+  {...land,clip:'limits',say:'A square holds 3, a triangle 2. One more splits it.'},
+  {...land,clip:'capture',say:'A split takes the neighbours. Last one wins.'},
+  {...land,clip:'corner',say:'A square corner holds just 1.'},
+  {...land,clip:'wipe',say:'Careless beside a corner? Out on turn two.'},
+  {...knob,tier:'novice',say:'Stable mode is safe: no plasma, no powers.'},
+  {...desk,ring:'.plate.modes',say:'Play bots, pass the phone, or go online.'},
+  {...desk,ring:'#boards',say:'Pick a board. Alloy mixes shapes.'},
+  {...land,ring:'#learn',say:'The Tutorial teaches the rest.'},
+  {...land,ring:'#how',say:'How to play is the manual.'},
+  {...land,book:'jump',card:'top',say:'Tap the index to jump.'},
+  {...land,book:'open',ring:close,say:'Close it, and play.'}],
 critical:[
-  {...desk,tier:'mid',clip:'meter',say:'Critical: safety is off. Every activated atom builds pressure, on the bar beside the board.'},
-  {...desk,tier:'mid',clip:'plasma',say:'It is read when a chain ends. Past the mark, the next chain leaves plasma. Your tapped cell stays clear.'},
-  {...desk,tier:'mid',clip:'timer',say:'An activated atom left alone splits by itself after a few turns.'},
-  {...desk,tier:'mid',clip:'ext',say:'An extinguisher clears plasma or freezes a countdown for 3 turns. Earn one with 3 splits in a chain.'}],
+  {...desk,tier:'mid',clip:'meter',say:'Activated atoms build pressure.'},
+  {...desk,tier:'mid',clip:'plasma',say:'Past the mark, chains leave plasma.'},
+  {...desk,tier:'mid',clip:'ext',say:'Earn extinguishers: clear plasma, or freeze an atom.'}],
 meltdown:[
-  {...knob,tier:'expert',say:'Meltdown gives you a kick: lasers and control rods. Plasma is on too.'},
-  {...desk,tier:'expert',clip:'lasers',say:'The Energizer splits any atom. The De-energizer absorbs it. Both leave plasma.'},
-  {...desk,tier:'expert',clip:'danger',say:'Careful: surrounded by plasma, your own split can cost you the game.'},
-  {...desk,tier:'expert',say:'2 shots, 3 on hexagons, after your first 3 turns. A shot is your whole turn.'},
-  {...desk,tier:'expert',clip:'rod',say:'A control rod pauses the countdown on both sides, and absorbs one particle.'}],
+  {...desk,tier:'expert',clip:'lasers',say:'Two lasers: split or absorb. Both leave plasma.'},
+  {...desk,tier:'expert',clip:'rod',say:'Control rods block particles and pause countdowns.'}],
 online:[
-  {...desk,net:true,ring:'.plate.modes',say:'You’ve discovered internet mode. Bot and Human become online play, still pre-alpha.'},
-  {...desk,net:true,slide:'right',ring:'#joinKey',say:'Press Start to host and share the code, or join a friend’s room with theirs.'}]};
+  {...desk,net:true,ring:'.plate.modes',say:'Internet mode found. It is still pre-alpha.'},
+  {...desk,net:true,slide:'right',ring:'#joinKey',say:'Press Start to host, or join with a code.'}]};
 
 // ---- captions are always on screen; the voice is the device's own, and silent when Sound is off ----
 const quiet=()=>window.speechSynthesis?.cancel(),speak=t=>{if(!window.speechSynthesis)return;quiet();if(!cfg.sound)return;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=1.25;speechSynthesis.speak(u);};
 let STEPS=[],name='',at=0,own=null,onDesk=false,paused=false,timers=[],going=0,gen=0;
 const later=(ms,f)=>{const my=gen;timers.push(setTimeout(()=>{if(my===gen)f();},calm?0:ms));};
 // how long a step stays before the next one comes by itself: time to say it, and to see the clip through once
-const length=(s,clip)=>Math.max(s.say.split(' ').length*(window.CR_TOUR_MS??310)+900,window.CR_TOUR_MS===0?0:Math.min(clip,6500));
+const budget=()=>name==='welcome'?3800:name==='critical'?4500:5500,length=(s,clip)=>Math.max(s.say.split(' ').length*(window.CR_TOUR_MS??310)+900,window.CR_TOUR_MS===0?0:Math.min(clip,budget()),name==='online'?5000:0);
+// the whole of a tour, left alone, in seconds (the wait on Start not counted)
+const seconds=n=>{const was=name;name=n;const all=TOURS[n].reduce((a,s)=>{if(s.wait)return a;const f=s.clip&&CLIPS[s.clip]();return a+length(s,f?total(f)*quick(f):0);},0);name=was;return all/1000;};
 const advance=ms=>{clearTimeout(going);if(at<STEPS.length-1)going=setTimeout(()=>window.speechSynthesis?.speaking&&cfg.sound?advance(300):show(at+1),ms);};
 const place=()=>{if(root.hidden)return;const s=STEPS[at],t=s.ring&&document.querySelector(s.ring);
   root.classList.toggle('plain',!t&&!s.slide&&!s.book);hole.hidden=hand.hidden=!t;const h=card.offsetHeight,top=10,bottom=innerHeight-h-10;
@@ -118,4 +112,4 @@ const end=()=>{gen++;timers.forEach(clearTimeout);timers=[];clearTimeout(going);
   if(own){Object.assign(cfg,own);own=null;keepCfg();ui();}if(onDesk&&name!=='welcome'){toConsole();slideTo('mid');}else toMenu();};
 $('tnext').onclick=()=>{click();at<STEPS.length-1?show(at+1):end();};$('tpause').onclick=()=>{click();hold();};$('tskip').onclick=()=>{click();end();};
 addEventListener('resize',place);document.addEventListener('visibilitychange',()=>{if(document.hidden&&!root.hidden&&!paused)hold();});
-return{start,end,seen,tours:TOURS,clips:CLIPS};};
+return{start,end,seen,seconds,tours:TOURS,clips:CLIPS};};

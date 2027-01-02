@@ -1,6 +1,6 @@
 # Atomic Decay release notes
 
-## v3.0.91 (not released yet)
+## v3.0.92 (not released yet)
 
 - The main menu and app icon now say Early preview.
 - New players get a short spoken welcome, with more the first time you try a new mode. Updates show what's new.

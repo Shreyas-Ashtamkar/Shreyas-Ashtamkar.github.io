@@ -54,7 +54,8 @@ const play=name=>{stopClip();if(!name)return 0;frames=CLIPS[name]();frame=0;cons
 const land={at:'land'},desk={at:'console'},knob={at:'console',ring:'#knobbox'},close='#book .bkeys button:nth-child(2)';
 const TOURS={
 welcome:[
-  {...land,clip:'grid',say:'Welcome. Place a particle in an empty cell, or add to your own.'},
+  {...land,wait:true,say:'Welcome to the reactor. Tap Start, sound on.'}, // browsers only let a page speak after a tap
+  {...land,clip:'grid',say:'Place a particle in an empty cell, or add to your own.'},
   {...land,clip:'limits',say:'A square holds 3, the 4th splits it. A triangle holds 2, a pentagon 4.'},
   {...land,clip:'capture',say:'A split takes the neighbours. Be the last one left.'},
   {...land,clip:'corner',say:'Corners hold less: a square corner, just 1.'},
@@ -106,8 +107,8 @@ const scene=s=>{if(!s.book&&!$('book').hidden)manual.close();
   if(s.at==='console')slideTo(s.slide||'mid');
   if(s.book){if($('book').hidden)manual.open();later(500,async()=>{await manual.lift();if(s.book==='jump')later(900,()=>manual.go(manual.pages.findIndex(q=>q&&q.head==='Lasers')));later(100,place);});}};
 const show=k=>{at=k;gen++;timers.forEach(clearTimeout);timers=[];clearTimeout(going);paused=false;quiet();const s=STEPS[k],last=k===STEPS.length-1;
-  $('tsay').textContent=s.say;$('tstep').textContent=(k+1)+' of '+STEPS.length;$('tnext').textContent=last?'Done':'Next';$('tskip').hidden=last;$('tpause').textContent='Pause';
-  card.classList.toggle('tight',!!s.ring);root.hidden=false;scene(s);const clip=play(s.clip);place();later(450,place);later(1100,place);$('tnext').focus({preventScroll:true});speak(s.say);advance(length(s,clip));};
+  $('tsay').textContent=s.say;$('tstep').textContent=(k+1)+' of '+STEPS.length;$('tnext').textContent=s.wait?'Start':last?'Done':'Next';$('tpause').hidden=!!s.wait;$('tskip').hidden=last;$('tpause').textContent='Pause';
+  card.classList.toggle('tight',!!s.ring);root.hidden=false;scene(s);const clip=play(s.clip);place();later(450,place);later(1100,place);$('tnext').focus({preventScroll:true});speak(s.say);if(!s.wait)advance(length(s,clip));};
 const hold=()=>{paused=!paused;$('tpause').textContent=paused?'Resume':'Pause';if(paused){clearTimeout(going);clearTimeout(playing);quiet();}else{roll();speak(STEPS[at].say);advance(length(STEPS[at],0));}};
 const seenKey=n=>'ad-tour-'+n,seen=n=>{try{return!!localStorage.getItem(seenKey(n));}catch(e){return true;}};
 const start=n=>{if(!root.hidden)return;name=n;STEPS=TOURS[n];try{localStorage.setItem(seenKey(n),'1');}catch(e){}

@@ -14,8 +14,8 @@ with sync_playwright() as p:
         for k in range(n):
             pg.wait_for_timeout(250); shown+=pg.inner_text('#tsay')==pg.evaluate('([a,k])=>AD_TOUR.tours[a][k].say',[name,k]); pg.click('#tnext')
         ok(shown==n and not up(),name+': every step shows its caption, then it ends')
-    pg.wait_for_selector('#tour:not([hidden])'); pg.click('#tpause'); at=step(); pg.wait_for_timeout(9000); ok(step()==at,'Pause holds the step'); pg.click('#tpause')
-    pg.wait_for_function("document.querySelector('#tstep').textContent.startsWith('2 of')",timeout=12000); ok(True,'it moves on by itself')
+    pg.wait_for_selector('#tour:not([hidden])'); pg.wait_for_timeout(6000); ok(step().startswith('1 of'),'the welcome waits for Start'); pg.click('#tnext'); pg.click('#tpause'); at=step(); pg.wait_for_timeout(9000); ok(step()==at,'Pause holds the step'); pg.click('#tpause')
+    pg.wait_for_function("document.querySelector('#tstep').textContent.startsWith('3 of')",timeout=12000); ok(True,'it moves on by itself')
     pg.evaluate('AD_TOUR.end()'); pg.evaluate("AD_TOUR.start('welcome')"); walk('welcome')
     for clip in('wipe','danger'): ok(pg.evaluate("n=>{const c=AD_TOUR.clips[n]().at(-1).c;return c.some(x=>x.n&&x.o===1)&&!c.some(x=>x.n&&x.o===0)}",clip),clip+': the player shown really loses everything')
     secs=pg.evaluate("AD_TOUR.tours.welcome.reduce((a,s)=>a+s.say.split(' ').length*.31+.9,0)"); ok(secs<=60,'the welcome is spoken inside a minute (%d s)'%secs)
